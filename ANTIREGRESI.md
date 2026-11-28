@@ -1,3 +1,10 @@
+## §Latihan.Mandiri.Portal — baca terbuka untuk sesi NISN (2026-11-29)
+
+1. Portal ortu **tidak** memakai Firebase Auth (`authMode: 'nisn'`). Rules `anakSaya` tidak pernah lolos dari klien portal.
+2. `lms_latihan_mandiri`: `allow read: if true` (dokumen hanya skor).
+3. `lms_jawaban`: cabang `|| true` agar skor kuis guru tampil di portal; UI portal **wajib** hanya menampilkan skor/meta, bukan isi `jawaban`.
+4. Tulis tetap hanya Admin SDK / CF. Deploy rules dari SDM01Penilaian setelah merge file lengkap.
+
 ## §Latihan.Mandiri — latihan mandiri siswa dari bank (2026-11-29)
 
 1. **Klien siswa TIDAK boleh membaca `lms_paket_soal`.** Listing meta, generate, dan penilaian hanya lewat CF `latihanMandiriLms` (aksi `daftar` | `generate` | `selesai`). Jangan membuka rules baca paket untuk siswa.

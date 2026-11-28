@@ -1,3 +1,9 @@
+## 2026-11-29 — Portal: Riwayat Kuis (Tahap 2, rules)
+
+- Rules diselaraskan untuk portal ortu (sesi NISN): `lms_latihan_mandiri` **allow read: if true**; `lms_jawaban` menambah cabang baca terbuka (hanya skor ditampilkan di UI portal).
+- UI portal: lihat paket `portal-riwayat-kuis` / repo portal-orangtua.
+- Deploy rules ulang bila Tahap 1 sudah deploy dengan rules `anakSaya` saja.
+
 ## 2026-11-29 — Latihan mandiri siswa dari bank soal (Tahap 1)
 
 - **Fitur:** di halaman Kuis siswa ada tab **«Dari guru»** | **«Latihan mandiri»**. Siswa memilih mapel → paket bank berstatus `siap` (meta saja, tanpa melihat isi soal) → jumlah soal **15 / 20 / 25** → bentuk **pg / pgk / bs / jodoh** → sistem menyusun soal acak lewat Cloud Function.

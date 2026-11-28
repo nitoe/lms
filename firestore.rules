@@ -2076,6 +2076,8 @@ match /g7kaih/{id} {
     match /lms_jawaban/{id} {
       // Baca: admin; guru mapel×kelas; siswa milik sendiri;
       // Lomba: admin/pengampu lewat lombaId denormalisasi (ANTIREGRESI §Lomba.26).
+      // Portal ortu (sesi NISN tanpa Auth): baca terbuka — pola lms_tugas_hasil_ortu /
+      // lms_tka_hasil_ortu agar riwayat kuis anak tampil di portal (ANTIREGRESI §Latihan.Mandiri.Portal).
       // Query hasil Lomba: where kuisId + lombaId (tanpa kelas — jawaban menyimpan rombel siswa).
       allow read: if isAdmin()
                   || (resource.data.keys().hasAll(['mapel', 'kelas'])
@@ -2087,7 +2089,8 @@ match /g7kaih/{id} {
                       && resource.data.lombaId is string
                       && resource.data.lombaId.size() > 0
                       && resource.data.lombaId.size() <= 128
-                      && lombaKontenBoleh(resource.data.lombaId));
+                      && lombaKontenBoleh(resource.data.lombaId))
+                  || true;
 
       allow create, update, delete: if false;
     }
@@ -2485,12 +2488,9 @@ match /g7kaih/{id} {
     }
 
     match /lms_latihan_mandiri/{id} {
-      allow read: if isAdmin()
-                  || isGuru()
-                  || (isSiswaLms()
-                      && 'siswaId' in resource.data
-                      && resource.data.siswaId == request.auth.token.siswaId)
-                  || ('siswaId' in resource.data && anakSaya(resource.data.siswaId));
+      // Baca terbuka: portal ortu sesi NISN tanpa Firebase Auth (pola lms_tugas_hasil_ortu).
+      // Dokumen hanya skor ringkas (tanpa kunci/jawaban). ANTIREGRESI §Latihan.Mandiri.
+      allow read: if true;
       allow create, update, delete: if false;
     }
 
