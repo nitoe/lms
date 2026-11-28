@@ -2,7 +2,7 @@
  * Tab «Latihan mandiri» di halaman Kuis siswa.
  * Generate dari bank (via CF), kerjakan, skor total saja → tercatat ke lms_latihan_mandiri.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import SoalTampil from '../../components/soal/SoalTampil'
 import {
   daftarPaketLatihanMandiri,
