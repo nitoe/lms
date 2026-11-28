@@ -369,7 +369,7 @@ export default function SiswaKuis() {
           </span>
           <div className="min-w-0">
             <h1 className="sw-page-title">Kuis</h1>
-            <p className="sw-page-sub">Kuis dari guru & latihan mandiri</p>
+            <p className="sw-page-sub">Pilih jenis kuis di bawah — dari guru atau buat sendiri</p>
           </div>
         </div>
         {list && list.length > 0 && (
@@ -396,24 +396,56 @@ export default function SiswaKuis() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Jenis kuis">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist" aria-label="Jenis kuis">
         <button
           type="button"
           role="tab"
           aria-selected={tabUtama === 'guru'}
-          className={`sw-kat-chip${tabUtama === 'guru' ? ' sw-kat-chip--on' : ''}`}
           onClick={() => setTabUtama('guru')}
+          className={`text-left rounded-2xl border-2 p-4 transition shadow-sm ${
+            tabUtama === 'guru'
+              ? 'border-violet-600 bg-violet-50 ring-2 ring-violet-200'
+              : 'border-slate-200 bg-white hover:border-violet-300'
+          }`}
         >
-          Dari guru
+          <div className="flex items-center gap-3">
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              tabUtama === 'guru' ? 'bg-violet-600 text-white' : 'bg-violet-100 text-violet-700'
+            }`}>
+              <SiswaIcon name="target" size={22} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-bold text-slate-900">Kuis dari guru</div>
+              <div className="text-xs text-slate-500 mt-0.5 leading-snug">
+                Latihan & penilaian yang dibagikan gurumu
+              </div>
+            </div>
+          </div>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={tabUtama === 'mandiri'}
-          className={`sw-kat-chip${tabUtama === 'mandiri' ? ' sw-kat-chip--on' : ''}`}
           onClick={() => setTabUtama('mandiri')}
+          className={`text-left rounded-2xl border-2 p-4 transition shadow-sm ${
+            tabUtama === 'mandiri'
+              ? 'border-fuchsia-600 bg-fuchsia-50 ring-2 ring-fuchsia-200'
+              : 'border-slate-200 bg-white hover:border-fuchsia-300'
+          }`}
         >
-          Latihan mandiri
+          <div className="flex items-center gap-3">
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              tabUtama === 'mandiri' ? 'bg-fuchsia-600 text-white' : 'bg-fuchsia-100 text-fuchsia-700'
+            }`}>
+              <SiswaIcon name="pencil" size={22} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-bold text-slate-900">Latihan mandiri</div>
+              <div className="text-xs text-slate-500 mt-0.5 leading-snug">
+                Susun soal sendiri dari bank — skor ke orang tua
+              </div>
+            </div>
+          </div>
         </button>
       </div>
 
