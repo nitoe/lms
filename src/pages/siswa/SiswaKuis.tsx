@@ -9,6 +9,7 @@ import { NAMA_JENIS_PENILAIAN_SISWA } from '../../types/kuis'
 import type { JawabanSoal } from '../../types/soal'
 import SoalTampil from '../../components/soal/SoalTampil'
 import SiswaIcon from './SiswaIcon'
+import SiswaLatihanMandiri from './SiswaLatihanMandiri'
 import { aksenMapel } from '../../lib/uiAksen'
 import '../../styles/soal.css'
 
@@ -208,6 +209,8 @@ export default function SiswaKuis() {
   const [konfirmUlangId, setKonfirmUlangId] = useState<string | null>(null)
   const [filterStatus, setFilterStatus] = useState<FilterStatusKuis>('semua')
   const [filterMapel, setFilterMapel] = useState<string>('semua')
+  /** Tab utama: kuis guru vs latihan mandiri. */
+  const [tabUtama, setTabUtama] = useState<'guru' | 'mandiri'>('guru')
 
   const muatSemua = useCallback(async () => {
     if (!sesi || !siswaId) return
@@ -366,7 +369,7 @@ export default function SiswaKuis() {
           </span>
           <div className="min-w-0">
             <h1 className="sw-page-title">Kuis</h1>
-            <p className="sw-page-sub">Latihan & penilaian dari gurumu</p>
+            <p className="sw-page-sub">Kuis dari guru & latihan mandiri</p>
           </div>
         </div>
         {list && list.length > 0 && (
@@ -393,6 +396,31 @@ export default function SiswaKuis() {
         )}
       </div>
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Jenis kuis">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tabUtama === 'guru'}
+          className={`sw-kat-chip${tabUtama === 'guru' ? ' sw-kat-chip--on' : ''}`}
+          onClick={() => setTabUtama('guru')}
+        >
+          Dari guru
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tabUtama === 'mandiri'}
+          className={`sw-kat-chip${tabUtama === 'mandiri' ? ' sw-kat-chip--on' : ''}`}
+          onClick={() => setTabUtama('mandiri')}
+        >
+          Latihan mandiri
+        </button>
+      </div>
+
+      {tabUtama === 'mandiri' && siswaId ? (
+        <SiswaLatihanMandiri siswaId={siswaId} />
+      ) : (
+      <>
       {error && <div className="text-sm text-red-600">{error}</div>}
       {list === null && <p className="text-slate-500">Memuat…</p>}
       {list?.length === 0 && (
@@ -596,6 +624,8 @@ export default function SiswaKuis() {
           </section>
         )
       })}
+      </>
+      )}
     </div>
   )
 }

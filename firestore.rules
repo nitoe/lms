@@ -2475,6 +2475,25 @@ match /g7kaih/{id} {
                     || isAdmin();
     }
 
+
+    // ---- lms_latihan_sesi / lms_latihan_mandiri (latihan mandiri siswa) ----------
+    // Sesi sementara (kunci di server, TTL ~2 jam). Hanya Admin SDK (CF).
+    // Hasil permanen: skor total saja; dibaca siswa sendiri, ortu (anakSaya), guru/admin.
+    // Ditulis hanya Cloud Function latihanMandiriLms. ANTIREGRESI §Latihan.Mandiri.
+    match /lms_latihan_sesi/{id} {
+      allow read, write: if false;
+    }
+
+    match /lms_latihan_mandiri/{id} {
+      allow read: if isAdmin()
+                  || isGuru()
+                  || (isSiswaLms()
+                      && 'siswaId' in resource.data
+                      && resource.data.siswaId == request.auth.token.siswaId)
+                  || ('siswaId' in resource.data && anakSaya(resource.data.siswaId));
+      allow create, update, delete: if false;
+    }
+
     // ############################################################################
     // ##  REPO: BERSAMA (semua repo)
     // ##  Penutup.

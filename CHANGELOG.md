@@ -1,3 +1,15 @@
+## 2026-11-29 — Latihan mandiri siswa dari bank soal (Tahap 1)
+
+- **Fitur:** di halaman Kuis siswa ada tab **«Dari guru»** | **«Latihan mandiri»**. Siswa memilih mapel → paket bank berstatus `siap` (meta saja, tanpa melihat isi soal) → jumlah soal **15 / 20 / 25** → bentuk **pg / pgk / bs / jodoh** → sistem menyusun soal acak lewat Cloud Function.
+- **Keamanan:** klien tidak membaca `lms_paket_soal`. CF `latihanMandiriLms` (aksi `daftar` | `generate` | `selesai`) mengambil sampel di server, menyimpan kunci di `lms_latihan_sesi` (TTL 2 jam), mengirim soal **tanpa kunci & tanpa pembahasan**, menilai di server, menulis `lms_latihan_mandiri`, menghapus sesi.
+- **Cakupan:** hanya paket kelas siswa, non-TKA, non-Lomba; minimal 15 soal auto di paket. Hasil hanya skor total (tidak ada kunci/pembahasan per soal). Kuis tidak disimpan sebagai `lms_kuis`.
+- **Portal ortu (Tahap 2, belum):** hasil di `lms_latihan_mandiri` siap dibaca orang tua (`anakSaya`) — UI portal menyusul.
+- **File LMS:** `src/types/latihanMandiri.ts`, `src/lib/latihanMandiri.ts`, `src/pages/siswa/SiswaLatihanMandiri.tsx`, `src/pages/siswa/SiswaKuis.tsx` (tab).
+- **File functions (SDM01Penilaian):** `functions/latihanMandiriLms.js` + export di `index.js`.
+- **Rules:** `lms_latihan_sesi` (deny klien), `lms_latihan_mandiri` (read: siswa sendiri / ortu anak / guru / admin; tulis hanya CF).
+- **Deploy:** (1) `firestore.rules` dulu, (2) `functions:latihanMandiriLms`, (3) hosting LMS.
+- Antiregresi: §Latihan.Mandiri.
+
 ## 2026-11-28 — Materi halaman: editor Visual = tampilan baca, Visual ↔ HTML bebas bolak-balik
 
 - **Bug 1 — tampilan saat menulis ≠ tampilan setelah disimpan:** di editor Visual daftar poin tanpa bullet, huruf lebih kecil, jarak paragraf/judul lain, tabel & kunci jawaban lipat tidak tampak, dan rumus `$…$` tampil mentah. Setelah simpan, pembaca menampilkannya berbeda sehingga guru harus bolak-balik simpan → lihat → edit.

@@ -1,3 +1,13 @@
+## §Latihan.Mandiri — latihan mandiri siswa dari bank (2026-11-29)
+
+1. **Klien siswa TIDAK boleh membaca `lms_paket_soal`.** Listing meta, generate, dan penilaian hanya lewat CF `latihanMandiriLms` (aksi `daftar` | `generate` | `selesai`). Jangan membuka rules baca paket untuk siswa.
+2. **Kunci hanya di server:** `generate` menyimpan soal lengkap di `lms_latihan_sesi/{id}` (TTL 2 jam, `allow read,write: if false` untuk klien). Payload ke klien memakai `soalTanpaKunci` (hapus `kunci`, hapus `benar` pada pernyataan bs, hapus `pembahasan`).
+3. **Selesai:** CF menilai dengan logika sama `nilaiKuisLms` (pg/pgk/bs/jodoh), menulis `lms_latihan_mandiri`, lalu menghapus sesi. Jangan biarkan sesi tertinggal berisi kunci.
+4. **Batasan produk:** jumlah 15|20|25; tipe hanya pg|pgk|bs|jodoh; paket `status==siap`, `kelas==token.kelas`, **bukan** mapel TKA, **bukan** kelas LB / `lombaId`. Paket dengan `totalAuto < 15` tidak ditawarkan.
+5. **UI:** tab di `SiswaKuis` («Dari guru» | «Latihan mandiri»). Komponen `SiswaLatihanMandiri` — form → kerjakan (reuse `SoalTampil`, sembunyikan `.sw-nav`) → hasil skor total saja. Tidak ada riwayat di sisi siswa (Tahap 1); hasil untuk portal ortu.
+6. **Rules `lms_latihan_mandiri`:** create/update/delete false (hanya Admin SDK). Read: siswa pemilik, `anakSaya(siswaId)`, guru, admin. Portal Tahap 2 mengandalkan cabang `anakSaya`.
+7. **Deploy urutan:** rules → functions:latihanMandiriLms → hosting LMS. Uji: (a) siswa kelas dengan paket siap non-TKA melihat daftar; (b) generate 15 soal pg; (c) kirim → skor + dokumen hasil; (d) sesi hilang; (e) mapel TKA / paket draf tidak muncul; (f) ortu approved dengan anakIds bisa get hasil (uji rules).
+
 ## §Materi.VisualHtml — editor Visual = tampilan baca; Visual ↔ HTML tanpa kunci (2026-11-28)
 
 1. **Area ketik Visual WAJIB memakai kelas pembaca:** `MateriRichEditor` dengan prop `gayaBaca` memberi `.ProseMirror` kelas `mh-rich-baca mh-blok mh-blok--teks soal-rich-view`. Jangan kembali ke `.mh-rich-area` untuk editor materi dan **jangan menambah aturan font/margin/list di `.mh-rich-baca`**; ubah tipografi di `.mh-blok--teks` / `.soal-rich-view` saja agar editor, pratinjau, dan pembaca siswa tetap sama. (`.mh-rich-area` tetap dipakai editor pengumuman, diatur `pengumuman.css`.)
