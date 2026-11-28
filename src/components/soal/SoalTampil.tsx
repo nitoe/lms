@@ -72,12 +72,14 @@ function KontenOpsi({ o, rumus }: { o: OpsiSoal; rumus?: boolean }) {
 export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperiksa = false, hasil, tanpaStimulus = false }: Props) {
   const opsiTampil = useMemo(() => {
     if (soal.tipe !== 'pg' && soal.tipe !== 'pgk') return []
-    return soal.acakOpsi ? acakStabil(soal.opsi, `${seed}:${soal.id}`) : soal.opsi
+    const opsi = Array.isArray(soal.opsi) ? soal.opsi : []
+    return soal.acakOpsi ? acakStabil(opsi, `${seed}:${soal.id}`) : opsi
   }, [soal, seed])
 
   const kananTampil = useMemo(() => {
     if (soal.tipe !== 'jodoh') return []
-    return acakStabil(soal.pasangan, `${seed}:${soal.id}:k`)
+    const pasangan = Array.isArray(soal.pasangan) ? soal.pasangan : []
+    return acakStabil(pasangan, `${seed}:${soal.id}:k`)
   }, [soal, seed])
 
   const kosongAtauBukan = (v: unknown) => v === undefined
@@ -105,7 +107,14 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
       {(soal.tipe === 'pg' || soal.tipe === 'pgk') && (
         <ul className="tampil-opsi">
           {opsiTampil.map((o) => {
-            const benar = soal.tipe === 'pg' ? soal.kunci === o.id : soal.kunci.includes(o.id)
+            // kunci boleh absen di klien (latihan mandiri / snapshot tanpa kunci). Jangan .includes pada undefined.
+            const kunciPgk = Array.isArray((soal as { kunci?: unknown }).kunci)
+              ? ((soal as { kunci: string[] }).kunci)
+              : []
+            const benar =
+              soal.tipe === 'pg'
+                ? (soal as { kunci?: string }).kunci === o.id
+                : kunciPgk.includes(o.id)
             const dipilih = soal.tipe === 'pg' ? jawaban === o.id : Array.isArray(jawaban) && jawaban.includes(o.id)
             const kelas = diperiksa
               ? benar ? 'tampil-opsi-item--benar' : dipilih ? 'tampil-opsi-item--salah' : ''
@@ -137,7 +146,7 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
 
       {soal.tipe === 'jodoh' && (
         <ul className="tampil-jodoh">
-          {soal.pasangan.map((p) => {
+          {(Array.isArray(soal.pasangan) ? soal.pasangan : []).map((p) => {
             const j = (typeof jawaban === 'object' && jawaban && !Array.isArray(jawaban)
               ? (jawaban as Record<string, string>) : {})
             const pilih = j[p.id] ?? ''
@@ -177,7 +186,7 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
             <tr><th>Pernyataan</th><th>{soal.labelBenar || 'Benar'}</th><th>{soal.labelSalah || 'Salah'}</th></tr>
           </thead>
           <tbody>
-            {soal.pernyataan.map((p) => {
+            {(Array.isArray(soal.pernyataan) ? soal.pernyataan : []).map((p) => {
               const j = (typeof jawaban === 'object' && jawaban && !Array.isArray(jawaban)
                 ? (jawaban as Record<string, boolean>) : {})
               const v = j[p.id]
@@ -216,7 +225,7 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
           />
           {diperiksa && hasil?.status !== 'benar' && (
             <p className="tampil-kunci tampil-kunci--salah">
-              Kunci: {soal.kunci.filter((k) => k.trim()).join(' / ')}
+              Kunci: {(Array.isArray(soal.kunci) ? soal.kunci : []).filter((k) => String(k).trim()).join(' / ')}
             </p>
           )}
         </div>
