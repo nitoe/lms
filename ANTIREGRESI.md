@@ -1,3 +1,13 @@
+## §Import.MultiTp — template/impor multi-TP materi & bank soal (2026-11-29h)
+
+1. **File lama (satu TP / Tanpa TP / TKA) wajib tetap lolos** tanpa mengubah form ke multi.
+2. Metadata opsional: `tpIds[]`, `tujuanPembelajaran[{id,nomor,nama}]`. Primary tetap `tpId`/`tpNomor`/`tpNama`.
+3. Bank: `validasiMetadata` (1 TP), `validasiMetadataMultiTp` (>1 TP di form), `validasiMetadataTanpaTp`, `validasiMetadataTka` — jangan digabung.
+4. CSV multi-TP: himpunan TP di kolom boleh >1; validasi di form multi, bukan ditolak mentah.
+5. Paket `tpIds` opsional di rules (tidak di-hasOnly) — create/update tidak memecah field baru.
+6. Materi: satu file = satu halaman tetap; multi-TP hanya di metadata template/impor.
+7. **Tes:** (a) unduh template 1 TP → impor; (b) unduh 2 TP → impor dengan 2 TP terpilih; (c) Tanpa TP; (d) TKA; (e) file CSV 1 TP; (f) filter bank by TP menampilkan paket multi yang memuat TP itu.
+
 ## §Bank.SalinKelas — salin paket ke kelas paralel (diperbarui 2026-11-29g)
 
 1. **Target UI:** `kelasBolehSalinMapel(profil, kelas, mapel)` — hanya penugasan mapel×kelas, **bukan** waliKelas semata.

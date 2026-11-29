@@ -33,7 +33,9 @@ import {
   buatTemplateJsonTka,
   parseCsvImport,
   parseJsonImport,
+  urutkanTpPrimary,
   validasiMetadata,
+  validasiMetadataMultiTp,
   validasiMetadataTanpaTp,
   validasiMetadataTka,
   VALUE_TANPA_TP,
@@ -110,6 +112,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
   const [fileImportKePaket, setFileImportKePaket] = useState<File | null>(null)
   const [judulImport, setJudulImport] = useState('')
   const [tpIdImport, setTpIdImport] = useState('')
+  const [tpIdsImport, setTpIdsImport] = useState<string[]>([])
   const [materiIdImport, setMateriIdImport] = useState('')
   const [fileImport, setFileImport] = useState<File | null>(null)
   const [infoImport, setInfoImport] = useState('')
@@ -117,6 +120,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
   /* Export template */
   const [formExport, setFormExport] = useState(false)
   const [tpIdExport, setTpIdExport] = useState('')
+  const [tpIdsExport, setTpIdsExport] = useState<string[]>([])
   const [materiIdExport, setMateriIdExport] = useState('')
 
   /* Periksa soal ganda: satu paket (tombol di kartu) atau semua paket ruang ini (tombol di toolbar) */
@@ -188,7 +192,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
       } else if (filterTp) {
         if (filterTp === '__tanpa__') {
           if (p.tpId) return false
-        } else if (p.tpId !== filterTp) return false
+        } else if (p.tpId !== filterTp && !(Array.isArray(p.tpIds) && p.tpIds.includes(filterTp))) return false
       }
       if (filterTipe) {
         const jt = hitungTipe(p)
@@ -234,7 +238,9 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
       if (grupMode === 'tp') {
         const kunci = p.tpId || '__tanpa__'
         const label = p.tpId
-          ? `TP ${p.tpNomor ? `${p.tpNomor}. ` : ''}${p.tpNama || p.tpId}`
+          ? `TP ${p.tpNomor ? `${p.tpNomor}. ` : ''}${p.tpNama || p.tpId}${
+              Array.isArray(p.tpIds) && p.tpIds.length > 1 ? ` (+${p.tpIds.length - 1} TP)` : ''
+            }`
           : 'Tanpa Tujuan Pembelajaran'
         pastikan(kunci, label).item.push(p)
       } else if (grupMode === 'tipe') {
@@ -429,13 +435,18 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
       setTpIdExport('')
       return
     }
-    const tp = tpList.find((t) => t.id === tpIdExport)
-    if (!tp) {
-      setError('Pilih Tujuan Pembelajaran terlebih dahulu.')
+        // Multi-TP: tpIdsExport; fallback tpIdExport tunggal (regresi dicegah).
+    const ids =
+      tpIdsExport.length > 0 ? tpIdsExport : tpIdExport && tpIdExport !== VALUE_TANPA_TP ? [tpIdExport] : []
+    const tps = urutkanTpPrimary(ids.map((id) => tpList.find((t) => t.id === id)).filter(Boolean) as typeof tpList)
+    if (!tps.length) {
+      setError('Pilih satu atau beberapa Tujuan Pembelajaran untuk template, atau «Tanpa TP».')
       return
     }
-    const nama = `template-soal-${mapel.replace(/\s+/g, '-')}-TP${tp.nomorTp}.${format}`
-    const isi = format === 'json' ? buatTemplateJson(mapel, tp) : buatTemplateCsv(mapel, tp)
+    const slug =
+      tps.length > 1 ? `TP${tps.map((t) => t.nomorTp).join('-')}` : `TP${tps[0].nomorTp}`
+    const nama = `template-soal-${mapel.replace(/\s+/g, '-')}-${slug}.${format}`
+    const isi = format === 'json' ? buatTemplateJson(mapel, tps) : buatTemplateCsv(mapel, tps)
     const blob = new Blob([isi], { type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -487,7 +498,18 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
       const hasil = isJson ? parseJsonImport(teks) : parseCsvImport(teks)
 
       const tanpaTp = !isTka && tpIdImport === VALUE_TANPA_TP
-      const tpDipilih = !isTka && !tanpaTp ? (tpList.find((t) => t.id === tpIdImport) || null) : null
+      const idsImp =
+        !isTka && !tanpaTp
+          ? tpIdsImport.length > 0
+            ? tpIdsImport
+            : tpIdImport
+              ? [tpIdImport]
+              : []
+          : []
+      const tpListImp = urutkanTpPrimary(
+        idsImp.map((id) => tpList.find((t) => t.id === id)).filter(Boolean) as typeof tpList,
+      )
+      const tpDipilih = tpListImp[0] || null
       const materiDipilih = isTka ? materiIdImport.trim() : ''
       const galatMeta = isTka
         ? validasiMetadataTka(hasil.metadata, mapel, materiDipilih || null, {
@@ -496,7 +518,9 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
           })
         : tanpaTp
           ? validasiMetadataTanpaTp(hasil.metadata, mapel)
-          : validasiMetadata(hasil.metadata, mapel, tpDipilih)
+          : tpListImp.length > 1
+            ? validasiMetadataMultiTp(hasil.metadata, mapel, tpListImp)
+            : validasiMetadata(hasil.metadata, mapel, tpDipilih)
       const semuaGalat = hasil.gagalParse ? [...hasil.galat] : [...galatMeta, ...hasil.galat]
 
       if (semuaGalat.length) {
@@ -568,6 +592,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
         tpId: isTka ? undefined : tpDipilih?.id,
         tpNomor: isTka ? undefined : tpDipilih?.nomorTp,
         tpNama: isTka ? undefined : tpDipilih?.namaTp,
+        tpIds: isTka ? undefined : tpListImp.length ? tpListImp.map((t) => t.id) : undefined,
         tipeMateri: materiPaket,
         namaGuru: profil?.nama,
       })
@@ -1437,21 +1462,54 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
             ) : (
               <label className="materi-field">
                 <span>Pilih TP</span>
-                <select value={tpIdExport} onChange={(e) => setTpIdExport(e.target.value)} required>
+                <select
+                  value={tpIdExport}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setTpIdExport(v)
+                    if (v === VALUE_TANPA_TP || !v) setTpIdsExport([])
+                    else setTpIdsExport([v])
+                  }}
+                  required={tpIdsExport.length === 0}
+                >
                   <option value="">— pilih TP —</option>
                   <option value={VALUE_TANPA_TP}>Tanpa TP (soal gabungan beberapa TP)</option>
                   {tpList.map((t) => (
                     <option key={t.id} value={t.id}>TP {t.nomorTp}. {t.namaTp}</option>
                   ))}
                 </select>
+                {tpIdExport && tpIdExport !== VALUE_TANPA_TP && tpList.length > 1 && (
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="TP tambahan untuk template">
+                    <span className="text-xs text-slate-500 w-full">Opsional: centang TP lain (multi-TP, seperti materi)</span>
+                    {tpList.map((t) => {
+                      const on = tpIdsExport.includes(t.id)
+                      return (
+                        <label key={t.id} className="inline-flex items-center gap-1 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() => {
+                              setTpIdsExport((prev) => {
+                                const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                                if (next.length === 1) setTpIdExport(next[0])
+                                return next
+                              })
+                            }}
+                          />
+                          TP {t.nomorTp}
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
               </label>
             )}
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <button type="button" className="lms-btn-secondary" disabled={isTka ? !materiIdExport : !tpIdExport} onClick={() => unduhTemplate('csv')}>
+            <button type="button" className="lms-btn-secondary" disabled={isTka ? !materiIdExport : !(tpIdExport || tpIdsExport.length)} onClick={() => unduhTemplate('csv')}>
               Unduh CSV (Excel)
             </button>
-            <button type="button" className="lms-btn-primary" disabled={isTka ? !materiIdExport : !tpIdExport} onClick={() => unduhTemplate('json')}>
+            <button type="button" className="lms-btn-primary" disabled={isTka ? !materiIdExport : !(tpIdExport || tpIdsExport.length)} onClick={() => unduhTemplate('json')}>
               Unduh JSON
             </button>
           </div>
@@ -1493,13 +1551,46 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
             ) : (
               <label className="materi-field">
                 <span>Tujuan Pembelajaran</span>
-                <select value={tpIdImport} onChange={(e) => setTpIdImport(e.target.value)} required>
+                <select
+                  value={tpIdImport}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setTpIdImport(v)
+                    if (v === VALUE_TANPA_TP || !v) setTpIdsImport([])
+                    else setTpIdsImport([v])
+                  }}
+                  required={tpIdsImport.length === 0}
+                >
                   <option value="">— pilih TP —</option>
                   <option value={VALUE_TANPA_TP}>Tanpa TP (soal gabungan beberapa TP)</option>
                   {tpList.map((t) => (
                     <option key={t.id} value={t.id}>TP {t.nomorTp}. {t.namaTp}</option>
                   ))}
                 </select>
+                {tpIdImport && tpIdImport !== VALUE_TANPA_TP && tpList.length > 1 && (
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="TP tambahan saat impor">
+                    <span className="text-xs text-slate-500 w-full">Opsional: centang TP lain agar paket multi-TP</span>
+                    {tpList.map((t) => {
+                      const on = tpIdsImport.includes(t.id)
+                      return (
+                        <label key={t.id} className="inline-flex items-center gap-1 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() => {
+                              setTpIdsImport((prev) => {
+                                const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                                if (next.length === 1) setTpIdImport(next[0])
+                                return next
+                              })
+                            }}
+                          />
+                          TP {t.nomorTp}
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
               </label>
             )}
             <label className="materi-field materi-field--full">
@@ -1516,7 +1607,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
             <button
               type="submit"
               className="lms-btn-primary"
-              disabled={busy || !judulImport.trim() || (!isTka && !tpIdImport) || !fileImport}
+              disabled={busy || !judulImport.trim() || (!isTka && !tpIdImport && tpIdsImport.length === 0) || !fileImport}
             >
               {busy ? 'Memproses…' : 'Impor & buka editor'}
             </button>

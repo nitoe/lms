@@ -175,6 +175,11 @@ export interface PaketSoal {
   tpNomor?: number
   tpNama?: string
   /**
+   * Semua TP terikat paket (boleh >1). `tpId` = primary (biasanya nomor terkecil).
+   * Dokumen lama tanpa field ini = dianggap `[tpId]` bila tpId ada.
+   */
+  tpIds?: string[]
+  /**
    * Kategori materi TKA pada level paket (ANTIREGRESI §86).
    * Semua soal dalam paket mewarisi nilai ini. Hanya dipakai mapel TKA.
    */

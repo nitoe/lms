@@ -673,15 +673,23 @@ export default function MateriHalamanEditor({
 
 
   function unduhTemplateHalaman() {
-    const isi = buatTemplateMateriHalamanJson(mapel, tpTerpilih || null, {
+    const tps = tpTerpilihList.length ? tpTerpilihList : tpTerpilih ? [tpTerpilih] : []
+    const isi = buatTemplateMateriHalamanJson(mapel, tps.length ? tps : null, {
       judul: meta.judul.trim() || undefined,
       judulHalaman: aktif?.judul?.trim() || undefined,
     })
-    const slugTp = tpTerpilih ? `TP${tpTerpilih.nomorTp}` : 'tanpa-tp'
+    const slugTp =
+      tps.length > 1
+        ? `TP${tps.map((t) => t.nomorTp).join('-')}`
+        : tps[0]
+          ? `TP${tps[0].nomorTp}`
+          : 'tanpa-tp'
     const nama = `template-satu-halaman-${mapel.replace(/\s+/g, '-')}-${slugTp}.json`
     unduhTeksSebagaiFile(nama, isi, 'application/json')
     setInfoImpor(
-      'Template satu halaman diunduh (beberapa blok teks + gambar). Isi sesuai kompleksitas materi, lalu impor. Untuk halaman berikutnya, unduh/salin template lagi.',
+      tps.length > 1
+        ? `Template multi-TP diunduh (${tps.map((t) => 'TP ' + t.nomorTp).join(', ')}). Satu file = satu halaman; metadata memuat semua TP terpilih.`
+        : 'Template satu halaman diunduh (beberapa blok teks + gambar). Isi sesuai kompleksitas materi, lalu impor. Untuk halaman berikutnya, unduh/salin template lagi.',
     )
   }
 
@@ -736,6 +744,17 @@ export default function MateriHalamanEditor({
       // Meta kosong saja yang diisi dari file
       setMeta((m) => {
         let tpIds = [...m.tpIds]
+        if (tpIds.length === 0 && Array.isArray(hasil.metadata.tpIds) && hasil.metadata.tpIds.length) {
+          tpIds = hasil.metadata.tpIds.filter((id) => tpList.some((t) => t.id === id))
+          if (!tpIds.length && hasil.metadata.tujuanPembelajaran) {
+            for (const t of hasil.metadata.tujuanPembelajaran) {
+              const hit =
+                (t.id && tpList.find((x) => x.id === t.id)) ||
+                (t.nomor != null && tpList.find((x) => x.nomorTp === t.nomor))
+              if (hit && !tpIds.includes(hit.id)) tpIds.push(hit.id)
+            }
+          }
+        }
         if (tpIds.length === 0) {
           if (hasil.metadata.tpId && tpList.some((t) => t.id === hasil.metadata.tpId)) {
             tpIds = [hasil.metadata.tpId]

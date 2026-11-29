@@ -312,6 +312,8 @@ export async function buatPaket(input: {
   tpId?: string
   tpNomor?: number
   tpNama?: string
+  /** Semua TP paket (multi-TP). Primary tetap tpId. */
+  tpIds?: string[]
   /** Materi TKA tingkat paket — diwariskan ke setiap soal. */
   tipeMateri?: string
   namaGuru?: string
@@ -335,6 +337,7 @@ export async function buatPaket(input: {
     tpId: input.tpId,
     tpNomor: input.tpNomor,
     tpNama: input.tpNama,
+    ...(input.tpIds && input.tpIds.length ? { tpIds: input.tpIds } : {}),
     ...(input.tipeMateri ? { tipeMateri: input.tipeMateri } : {}),
     status: 'draf',
     acakSoal: false,
@@ -347,7 +350,7 @@ export async function buatPaket(input: {
   return ref.id
 }
 
-export type PerubahanPaket = Partial<Pick<PaketSoal, 'judul' | 'deskripsi' | 'status' | 'acakSoal' | 'soal' | 'tpId' | 'tpNomor' | 'tpNama' | 'tipeMateri'>>
+export type PerubahanPaket = Partial<Pick<PaketSoal, 'judul' | 'deskripsi' | 'status' | 'acakSoal' | 'soal' | 'tpId' | 'tpNomor' | 'tpNama' | 'tpIds' | 'tipeMateri'>>
 
 export async function simpanPaket(id: string, p: PerubahanPaket): Promise<void> {
   const data: Record<string, unknown> = { ...p }

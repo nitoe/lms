@@ -51,6 +51,9 @@ export type MetadataImportMateriHalaman = {
   tpId?: string
   tpNomor?: number
   tpNama?: string
+  /** Multi-TP (sinergi bank soal). */
+  tpIds?: string[]
+  tujuanPembelajaran?: { id?: string; nomor?: number; nama?: string }[]
 }
 
 export type HasilParseMateriHalaman = {
@@ -308,6 +311,18 @@ export function parseJsonMateriHalaman(teks: string): HasilParseMateriHalaman {
   if (typeof root.tpId === 'string' && root.tpId.trim()) metadata.tpId = root.tpId.trim()
   if (typeof root.tpNomor === 'number' && Number.isFinite(root.tpNomor)) metadata.tpNomor = root.tpNomor
   if (typeof root.tpNama === 'string' && root.tpNama.trim()) metadata.tpNama = root.tpNama.trim()
+  if (Array.isArray(root.tpIds)) {
+    metadata.tpIds = root.tpIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+  }
+  if (Array.isArray(root.tujuanPembelajaran)) {
+    metadata.tujuanPembelajaran = root.tujuanPembelajaran
+      .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+      .map((x) => ({
+        id: typeof x.id === 'string' ? x.id : undefined,
+        nomor: typeof x.nomor === 'number' ? x.nomor : undefined,
+        nama: typeof x.nama === 'string' ? x.nama : undefined,
+      }))
+  }
 
   let rawHalaman: unknown = null
   if (root.halaman != null) {
@@ -403,11 +418,15 @@ export function peringatanMetadataMateri(
  */
 export function buatTemplateMateriHalamanJson(
   mapel: string,
-  tp?: TpRingkas | null,
+  tp?: TpRingkas | TpRingkas[] | null,
   opsi?: { judul?: string; judulHalaman?: string },
 ): string {
   const gayaGambar =
     'Gaya ilustrasi buku pelajaran SD Indonesia, flat design, outline halus, warna cerah ramah anak, proporsi tubuh sederhana, tanpa teks atau angka di dalam gambar, tanpa watermark.'
+
+  const tpList = (Array.isArray(tp) ? tp : tp ? [tp] : []).filter(Boolean) as TpRingkas[]
+  const primary = tpList[0]
+  const multi = tpList.length > 1
 
   const contoh = {
     versi: VERSI_IMPORT_MATERI_HALAMAN,
@@ -415,11 +434,22 @@ export function buatTemplateMateriHalamanJson(
     mapel,
     judulMateri: opsi?.judul || 'Judul materi (opsional, diisi ke meta bila masih kosong)',
     deskripsi:
-      'Satu file = satu halaman. Untuk halaman berikutnya, unduh template lagi atau salin file ini, lalu impor satu per satu.',
+      'Satu file = satu halaman. Untuk halaman berikutnya, unduh template lagi atau salin file ini, lalu impor satu per satu.'
+      + (multi ? ` Materi ini mencakup ${tpList.length} TP: ${tpList.map((t) => 'TP ' + t.nomorTp).join(', ')}.` : ''),
     bab: '',
-    tpId: tp?.id || '',
-    tpNomor: tp?.nomorTp ?? 1,
-    tpNama: tp?.namaTp || 'Nama Tujuan Pembelajaran',
+    tpId: primary?.id || '',
+    tpNomor: primary?.nomorTp ?? 1,
+    tpNama: primary?.namaTp || 'Nama Tujuan Pembelajaran',
+    ...(multi
+      ? {
+          tpIds: tpList.map((t) => t.id),
+          tujuanPembelajaran: tpList.map((t) => ({
+            id: t.id,
+            nomor: t.nomorTp,
+            nama: t.namaTp,
+          })),
+        }
+      : {}),
     catatan:
       'PENTING: tepat SATU objek «halaman». Susun beberapa blok teks sesuai kompleksitas (pembuka → penjelasan → contoh → latihan → penutup), selang-seling gambar bila perlu. ' +
       PANDUAN_PETUNJUK_GAMBAR +

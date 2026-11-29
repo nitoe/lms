@@ -10,6 +10,9 @@ export interface MetadataImport {
   tpId?: string
   tpNomor?: number
   tpNama?: string
+  /** Multi-TP (sinergi materi). Primary = tpId/tpNomor/tpNama. File lama tanpa ini tetap valid. */
+  tpIds?: string[]
+  tujuanPembelajaran?: { id?: string; nomor?: number; nama?: string }[]
   /** Materi TKA (pengganti TP). */
   tipeMateri?: string
 }
@@ -42,8 +45,57 @@ export const VALUE_TANPA_TP = '__tanpa__'
 
 /** File memuat identitas TP (id / nomor / nama)? */
 export function metaMemuatTp(meta: MetadataImport): boolean {
-  return Boolean(meta.tpId || meta.tpNomor || (meta.tpNama && meta.tpNama.trim()))
+  if (meta.tpId || meta.tpNomor || (meta.tpNama && meta.tpNama.trim())) return true
+  if (Array.isArray(meta.tpIds) && meta.tpIds.some((x) => String(x || '').trim())) return true
+  if (Array.isArray(meta.tujuanPembelajaran) && meta.tujuanPembelajaran.length > 0) return true
+  return false
 }
+
+/** Kumpulkan identitas TP dari metadata file (satu atau multi). */
+export function daftarTpDariMeta(meta: MetadataImport): { id?: string; nomor?: number; nama?: string }[] {
+  const out: { id?: string; nomor?: number; nama?: string }[] = []
+  const seen = new Set<string>()
+  const push = (id?: string, nomor?: number, nama?: string) => {
+    const key = `${id || ''}|${nomor ?? ''}|${(nama || '').trim().toLowerCase()}`
+    if (!id && nomor == null && !(nama && nama.trim())) return
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push({ id, nomor, nama })
+  }
+  if (Array.isArray(meta.tujuanPembelajaran)) {
+    for (const t of meta.tujuanPembelajaran) {
+      if (!t || typeof t !== 'object') continue
+      push(
+        typeof t.id === 'string' ? t.id : undefined,
+        typeof t.nomor === 'number' ? t.nomor : undefined,
+        typeof t.nama === 'string' ? t.nama : undefined,
+      )
+    }
+  }
+  if (Array.isArray(meta.tpIds)) {
+    for (const id of meta.tpIds) {
+      if (typeof id === 'string' && id.trim()) push(id.trim(), undefined, undefined)
+    }
+  }
+  push(meta.tpId, meta.tpNomor, meta.tpNama)
+  return out
+}
+
+function tpCocokDenganPilihan(
+  fileTp: { id?: string; nomor?: number; nama?: string },
+  pilihan: TpRingkas,
+): boolean {
+  if (fileTp.id && fileTp.id === pilihan.id) return true
+  if (fileTp.nomor != null && fileTp.nomor === pilihan.nomorTp) return true
+  if (
+    fileTp.nama &&
+    fileTp.nama.trim().toLowerCase() === (pilihan.namaTp || '').trim().toLowerCase()
+  ) {
+    return true
+  }
+  return false
+}
+
 
 /**
  * Validasi import ke bank soal TANPA TP (soal gabungan beberapa TP, mis. latihan/lomba).
@@ -77,22 +129,61 @@ export function validasiMetadata(
   } else if (meta.mapel.trim().toLowerCase() !== mapelDiharapkan.trim().toLowerCase()) {
     galat.push(`Mata pelajaran di file («${meta.mapel}») tidak cocok dengan ruang kelas («${mapelDiharapkan}»).`)
   }
-  if (!meta.tpId && !meta.tpNomor && !meta.tpNama) {
+  if (!metaMemuatTp(meta)) {
     galat.push(
       'File import tidak memuat Tujuan Pembelajaran (TP). Bila ini soal gabungan beberapa TP, pilih «Tanpa TP» pada form import. Import dibatalkan.',
     )
   }
-  if (tpDipilih) {
-    const cocokId = meta.tpId && meta.tpId === tpDipilih.id
-    const cocokNomor = meta.tpNomor && meta.tpNomor === tpDipilih.nomorTp
-    const cocokNama = meta.tpNama && meta.tpNama.trim().toLowerCase() === (tpDipilih.namaTp || '').trim().toLowerCase()
-    if (!cocokId && !cocokNomor && !cocokNama) {
+  if (tpDipilih && metaMemuatTp(meta)) {
+    const dariFile = daftarTpDariMeta(meta)
+    const cocok = dariFile.some((t) => tpCocokDenganPilihan(t, tpDipilih))
+    if (!cocok) {
       galat.push(
-        `TP di file (TP ${meta.tpNomor || '?'} · ${meta.tpNama || meta.tpId || 'tidak diketahui'}) tidak sesuai dengan TP yang dipilih (TP ${tpDipilih.nomorTp}. ${tpDipilih.namaTp}). Periksa kembali pilihan TP.`,
+        `TP di file tidak sesuai dengan TP yang dipilih (TP ${tpDipilih.nomorTp}. ${tpDipilih.namaTp}). Periksa kembali pilihan TP.`,
       )
     }
   }
   return galat
+}
+
+/**
+ * Validasi import multi-TP: setiap TP di file harus cocok salah satu TP terpilih di form.
+ * ANTIREGRESI §Import.MultiTp — jalur satu TP / Tanpa TP / TKA tidak diubah pemanggilnya.
+ */
+export function validasiMetadataMultiTp(
+  meta: MetadataImport,
+  mapelDiharapkan: string,
+  tpDipilihList: TpRingkas[],
+): string[] {
+  const galat: string[] = []
+  if (!meta.mapel || !meta.mapel.trim()) {
+    galat.push('File import tidak memuat mata pelajaran. Import dibatalkan.')
+  } else if (meta.mapel.trim().toLowerCase() !== mapelDiharapkan.trim().toLowerCase()) {
+    galat.push(`Mata pelajaran di file («${meta.mapel}») tidak cocok dengan ruang kelas («${mapelDiharapkan}»).`)
+  }
+  if (!tpDipilihList.length) {
+    galat.push('Pilih minimal satu Tujuan Pembelajaran pada form import.')
+    return galat
+  }
+  if (!metaMemuatTp(meta)) {
+    galat.push(
+      'File import tidak memuat Tujuan Pembelajaran (TP). Untuk soal tanpa ikatan TP, pilih «Tanpa TP». Import dibatalkan.',
+    )
+    return galat
+  }
+  for (const ft of daftarTpDariMeta(meta)) {
+    if (!tpDipilihList.some((p) => tpCocokDenganPilihan(ft, p))) {
+      galat.push(
+        `TP di file (TP ${ft.nomor ?? '?'} · ${ft.nama || ft.id || '—'}) tidak ada dalam TP yang dipilih di form.`,
+      )
+    }
+  }
+  return galat
+}
+
+/** Urutkan TP; primary = nomor terkecil. */
+export function urutkanTpPrimary(list: TpRingkas[]): TpRingkas[] {
+  return [...list].sort((a, b) => (a.nomorTp ?? 0) - (b.nomorTp ?? 0))
 }
 
 function normalisasiTeksUntukDuplikat(teks: string): string {
@@ -501,7 +592,19 @@ export function parseJsonImport(teks: string): HasilParseImport {
     mapel: mapelMeta,
     tpId: data.tpId || data.tujuanPembelajaranId || undefined,
     tpNomor: typeof data.tpNomor === 'number' ? data.tpNomor : undefined,
-    tpNama: data.tpNama || data.tujuanPembelajaran || undefined,
+    tpNama: data.tpNama || (typeof data.tujuanPembelajaran === 'string' ? data.tujuanPembelajaran : undefined),
+    tpIds: Array.isArray(data.tpIds)
+      ? (data.tpIds as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      : undefined,
+    tujuanPembelajaran: Array.isArray(data.tujuanPembelajaran)
+      ? (data.tujuanPembelajaran as unknown[])
+          .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+          .map((x) => ({
+            id: typeof x.id === 'string' ? x.id : undefined,
+            nomor: typeof x.nomor === 'number' ? x.nomor : typeof x.nomorTp === 'number' ? x.nomorTp : undefined,
+            nama: typeof x.nama === 'string' ? x.nama : typeof x.namaTp === 'string' ? x.namaTp : undefined,
+          }))
+      : undefined,
     tipeMateri: tipeMateriMeta,
   }
   const daftar = daftarMentah
@@ -634,7 +737,26 @@ export function parseCsvImport(teks: string): HasilParseImport {
     if (hasil.galat) galat.push(hasil.galat)
     else if (hasil.soal) soal.push(hasil.soal)
   }
-  if (tpSet.size > 1) galat.unshift('File memuat lebih dari satu TP. Import bank soal hanya mendukung satu TP agar mudah dievaluasi.')
+  if (tpSet.size > 1) {
+    // Multi-TP di CSV diizinkan; validasi himpunan TP di form (validasiMetadataMultiTp).
+    const entries = [...tpSet].map((k) => {
+      const [id, nomor, nama] = k.split('|')
+      return {
+        id: id || undefined,
+        nomor: nomor ? Number(nomor) || undefined : undefined,
+        nama: nama || undefined,
+      }
+    })
+    meta.tujuanPembelajaran = entries
+    meta.tpIds = entries.map((e) => e.id).filter((x): x is string => !!x)
+    // Primary = entri pertama yang punya nomor, atau pertama
+    const primary = entries.find((e) => e.nomor != null) || entries[0]
+    if (primary) {
+      meta.tpId = primary.id || meta.tpId
+      meta.tpNomor = primary.nomor ?? meta.tpNomor
+      meta.tpNama = primary.nama || meta.tpNama
+    }
+  }
   return { metadata: meta, soal, galat }
 }
 
@@ -708,20 +830,41 @@ function contohSoalMapel(): Record<string, unknown>[] {
   ]
 }
 
-export function buatTemplateJson(mapel: string, tp: TpRingkas): string {
+export function buatTemplateJson(mapel: string, tp: TpRingkas | TpRingkas[]): string {
+  const list = urutkanTpPrimary(Array.isArray(tp) ? tp : [tp])
+  if (!list.length) throw new Error('Minimal satu TP untuk template.')
+  const primary = list[0]
+  const multi = list.length > 1
   const contoh = {
     mapel,
-    tpId: tp.id,
-    tpNomor: tp.nomorTp,
-    tpNama: tp.namaTp,
-    catatan: 'Isi array soal. Jangan ubah mapel/tpId. Satu file = satu TP. Setiap tipe memiliki field wajib yang berbeda.',
+    tpId: primary.id,
+    tpNomor: primary.nomorTp,
+    tpNama: primary.namaTp,
+    ...(multi
+      ? {
+          tpIds: list.map((t) => t.id),
+          tujuanPembelajaran: list.map((t) => ({
+            id: t.id,
+            nomor: t.nomorTp,
+            nama: t.namaTp,
+          })),
+        }
+      : {}),
+    catatan: multi
+      ? `Template multi-TP (${list.map((t) => 'TP ' + t.nomorTp).join(', ')}). Jangan ubah mapel/tpIds. Saat impor, pilih TP yang sama di form. Setiap tipe memiliki field wajib yang berbeda.`
+      : 'Isi array soal. Jangan ubah mapel/tpId. Satu file = satu TP. Setiap tipe memiliki field wajib yang berbeda.',
     soal: contohSoalMapel(),
   }
   return JSON.stringify(contoh, null, 2)
 }
 
 /** Generate template CSV untuk satu TP. */
-export function buatTemplateCsv(mapel: string, tp: TpRingkas): string {
+export function buatTemplateCsv(mapel: string, tp: TpRingkas | TpRingkas[]): string {
+  const list = urutkanTpPrimary(Array.isArray(tp) ? tp : [tp])
+  const primary = list[0]
+  if (!primary) throw new Error('Minimal satu TP untuk template.')
+  // CSV: kolom TP memakai primary; multi-TP lebih andal lewat template JSON.
+  const tp = primary
   const header = 'mapel,tpId,tpNomor,tpNama,tipe,teks,kompleksitas,poin,waktuMenit,opsiA,opsiB,opsiC,opsiD,kunci,pembahasan'
   const rows = [
     `${mapel},${tp.id},${tp.nomorTp},"${tp.namaTp}",pg,"Contoh soal pilihan ganda.",L1,1,1,"Pilihan A","Pilihan B","Pilihan C","Pilihan D",A,"Penjelasan."`,

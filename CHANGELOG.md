@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29h — Template & impor multi-TP (materi + bank soal)
+
+- **Materi halaman:** unduh template memakai **semua** TP terpilih; metadata JSON memuat `tpIds` + `tujuanPembelajaran`. Impor mengisi multi-TP ke meta bila masih kosong.
+- **Bank soal:** unduh/impor mendukung multi-TP (centang TP tambahan). `validasiMetadataMultiTp`; paket menyimpan `tpIds` (primary = nomor terkecil).
+- **Regresi dicegah:** satu TP, «Tanpa TP», dan TKA tetap lewat jalur lama (`validasiMetadata` / `validasiMetadataTanpaTp` / `validasiMetadataTka`). File lama tanpa `tpIds` tetap valid.
+- File: `src/lib/importSoal.ts`, `src/lib/importMateriHalaman.ts`, `src/lib/soal.ts`, `src/types/soal.ts`, `src/components/BankSoalPanel.tsx`, `src/components/materi/MateriHalamanEditor.tsx`.
+- Antiregresi: §Import.MultiTp.
+
+
 ## 2026-11-29g — Salin bank: target hanya penugasan mapel (bukan wali)
 
 - Target «Salin ke kelas» memakai `kelasBolehSalinMapel`: rombel paralel + **penugasan mapel yang sama**.
