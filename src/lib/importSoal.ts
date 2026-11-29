@@ -871,7 +871,8 @@ export function buatTemplateCsv(mapel: string, tpInput: TpRingkas | TpRingkas[])
   ]
   return `${header}\n${rows.join('\n')}\n`
 }
- TP — soal boleh berasal dari gabungan beberapa TP. */
+
+/** Template JSON bank soal TANPA TP — soal boleh berasal dari gabungan beberapa TP. */
 export function buatTemplateJsonTanpaTp(mapel: string): string {
   const contoh = {
     mapel,
