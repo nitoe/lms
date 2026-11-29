@@ -40,7 +40,7 @@ import {
 } from '../lib/importSoal'
 import { kelasAksenMapel, LABEL_TIPE_PENDEK, materiPaket, paketMemuatMateri } from '../lib/aksenTka'
 import { unggahGambar } from '../lib/gambar'
-import { kelasBolehShare } from '../lib/kelasLms'
+import { kelasBolehSalinMapel } from '../lib/kelasLms'
 import '../styles/soal.css'
 import '../styles/tka-bank.css'
 
@@ -85,7 +85,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
   /** Kelas paralel se-tingkat yang guru ampu untuk mapel ini (bukan TKA/Lomba). */
   const kelasTujuanTersedia = useMemo(() => {
     if (lombaId || adalahMapelTka(mapel)) return [] as string[]
-    return kelasBolehShare(profil, kelas, mapel)
+    return kelasBolehSalinMapel(profil, kelas, mapel)
   }, [profil, kelas, mapel, lombaId])
 
   const tipePilihan: readonly TipeSoal[] = isTka ? TIPE_SOAL_TKA : URUTAN_TIPE

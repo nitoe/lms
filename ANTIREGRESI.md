@@ -1,3 +1,11 @@
+## §Bank.SalinKelas — salin paket ke kelas paralel (diperbarui 2026-11-29g)
+
+1. **Target UI:** `kelasBolehSalinMapel(profil, kelas, mapel)` — hanya penugasan mapel×kelas, **bukan** waliKelas semata.
+2. **Server:** create paket di kelas tujuan tetap lolos rules `lmsTulisMapelKelas(mapel, kelasTujuan)` — tanpa penugasan, write ditolak.
+3. **Bukan TKA/Lomba.** Status salinan = draf; `tpId` tidak disalin.
+4. **Kuis lintas mapel di UI** bukan regresi fitur ini — lihat §Kuis.MapelKetat.
+5. Salin **materi** / **kuis** antar kelas (bila ditambah) wajib memakai helper yang sama + rules tulis mapel×kelas tujuan.
+
 ## §Kuis.MapelKetat — daftar kuis hanya mapel ruang ini (2026-11-29f)
 
 1. Di `KuisPanel`, daftar kuis **wajib** `item.mapel === mapel` ruang (trim). Berlaku untuk hasil `daftarKuis` **dan** merge `daftarKuisDibuatOleh`.

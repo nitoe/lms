@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29g — Salin bank: target hanya penugasan mapel (bukan wali)
+
+- Target «Salin ke kelas» memakai `kelasBolehSalinMapel`: rombel paralel + **penugasan mapel yang sama**.
+- Wali kelas tanpa penugasan mapel tersebut **tidak** mendapat target salin (berbeda dari `kelasBolehShare` untuk bagikan baca).
+- Kebocoran kuis lintas mapel di tab Kuis **bukan** akibat fitur salin; diperbaiki di 2026-11-29f (`§Kuis.MapelKetat`).
+- File: `src/lib/kelasLms.ts`, `src/components/BankSoalPanel.tsx`.
+
+
 ## 2026-11-29f — Kuis ruang mapel tidak boleh menampilkan kuis mapel lain
 
 - **Bug:** di ruang mapel (contoh Bahasa Arab 5A) tab Kuis menampilkan kuis mapel lain di kelas yang sama (mis. SLM PJOK, SAS PPKn) milik guru yang sama.

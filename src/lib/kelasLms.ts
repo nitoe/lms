@@ -204,6 +204,36 @@ export function kelasBolehShare(
   return paralel.filter((k) => ampu.has(k))
 }
 
+
+/**
+ * Kelas paralel se-tingkat untuk **salin konten mapel** (bank soal / materi / kuis).
+ * Hanya rombel di mana guru punya **penugasan mapel yang sama** (guru bidang studi).
+ * Tidak memakai waliKelas sebagai izin salin — wali tanpa penugasan mapel X tidak boleh
+ * menyalin bank mapel X ke kelas yang diwalikan (ANTIREGRESI §Bank.SalinKelas).
+ * Untuk berbagi baca lewat kelasList, tetap pakai `kelasBolehShare` (wali diizinkan).
+ */
+export function kelasBolehSalinMapel(
+  profil: AppUser | null,
+  kelasUtama: string,
+  mapel: string,
+): string[] {
+  if (!profil) return []
+  const utama = String(kelasUtama || '').trim().toUpperCase()
+  const mapelN = String(mapel || '').trim()
+  if (!utama || !mapelN) return []
+
+  const paralel = kelasParalelSamaTingkat(utama)
+  if (paralel.length === 0) return []
+
+  const ampuMapel = new Set<string>()
+  for (const p of penugasanDariProfil(profil)) {
+    if (String(p.mapel || '').trim() === mapelN) {
+      ampuMapel.add(String(p.kelas).toUpperCase())
+    }
+  }
+  return paralel.filter((k) => ampuMapel.has(k))
+}
+
 /** Label singkat untuk chip UI, mis. "5B, 5C". */
 export function labelKelasDibagikan(kelasUtama: string, kelasList?: string[] | null): string {
   const utama = String(kelasUtama || '').toUpperCase()
