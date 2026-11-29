@@ -361,3 +361,63 @@ export async function simpanPaket(id: string, p: PerubahanPaket): Promise<void> 
 export async function hapusPaket(id: string): Promise<void> {
   await deleteDoc(doc(db, 'lms_paket_soal', id))
 }
+
+/**
+ * Salin paket bank soal ke kelas paralel se-tingkat (mapel sama).
+ * Soal mendapat id baru (salinSoal). Status selalu «draf».
+ * tpId tidak disalin (ID TP spesifik kelas); tpNomor/tpNama dipertahankan sebagai petunjuk.
+ * Tidak untuk bank TKA bersama / Lomba — penegakan di UI.
+ * ANTIREGRESI §Bank.SalinKelas
+ */
+export async function salinPaketKeKelas(opts: {
+  paketId: string
+  kelasTujuan: string
+  /** Prefiks judul opsional; default menambahkan « · salinan {kelas}» bila judul belum memuat kelas tujuan. */
+  namaGuru?: string
+}): Promise<string> {
+  const uid = auth?.currentUser?.uid
+  if (!uid) throw new Error('Sesi berakhir. Silakan masuk lagi.')
+  const tujuan = String(opts.kelasTujuan || '').trim().toUpperCase()
+  if (!tujuan) throw new Error('Kelas tujuan wajib diisi.')
+
+  const src = await ambilPaket(opts.paketId)
+  if (!src) throw new Error('Paket sumber tidak ditemukan.')
+  if (String(src.kelas || '').toUpperCase() === tujuan) {
+    throw new Error('Kelas tujuan sama dengan kelas sumber.')
+  }
+
+  const soalAsal = Array.isArray(src.soal) ? src.soal : []
+  const soalSalin = soalAsal.length > 0 ? soalAsal.map((s) => salinSoal(s)) : [soalBaru('pg')]
+  if (soalSalin.length > BATAS_SOAL_PER_PAKET) {
+    throw new Error(`Paket terlalu besar (maks ${BATAS_SOAL_PER_PAKET} soal).`)
+  }
+
+  let judul = String(src.judul || 'Paket soal').trim() || 'Paket soal'
+  if (!judul.toUpperCase().includes(tujuan)) {
+    judul = `${judul} · ${tujuan}`
+  }
+  if (judul.length > 200) judul = judul.slice(0, 200)
+
+  const data = bersihkan({
+    kelas: tujuan,
+    mapel: src.mapel,
+    judul,
+    deskripsi: src.deskripsi,
+    // Jangan salin tpId — dokumen TP terikat kelas sumber.
+    ...(src.tpNomor != null ? { tpNomor: src.tpNomor } : {}),
+    ...(src.tpNama ? { tpNama: src.tpNama } : {}),
+    status: 'draf' as const,
+    acakSoal: !!src.acakSoal,
+    soal: soalSalin,
+    ...hitungRingkasan(soalSalin),
+    dibuatOleh: uid,
+    dibuatOlehNama: opts.namaGuru,
+  })
+  const ref = await addDoc(koleksi(), {
+    ...data,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  return ref.id
+}
+

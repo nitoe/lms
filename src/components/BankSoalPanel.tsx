@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import SoalGandaDialog from './soal/SoalGandaDialog'
 import { useAuth } from '../context/AuthContext'
-import { buatPaket, daftarPaket, daftarPaketLomba, hapusPaket, simpanPaket } from '../lib/soal'
+import { buatPaket, daftarPaket, daftarPaketLomba, hapusPaket, salinPaketKeKelas, simpanPaket } from '../lib/soal'
 import { kisiKisiDariPaket, unduhKisiKisiWord, unduhKisiKisiXlsx } from '../lib/kisiKisi'
 import { KELAS_LOMBA_BANK } from '../lib/lombaAkses'
 import { getTpMapelKelas } from '../lib/tpData'
@@ -40,6 +40,7 @@ import {
 } from '../lib/importSoal'
 import { kelasAksenMapel, LABEL_TIPE_PENDEK, materiPaket, paketMemuatMateri } from '../lib/aksenTka'
 import { unggahGambar } from '../lib/gambar'
+import { kelasBolehShare } from '../lib/kelasLms'
 import '../styles/soal.css'
 import '../styles/tka-bank.css'
 
@@ -81,6 +82,12 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
   const navigate = useNavigate()
   const isTka = adalahMapelTka(mapel)
   const materiTka = materiTkaUntuk(mapel)
+  /** Kelas paralel se-tingkat yang guru ampu untuk mapel ini (bukan TKA/Lomba). */
+  const kelasTujuanTersedia = useMemo(() => {
+    if (lombaId || adalahMapelTka(mapel)) return [] as string[]
+    return kelasBolehShare(profil, kelas, mapel)
+  }, [profil, kelas, mapel, lombaId])
+
   const tipePilihan: readonly TipeSoal[] = isTka ? TIPE_SOAL_TKA : URUTAN_TIPE
   const [list, setList] = useState<PaketSoal[] | null>(null)
   const [tpList, setTpList] = useState<TpRingkas[]>([])
@@ -94,6 +101,11 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
 
   /* Import */
   const [formImport, setFormImport] = useState(false)
+  /* Salin paket ke kelas paralel se-tingkat (guru mapel) */
+  const [paketSalinKelas, setPaketSalinKelas] = useState<PaketSoal | null>(null)
+  const [kelasTujuanSalin, setKelasTujuanSalin] = useState<string[]>([])
+  const [busySalin, setBusySalin] = useState(false)
+  const [infoSalin, setInfoSalin] = useState('')
   const [paketTargetImport, setPaketTargetImport] = useState<PaketSoal | null>(null)
   const [fileImportKePaket, setFileImportKePaket] = useState<File | null>(null)
   const [judulImport, setJudulImport] = useState('')
@@ -327,6 +339,58 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
       setError(err instanceof Error ? err.message : 'Gagal menghapus paket.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  function bukaSalinKelas(p: PaketSoal) {
+    setError('')
+    setInfoSalin('')
+    setPaketSalinKelas(p)
+    setKelasTujuanSalin([])
+  }
+
+  function toggleKelasTujuan(k: string) {
+    setKelasTujuanSalin((prev) =>
+      prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k],
+    )
+  }
+
+  async function prosesSalinKelas() {
+    if (!paketSalinKelas || kelasTujuanSalin.length === 0) return
+    setBusySalin(true)
+    setError('')
+    setInfoSalin('')
+    const ok: string[] = []
+    const gagal: string[] = []
+    try {
+      for (const k of kelasTujuanSalin) {
+        try {
+          await salinPaketKeKelas({
+            paketId: paketSalinKelas.id,
+            kelasTujuan: k,
+            namaGuru: profil?.nama,
+          })
+          ok.push(k)
+        } catch (e: unknown) {
+          gagal.push(`${k}: ${e instanceof Error ? e.message : 'gagal'}`)
+        }
+      }
+      if (ok.length) {
+        setInfoSalin(
+          `Tersalin ke ${ok.join(', ')} sebagai draf. Buka ruang kelas tujuan untuk meninjau/mengedit.`,
+        )
+        // Muat ulang daftar jika salah satu tujuan = kelas ini (seharusnya tidak)
+        await muat()
+      }
+      if (gagal.length) {
+        setError(`Sebagian gagal — ${gagal.join('; ')}`)
+      }
+      if (ok.length && !gagal.length) {
+        setPaketSalinKelas(null)
+        setKelasTujuanSalin([])
+      }
+    } finally {
+      setBusySalin(false)
     }
   }
 
@@ -920,6 +984,24 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
             >
               Import
             </button>
+            {kelasTujuanTersedia.length > 0 && (
+              <button
+                type="button"
+                className="pk-btn"
+                disabled={busy || busySalin}
+                title="Salin paket ini ke kelas paralel se-tingkat yang Anda ampu"
+                onClick={() => {
+                  setFormImport(false)
+                  setFormExport(false)
+                  setFormBuka(false)
+                  setFormGabung(false)
+                  setPaketTargetImport(null)
+                  bukaSalinKelas(p)
+                }}
+              >
+                Salin ke kelas
+              </button>
+            )}
             <Link to={urlEditor} className="pk-btn pk-btn--utama">
               Buka
             </Link>
@@ -931,6 +1013,68 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
 
   return (
     <div className={`flex flex-col gap-4 ${kelasAksenMapel(mapel)}`}>
+
+      {infoSalin && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
+          {infoSalin}
+        </div>
+      )}
+
+      {paketSalinKelas && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="salin-kelas-judul">
+          <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl">
+            <div>
+              <h2 id="salin-kelas-judul" className="text-base font-bold text-slate-900">Salin ke kelas paralel</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Paket «{paketSalinKelas.judul}» ({paketSalinKelas.jumlahSoal} soal) disalin ke rombel
+                se-tingkat yang Anda ampu. Salinan berstatus <strong>draf</strong>. Nomor/nama TP
+                ikut disalin sebagai petunjuk; hubungkan ulang TP di kelas tujuan bila perlu.
+              </p>
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-slate-700">Kelas tujuan</legend>
+              <div className="flex flex-wrap gap-2">
+                {kelasTujuanTersedia.map((k) => {
+                  const on = kelasTujuanSalin.includes(k)
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`rounded-full border px-3 py-1 text-sm font-semibold ${on ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+                      aria-pressed={on}
+                      onClick={() => toggleKelasTujuan(k)}
+                    >
+                      {k}
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                className="lms-btn-secondary text-sm"
+                disabled={busySalin}
+                onClick={() => {
+                  setPaketSalinKelas(null)
+                  setKelasTujuanSalin([])
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="lms-btn-primary text-sm"
+                disabled={busySalin || kelasTujuanSalin.length === 0}
+                onClick={() => void prosesSalinKelas()}
+              >
+                {busySalin ? 'Menyalin…' : `Salin${kelasTujuanSalin.length ? ` (${kelasTujuanSalin.length})` : ''}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isTka && (
         <div
           className={

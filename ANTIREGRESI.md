@@ -1,3 +1,12 @@
+## §Bank.SalinKelas — salin paket ke kelas paralel (2026-11-29e)
+
+1. **Hanya kelas paralel se-tingkat** yang guru ampu untuk mapel itu (`kelasBolehShare`). Jangan menampilkan semua kelas di sekolah.
+2. **Bukan TKA / Lomba:** bank TKA sudah bersama di kelas «6»; Lomba punya scope `lombaId`. Tombol disembunyikan bila `isTka` atau `lombaId`.
+3. **Salinan = dokumen paket baru** lewat `addDoc` + `salinSoal` (id soal/opsi baru). Jangan mengedit paket sumber. Status wajib **draf** agar guru meninjau sebelum «Siap».
+4. **TP:** jangan salin `tpId` (dokumen TP spesifik kelas sumber). `tpNomor`/`tpNama` boleh ikut sebagai teks petunjuk.
+5. **Rules:** create paket di kelas tujuan harus lolos `lmsTulisMapelKelas(mapel, kelasTujuan)` — guru tanpa penugasan di kelas itu akan gagal (benar).
+6. **Tes:** (a) guru Matematika 5A+5B melihat tombol di 5A, target hanya 5B; (b) salin → paket draf di 5B dengan jumlah soal sama; (c) guru hanya 5A → tombol tidak ada; (d) TKA/Lomba → tidak ada tombol; (e) soal pgk kunci tetap valid setelah salin id opsi.
+
 ## §Latihan.Mandiri.WhiteScreen — cegah layar putih saat mengerjakan (2026-11-29d)
 
 1. **Wajib** bungkus `SoalTampil` di mode kerja siswa dengan `SoalErrorBoundary` (`src/components/SoalErrorBoundary.tsx`), key = `soal.id`. Satu soal gagal render **tidak** boleh menjatuhkan seluruh halaman (gejala: layar putih di HP).

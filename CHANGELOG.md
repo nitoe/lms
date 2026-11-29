@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29e — Salin bank soal ke kelas paralel se-tingkat
+
+- **Fitur:** di Bank Soal ruang mapel (non-TKA, non-Lomba), tombol **«Salin ke kelas»** pada kartu paket.
+- **Siapa:** guru bidang studi yang mengampu mapel yang sama di rombel paralel (sumber `kelasBolehShare` / penugasan). Tidak tampil bila tidak ada kelas tujuan.
+- **Perilaku:** menyalin seluruh soal dengan id baru (`salinSoal`); paket tujuan berstatus **draf**; `tpId` tidak disalin (TP terikat kelas); `tpNomor`/`tpNama` ikut sebagai petunjuk; judul ditambah sufiks kelas tujuan bila perlu.
+- **File:** `src/lib/soal.ts` (`salinPaketKeKelas`), `src/components/BankSoalPanel.tsx`.
+- Antiregresi: §Bank.SalinKelas.
+
+
 ## 2026-11-29d — Cegah layar putih saat mengerjakan kuis (HP)
 
 - **Masalah:** saat siswa mengerjakan kuis/latihan mandiri di smartphone, layar tiba-tiba putih (React unmount penuh).
