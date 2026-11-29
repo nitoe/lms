@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { useAuth } from './context/AuthContext'
 import { useSiswa } from './context/SiswaContext'
 import Layout from './components/Layout'
@@ -32,7 +32,28 @@ import { isStaf } from './lib/peran'
 import { bolehAksesTkaStaf, bolehImportRekapTka } from './lib/tkaAkses'
 
 // Dimuat malas: editor teks kaya (TipTap) cukup besar dan hanya dipakai guru (ANTIREGRESI §13).
-const SoalEditor = lazy(() => import('./pages/SoalEditor'))
+// Setelah deploy, hash chunk berubah. Browser yang masih memegang referensi chunk lama mendapat
+// index.html (MIME text/html) dari rewrite SPA → "Failed to fetch dynamically imported module".
+// Muat ulang sekali agar index.html + asset baru terambil (ANTIREGRESI §Deploy.Chunk).
+function lazyWithChunkReload(factory: () => Promise<{ default: ComponentType }>) {
+  return lazy(() =>
+    factory().catch((err: unknown) => {
+      const key = 'lms_chunk_reload_v1'
+      try {
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, '1')
+          window.location.reload()
+          return new Promise(() => {})
+        }
+      } catch {
+        /* private mode */
+      }
+      throw err
+    }),
+  )
+}
+
+const SoalEditor = lazyWithChunkReload(() => import('./pages/SoalEditor'))
 
 function WajibStaf({ children }: { children: ReactNode }) {
   const { user, profil, peran, loading } = useAuth()

@@ -9,6 +9,24 @@ import './styles/siswa.css'
 import './styles/materi-halaman.css'
 import './styles/materi-media.css'
 
+// Setelah deploy, chunk hash berubah. Event Vite bila preload gagal → muat ulang sekali.
+window.addEventListener('vite:preloadError', ((event: Event) => {
+  try {
+    ;(event as Event & { preventDefault?: () => void }).preventDefault?.()
+  } catch {
+    /* ignore */
+  }
+  const key = 'lms_chunk_reload_v1'
+  try {
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1')
+      window.location.reload()
+    }
+  } catch {
+    /* ignore */
+  }
+}) as EventListener)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

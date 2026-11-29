@@ -231,8 +231,13 @@ export default function SiswaKuis() {
         byId.set(d.id, { ...data, id: d.id } as KuisLms)
       }
       try {
+        // Wajib aktif==true agar rules list siswa lolos (dokumen non-aktif di kelasList → permission-denied).
         const snap2 = await getDocs(
-          query(collection(db, 'lms_kuis'), where('kelasList', 'array-contains', kls)),
+          query(
+            collection(db, 'lms_kuis'),
+            where('kelasList', 'array-contains', kls),
+            where('aktif', '==', true),
+          ),
         )
         for (const d of snap2.docs) {
           if (byId.has(d.id)) continue
