@@ -1460,71 +1460,110 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
                 </select>
               </label>
             ) : (
-              <label className="materi-field">
-                <span>Pilih TP</span>
-                <select
-                  value={tpIdExport}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    setTpIdExport(v)
-                    if (v === VALUE_TANPA_TP || !v) setTpIdsExport([])
-                    else setTpIdsExport([v])
-                  }}
-                  required={tpIdsExport.length === 0}
-                >
-                  <option value="">— pilih TP —</option>
-                  <option value={VALUE_TANPA_TP}>Tanpa TP (soal gabungan beberapa TP)</option>
-                  {tpList.map((t) => (
-                    <option key={t.id} value={t.id}>TP {t.nomorTp}. {t.namaTp}</option>
-                  ))}
-                </select>
+              <>
+                <label className="materi-field">
+                  <span>Pilih TP</span>
+                  <select
+                    value={tpIdExport}
+                    onChange={(e) => {
+                      const v = e.target.value
+                      setTpIdExport(v)
+                      if (v === VALUE_TANPA_TP || !v) setTpIdsExport([])
+                      else setTpIdsExport([v])
+                    }}
+                    required={tpIdsExport.length === 0}
+                  >
+                    <option value="">— pilih TP —</option>
+                    <option value={VALUE_TANPA_TP}>Tanpa TP (soal gabungan beberapa TP)</option>
+                    {tpList.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        TP {t.nomorTp}. {t.namaTp}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {tpIdExport && tpIdExport !== VALUE_TANPA_TP && tpList.length > 1 && (
-                  <div className="mt-3 space-y-2" role="group" aria-label="TP tambahan untuk template">
-                    <p className="text-xs text-slate-600 leading-snug">
-                      <strong>Multi-TP (opsional).</strong> Centang TP lain yang ikut tercakup di template ini.
-                      Primary tetap TP yang dipilih di atas. Saat impor, centang himpunan TP yang sama.
+                  <div className="materi-field materi-field--full">
+                    <span>Multi-TP (opsional)</span>
+                    <p className="text-xs text-slate-600" style={{ margin: '0 0 0.5rem', lineHeight: 1.45 }}>
+                      Centang TP yang ikut tercakup di template. Primary = pilihan di atas. Saat impor, centang himpunan yang sama.
                     </p>
-                    <ul className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 divide-y divide-slate-100">
+                    <div
+                      style={{
+                        maxHeight: '14rem',
+                        overflowY: 'auto',
+                        overflowX: 'hidden',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '0.75rem',
+                        background: '#fff',
+                        width: '100%',
+                      }}
+                    >
                       {tpList.map((t) => {
                         const on = tpIdsExport.includes(t.id)
-                        const label = `TP ${t.nomorTp}. ${t.namaTp || ''}`.trim()
                         return (
-                          <li key={t.id}>
-                            <label
-                              className={`flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm transition-colors ${
-                                on ? 'bg-violet-50' : 'hover:bg-white'
-                              }`}
+                          <div
+                            key={t.id}
+                            role="checkbox"
+                            aria-checked={on}
+                            tabIndex={0}
+                            onClick={() => {
+                              setTpIdsExport((prev) => {
+                                const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                                if (next.length === 1) setTpIdExport(next[0])
+                                if (next.length === 0) setTpIdExport('')
+                                return next
+                              })
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                ;(e.currentTarget as HTMLElement).click()
+                              }
+                            }}
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: '1.25rem minmax(0, 1fr)',
+                              columnGap: '0.65rem',
+                              alignItems: 'start',
+                              padding: '0.55rem 0.75rem',
+                              borderBottom: '1px solid #f1f5f9',
+                              cursor: 'pointer',
+                              background: on ? '#f5f3ff' : '#ffffff',
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={on}
+                              readOnly
+                              tabIndex={-1}
+                              aria-hidden
+                              style={{ marginTop: '0.15rem', width: '1rem', height: '1rem' }}
+                            />
+                            <span
+                              style={{
+                                display: 'block',
+                                fontSize: '0.875rem',
+                                lineHeight: 1.45,
+                                color: '#0f172a',
+                                whiteSpace: 'normal',
+                                overflowWrap: 'anywhere',
+                              }}
                             >
-                              <input
-                                type="checkbox"
-                                className="mt-1 shrink-0"
-                                checked={on}
-                                onChange={() => {
-                                  setTpIdsExport((prev) => {
-                                    const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
-                                    if (next.length === 1) setTpIdExport(next[0])
-                                    if (next.length === 0) setTpIdExport('')
-                                    return next
-                                  })
-                                }}
-                              />
-                              <span className="min-w-0 leading-snug text-slate-800" title={label}>
-                                <span className="font-semibold text-violet-800">TP {t.nomorTp}.</span>{' '}
-                                {t.namaTp || <span className="text-slate-400 italic">Tanpa nama</span>}
-                              </span>
-                            </label>
-                          </li>
+                              <strong style={{ color: '#5b21b6' }}>TP {t.nomorTp}.</strong> {t.namaTp || 'Tanpa nama'}
+                            </span>
+                          </div>
                         )
                       })}
-                    </ul>
+                    </div>
                     {tpIdsExport.length > 1 && (
-                      <p className="text-xs font-medium text-violet-700">
+                      <p className="text-xs font-semibold" style={{ marginTop: '0.4rem', color: '#6d28d9' }}>
                         Terpilih {tpIdsExport.length} TP untuk template.
                       </p>
                     )}
                   </div>
                 )}
-              </label>
+              </>
             )}
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
@@ -1571,7 +1610,8 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
                 </select>
               </label>
             ) : (
-              <label className="materi-field">
+              <>
+              <div className="materi-field">
                 <span>Tujuan Pembelajaran</span>
                 <select
                   value={tpIdImport}
@@ -1586,56 +1626,94 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
                   <option value="">— pilih TP —</option>
                   <option value={VALUE_TANPA_TP}>Tanpa TP (soal gabungan beberapa TP)</option>
                   {tpList.map((t) => (
-                    <option key={t.id} value={t.id}>TP {t.nomorTp}. {t.namaTp}</option>
+                    <option key={t.id} value={t.id}>
+                      TP {t.nomorTp}. {t.namaTp}
+                    </option>
                   ))}
                 </select>
-                {tpIdImport && tpIdImport !== VALUE_TANPA_TP && tpList.length > 1 && (
-                  <div className="mt-3 space-y-2" role="group" aria-label="TP tambahan saat impor">
-                    <p className="text-xs text-slate-600 leading-snug">
-                      <strong>Multi-TP (opsional).</strong> Centang TP lain agar paket terikat ke beberapa TP
-                      (sama seperti materi). Harus selaras dengan metadata di file template.
-                    </p>
-                    <ul className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 divide-y divide-slate-100">
-                      {tpList.map((t) => {
-                        const on = tpIdsImport.includes(t.id)
-                        const label = `TP ${t.nomorTp}. ${t.namaTp || ''}`.trim()
-                        return (
-                          <li key={t.id}>
-                            <label
-                              className={`flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm transition-colors ${
-                                on ? 'bg-violet-50' : 'hover:bg-white'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="mt-1 shrink-0"
-                                checked={on}
-                                onChange={() => {
-                                  setTpIdsImport((prev) => {
-                                    const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
-                                    if (next.length === 1) setTpIdImport(next[0])
-                                    if (next.length === 0) setTpIdImport('')
-                                    return next
-                                  })
-                                }}
-                              />
-                              <span className="min-w-0 leading-snug text-slate-800" title={label}>
-                                <span className="font-semibold text-violet-800">TP {t.nomorTp}.</span>{' '}
-                                {t.namaTp || <span className="text-slate-400 italic">Tanpa nama</span>}
-                              </span>
-                            </label>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                    {tpIdsImport.length > 1 && (
-                      <p className="text-xs font-medium text-violet-700">
-                        Terpilih {tpIdsImport.length} TP untuk paket.
-                      </p>
-                    )}
+              </div>
+              {tpIdImport && tpIdImport !== VALUE_TANPA_TP && tpList.length > 1 && (
+                <div className="materi-field materi-field--full">
+                  <span>Multi-TP (opsional)</span>
+                  <p className="text-xs text-slate-600" style={{ margin: '0 0 0.5rem', lineHeight: 1.45 }}>
+                    Centang TP lain agar paket multi-TP (selaras metadata file template).
+                  </p>
+                  <div
+                    style={{
+                      maxHeight: '14rem',
+                      overflowY: 'auto',
+                      overflowX: 'hidden',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '0.75rem',
+                      background: '#fff',
+                      width: '100%',
+                    }}
+                  >
+                    {tpList.map((t) => {
+                      const on = tpIdsImport.includes(t.id)
+                      return (
+                        <div
+                          key={t.id}
+                          role="checkbox"
+                          aria-checked={on}
+                          tabIndex={0}
+                          onClick={() => {
+                            setTpIdsImport((prev) => {
+                              const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                              if (next.length === 1) setTpIdImport(next[0])
+                              if (next.length === 0) setTpIdImport('')
+                              return next
+                            })
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              ;(e.currentTarget as HTMLElement).click()
+                            }
+                          }}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '1.25rem minmax(0, 1fr)',
+                            columnGap: '0.65rem',
+                            alignItems: 'start',
+                            padding: '0.55rem 0.75rem',
+                            borderBottom: '1px solid #f1f5f9',
+                            cursor: 'pointer',
+                            background: on ? '#f5f3ff' : '#ffffff',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            readOnly
+                            tabIndex={-1}
+                            aria-hidden
+                            style={{ marginTop: '0.15rem', width: '1rem', height: '1rem' }}
+                          />
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: '0.875rem',
+                              lineHeight: 1.45,
+                              color: '#0f172a',
+                              whiteSpace: 'normal',
+                              overflowWrap: 'anywhere',
+                            }}
+                          >
+                            <strong style={{ color: '#5b21b6' }}>TP {t.nomorTp}.</strong> {t.namaTp || 'Tanpa nama'}
+                          </span>
+                        </div>
+                      )
+                    })}
                   </div>
-                )}
-              </label>
+                  {tpIdsImport.length > 1 && (
+                    <p className="text-xs font-semibold" style={{ marginTop: '0.4rem', color: '#6d28d9' }}>
+                      Terpilih {tpIdsImport.length} TP untuk paket.
+                    </p>
+                  )}
+                </div>
+              )}
+              </>
             )}
             <label className="materi-field materi-field--full">
               <span>File JSON atau CSV</span>
