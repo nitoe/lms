@@ -11,7 +11,7 @@ import { auth, storage } from './firebase'
 const RE_YOUTUBE =
   /(?:youtube\.com\/(?:watch\?(?:[^&]+&)*v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
 
-const RE_AUDIO_EXT = /\.(mp3|ogg|wav|m4a|mpeg|aac)(\?|#|$)/i
+const RE_AUDIO_EXT = /\.(mp3|ogg|wav|m4a|mpeg|aac|webm)(\?|#|$)/i
 const RE_VIDEO_EXT = /\.(mp4|webm|ogg)(\?|#|$)/i
 
 /** Batas ukuran unggah (harus selaras storage.rules). */
@@ -247,6 +247,164 @@ export async function unggahStimulusVideo(
   return url
 }
 
+/** Ambang: di bawah ini tidak dikompres (sudah cukup kecil untuk web). */
+export const AMBANG_AUDIO_TANPA_KOMPRES = 400 * 1024
+/** Target bitrate Opus (ucapan + musik ringan untuk SD). */
+const BITRATE_AUDIO_OPUS = 48_000
+/** Kecepatan encode > 1 mempersingkat waktu tunggu guru (kualitas tetap layak). */
+const LAJU_ENCODE_AUDIO = 2.5
+
+function dukungKompresAudio(): boolean {
+  try {
+    if (typeof AudioContext === 'undefined' || typeof MediaRecorder === 'undefined') return false
+    // MediaStreamAudioDestinationNode tersedia lewat createMediaStreamDestination().
+    const ac = new AudioContext()
+    const ok = typeof ac.createMediaStreamDestination === 'function'
+    void ac.close()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+function pilihMimeAudioKompres(): string | null {
+  const kandidat = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+  ]
+  for (const m of kandidat) {
+    try {
+      if (MediaRecorder.isTypeSupported(m)) return m
+    } catch {
+      /* lanjut */
+    }
+  }
+  return null
+}
+
+function campurMono(buffer: AudioBuffer): AudioBuffer {
+  const ch = buffer.numberOfChannels
+  const len = buffer.length
+  const rate = buffer.sampleRate
+  if (ch === 1) return buffer
+  const ac =
+    typeof OfflineAudioContext !== 'undefined'
+      ? new OfflineAudioContext(1, len, rate)
+      : null
+  const out = ac
+    ? ac.createBuffer(1, len, rate)
+    : new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: rate })
+  const dest = out.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    let s = 0
+    for (let c = 0; c < ch; c++) s += buffer.getChannelData(c)[i]
+    dest[i] = s / ch
+  }
+  return out
+}
+
+/**
+ * Kompres audio untuk web: mono + Opus/WebM ±48 kbps.
+ * - Berkas ≤ 400 KB → dikembalikan apa adanya (sudah hemat).
+ * - Gagal decode / MediaRecorder → berkas asli (unggah tetap jalan).
+ * - Hasil lebih besar dari asli → pakai asli.
+ * Progress 0–1 selama encode (≈ durasi / LAJU_ENCODE).
+ * ANTIREGRESI §Soal.Audio.Kompres.
+ */
+export async function kompresAudioWeb(
+  file: File,
+  onProgress?: (bagian: number) => void,
+): Promise<File> {
+  if (!file || file.size <= 0) return file
+  if (file.size <= AMBANG_AUDIO_TANPA_KOMPRES) {
+    onProgress?.(1)
+    return file
+  }
+  if (!dukungKompresAudio()) {
+    onProgress?.(1)
+    return file
+  }
+  const mimeRec = pilihMimeAudioKompres()
+  if (!mimeRec) {
+    onProgress?.(1)
+    return file
+  }
+
+  let ac: AudioContext | null = null
+  try {
+    const ab = await file.arrayBuffer()
+    ac = new AudioContext()
+    const decoded = await ac.decodeAudioData(ab.slice(0))
+    const mono = campurMono(decoded)
+    const dest = ac.createMediaStreamDestination()
+    const src = ac.createBufferSource()
+    src.buffer = mono
+    src.playbackRate.value = LAJU_ENCODE_AUDIO
+    src.connect(dest)
+
+    const chunks: BlobPart[] = []
+    const rec = new MediaRecorder(dest.stream, {
+      mimeType: mimeRec,
+      audioBitsPerSecond: BITRATE_AUDIO_OPUS,
+    })
+    rec.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data)
+    }
+
+    const selesai = new Promise<Blob>((resolve, reject) => {
+      rec.onstop = () => {
+        resolve(new Blob(chunks, { type: mimeRec.split(';')[0] || 'audio/webm' }))
+      }
+      rec.onerror = () => reject(new Error('Gagal merekam ulang audio.'))
+    })
+
+    const durasi = mono.duration / LAJU_ENCODE_AUDIO
+    rec.start(250)
+    src.start(0)
+    onProgress?.(0.02)
+
+    // Progress berdasarkan waktu wall-clock vs durasi encode.
+    const t0 = performance.now()
+    let timer: ReturnType<typeof setInterval> | null = setInterval(() => {
+      const p = Math.min(0.95, (performance.now() - t0) / (durasi * 1000))
+      onProgress?.(p)
+    }, 200)
+
+    await new Promise<void>((resolve) => {
+      src.onended = () => resolve()
+      // Pengaman: durasi + 2 dtk
+      setTimeout(resolve, Math.ceil(durasi * 1000) + 2000)
+    })
+    if (rec.state !== 'inactive') rec.stop()
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
+    const blob = await selesai
+    onProgress?.(1)
+
+    if (!blob || blob.size <= 0 || blob.size >= file.size) {
+      return file
+    }
+
+    const base = (file.name || 'audio').replace(/\.[^.]+$/, '') || 'audio'
+    return new File([blob], `${base}.webm`, {
+      type: blob.type || 'audio/webm',
+      lastModified: Date.now(),
+    })
+  } catch {
+    onProgress?.(1)
+    return file
+  } finally {
+    try {
+      await ac?.close()
+    } catch {
+      /* abaikan */
+    }
+  }
+}
+
 /**
  * Unggah audio stimulus ke Storage `lms/stimulus/{uid}/…`.
  * Mengembalikan download URL HTTPS untuk disimpan di `stimulusAudioUrl`.
@@ -263,22 +421,40 @@ export async function unggahStimulusAudio(
       `Audio terlalu besar (${formatUkuranStimulus(file.size)}). Batas ${formatUkuranStimulus(BATAS_AUDIO_STIMULUS)}.`,
     )
   }
-  const mime = tebakMime(file, 'audio')
-  if (!MIME_AUDIO.has(mime) && !file.type.startsWith('audio/')) {
-    throw new Error('Format audio tidak didukung. Gunakan MP3, M4A, OGG, atau WAV.')
+  const mimeAwal = tebakMime(file, 'audio')
+  if (!MIME_AUDIO.has(mimeAwal) && !file.type.startsWith('audio/')) {
+    throw new Error('Format audio tidak didukung. Gunakan MP3, M4A, OGG, WAV, atau WebM.')
   }
-  if (!MIME_AUDIO.has(mime)) {
-    throw new Error('Format audio tidak didukung. Gunakan MP3, M4A, OGG, atau WAV.')
+
+  // 0–40 %: kompres ke Opus/WebM mono bila perlu; 40–100 %: unggah.
+  onProgress?.(0)
+  const siap = await kompresAudioWeb(file, (b) => {
+    onProgress?.(Math.min(40, Math.round(b * 40)))
+  })
+  const mime = tebakMime(siap, 'audio')
+  const contentType =
+    MIME_AUDIO.has(mime) || mime.startsWith('audio/')
+      ? mime === 'audio/mp3'
+        ? 'audio/mpeg'
+        : mime
+      : siap.type && siap.type.startsWith('audio/')
+        ? siap.type
+        : 'audio/webm'
+
+  if (siap.size > BATAS_AUDIO_STIMULUS) {
+    throw new Error(
+      `Audio terlalu besar setelah diproses (${formatUkuranStimulus(siap.size)}). Batas ${formatUkuranStimulus(BATAS_AUDIO_STIMULUS)}.`,
+    )
   }
 
   const ts = Date.now()
-  const base = namaAman(file.name.replace(/\.[^.]+$/, '') || 'audio')
-  const ekst = ekstensiDariMime(mime, 'mp3')
+  const base = namaAman(siap.name.replace(/\.[^.]+$/, '') || file.name.replace(/\.[^.]+$/, '') || 'audio')
+  const ekst = ekstensiDariMime(contentType, contentType.includes('webm') ? 'webm' : 'mp3')
   const path = `lms/stimulus/${uid}/${ts}_${base}.${ekst}`
   const storageRef = ref(storage, path)
 
-  const task = uploadBytesResumable(storageRef, file, {
-    contentType: mime,
+  const task = uploadBytesResumable(storageRef, siap, {
+    contentType,
     cacheControl: 'public,max-age=31536000',
   })
 
@@ -287,7 +463,8 @@ export async function unggahStimulusAudio(
       'state_changed',
       (snap) => {
         if (onProgress && snap.totalBytes > 0) {
-          onProgress(Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100)))
+          const u = Math.round((snap.bytesTransferred / snap.totalBytes) * 60)
+          onProgress(Math.min(99, 40 + u))
         }
       },
       (err) => reject(err),

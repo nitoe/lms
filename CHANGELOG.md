@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29k5 — Kompresi audio web sebelum unggah stimulus/opsi
+
+- **Masalah:** berkas WAV/M4A/MP3 besar dari HP memperlambat unggah dan pemutaran siswa.
+- **Perbaikan:** sebelum unggah, `kompresAudioWeb` (di `stimulusMedia.ts`) mengubah audio menjadi **mono Opus/WebM ±48 kbps** bila ukuran > 400 KB. Encode ±2,5× real-time agar guru tidak menunggu lama.
+- Bila perangkat tidak mendukung MediaRecorder/Opus, decode gagal, atau hasil lebih besar dari asli → unggah berkas asli (tanpa gagal).
+- Progress unggah: 0–40 % kompresi, 40–100 % transfer Storage.
+- Berlaku untuk stimulus multi-audio **dan** audio opsi/menjodohkan (semua lewat `unggahStimulusAudio`).
+- File: `src/lib/stimulusMedia.ts`. Tidak ubah storage.rules (`audio/webm` sudah diizinkan).
+- Antiregresi: §Soal.Audio.Kompres.
+- Deploy: hosting LMS saja.
+
 ## 2026-11-29k4 — Audio pada pilihan jawaban (PG/PGK) & menjodohkan
 
 - **Opsi PG/PGK:** field opsional `audioUrl` per opsi — unggah atau URL HTTPS di editor (`AudioOpsiPicker`).

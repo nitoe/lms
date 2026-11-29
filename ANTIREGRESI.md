@@ -1,3 +1,12 @@
+## §Soal.Audio.Kompres — kompresi audio web sebelum unggah (2026-11-29k5)
+
+1. `unggahStimulusAudio` **wajib** memanggil `kompresAudioWeb` dulu (stimulus + opsi/jodoh).
+2. Ambang lewat: ukuran ≤ `AMBANG_AUDIO_TANPA_KOMPRES` (400 KB) → tidak diubah.
+3. Target: mono, Opus dalam WebM, `audioBitsPerSecond` ±48 kbps; mime `audio/webm` (sudah di `stimulusAudioSah` storage.rules).
+4. Gagal decode / tidak ada MediaRecorder / hasil ≥ ukuran asli → unggah **asli**, jangan lempar error ke guru.
+5. Progress: kompresi memakan porsi awal (0–40 %), unggah sisanya — UI tombol «Mengunggah… %» tetap masuk akal.
+6. **Tes:** (a) WAV 5 MB → webm jauh lebih kecil, putar di siswa; (b) mp3 200 KB → tidak diubah; (c) browser tanpa Opus → unggah asli sukses; (d) opsi PG + audio kiri jodoh sama jalur.
+
 ## §Soal.OpsiAudio — audio pada opsi PG/PGK & pasangan menjodohkan (2026-11-29k4)
 
 1. Field opsional: `OpsiSoal.audioUrl`, `PasanganJodoh.kiriAudioUrl`, `PasanganJodoh.kananAudioUrl` (HTTPS). Jangan wajib di rules.
