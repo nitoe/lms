@@ -113,11 +113,8 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
         )}
       </header>
 
-      {!tanpaStimulus && soal.stimulus?.trim() && <StimulusSoal soal={soal} />}
+      {!tanpaStimulus && <StimulusSoal soal={soal} />}
       <RichView html={soal.teks} className="tampil-teks" rumus={soal.rumus} />
-      {!tanpaStimulus && !soal.stimulus?.trim() && soal.gambarId && (
-        <GambarSoal id={soal.gambarId} className="soal-img--soal" />
-      )}
 
       {(soal.tipe === 'pg' || soal.tipe === 'pgk') && (
         <ul className="tampil-opsi">

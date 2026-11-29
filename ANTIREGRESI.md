@@ -1,3 +1,12 @@
+## §Soal.StimulusMedia — video/audio URL pada stimulus soal (2026-11-29i)
+
+1. Field opsional di dokumen soal (embedded di paket/kuis): `stimulusVideoUrl`, `stimulusAudioUrl`. Jangan jadikan wajib di rules.
+2. Hanya **HTTPS**. YouTube/youtu.be → embed `https://www.youtube-nocookie.com/embed/{id}`. File langsung: elemen native controls.
+3. `punyaStimulus` dan `StimulusSoal` mencakup teks + gambar + media. KaTeX pada stimulus teks tetap (`useKatexSiap` / `htmlDenganRumus`).
+4. Soal lama tanpa field media = tampilan identik sebelumnya (ANTIREGRESI).
+5. Indikator: UI full-width di kaki kartu; «Buat usulan» = `usulkanIndikatorDariSoal` di klien (bukan generateSoalLmsAi).
+6. **Tes:** (a) soal tanpa media; (b) URL YouTube; (c) mp3; (d) usulan indikator; (e) TKA stimulus teks+rumus; (f) pratinjau + kerja siswa.
+
 ## §Import.MultiTp — template/impor multi-TP materi & bank soal (2026-11-29h)
 
 1. **File lama (satu TP / Tanpa TP / TKA) wajib tetap lolos** tanpa mengubah form ke multi.

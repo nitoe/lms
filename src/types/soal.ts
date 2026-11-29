@@ -96,6 +96,16 @@ interface SoalDasar {
    * Opsional; diisi guru di editor soal. Kosong = kolom indikator kisi-kisi kosong.
    */
   indikator?: string
+  /**
+   * URL video stimulus (HTTPS). YouTube / youtu.be / mp4 / webm.
+   * Ditampilkan di panel stimulus sebelum soal. Opsional — dokumen lama tanpa field ini tetap valid.
+   */
+  stimulusVideoUrl?: string
+  /**
+   * URL audio stimulus (HTTPS). mp3 / ogg / wav / m4a / mpeg.
+   * Opsional — tidak mengganti stimulus teks atau gambar.
+   */
+  stimulusAudioUrl?: string
 }
 
 export interface SoalPg extends SoalDasar {

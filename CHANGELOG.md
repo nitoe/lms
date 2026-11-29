@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29i — Stimulus media (video/audio) + indikator kisi-kisi
+
+- Field opsional per soal: `stimulusVideoUrl`, `stimulusAudioUrl` (hanya HTTPS: YouTube / mp4 / webm / mp3 / m4a / ogg / wav).
+- Editor kartu: blok «Media stimulus»; siswa: embed YouTube (`youtube-nocookie`) atau `<video>` / `<audio>`.
+- Indikator soal: baris penuh di kaki kartu (bukan inline longgar) + tombol **Buat usulan** (lokal dari teks/stimulus, tanpa CF Gemini — semua guru).
+- Regresi: soal lama tanpa media = perilaku lama; stimulus teks + gambar + KaTeX TKA tetap.
+- File: `src/types/soal.ts`, `src/lib/stimulusMedia.ts`, `src/components/soal/StimulusSoal.tsx`, `SoalTampil.tsx`, `SoalEditorKartu.tsx`, `src/styles/soal.css`.
+- Antiregresi: §Soal.StimulusMedia.
+
+
 ## 2026-11-29h — Template & impor multi-TP (materi + bank soal)
 
 - **Materi halaman:** unduh template memakai **semua** TP terpilih; metadata JSON memuat `tpIds` + `tujuanPembelajaran`. Impor mengisi multi-TP ke meta bila masih kosong.

@@ -5,6 +5,7 @@ import JawabanEditor from './JawabanEditor'
 import RichEditor from './RichEditor'
 import TkaFieldEditor, { perluEditorTka } from './TkaFieldEditor'
 import { AngkaInput } from './kontrol'
+import { normalisasiUrlMedia, usulkanIndikatorDariSoal } from '../../lib/stimulusMedia'
 import { masalahSoal, ubahTipe } from '../../lib/soal'
 import type { KompleksitasSoal, Soal, TipeSoal } from '../../types/soal'
 import { NAMA_KOMPLEKSITAS, URUTAN_KOMPLEKSITAS, normalisasiKompleksitas } from '../../types/soal'
@@ -103,6 +104,63 @@ export default function SoalEditorKartu({
 
         <JawabanEditor soal={soal} onChange={onChange} />
 
+
+        <div className="soal-media-stimulus">
+          <div className="soal-blok-kepala">
+            <h4 className="soal-blok-judul">Media stimulus (opsional)</h4>
+            <span className="soal-sekat" />
+          </div>
+          <p className="soal-media-hint">
+            Tempel tautan HTTPS video (YouTube / file mp4) atau audio (mp3 / m4a). Tampil sebelum soal saat siswa mengerjakan.
+          </p>
+          <div className="soal-media-baris">
+            <label className="soal-media-field">
+              <span>Video (URL)</span>
+              <input
+                type="url"
+                className="soal-input"
+                inputMode="url"
+                placeholder="https://youtu.be/… atau https://….mp4"
+                value={soal.stimulusVideoUrl ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value.trim()
+                  onChange({ ...soal, stimulusVideoUrl: v || undefined })
+                }}
+                onBlur={(e) => {
+                  const n = normalisasiUrlMedia(e.target.value)
+                  if (e.target.value.trim() && !n) return
+                  if (n !== (soal.stimulusVideoUrl ?? '')) {
+                    onChange({ ...soal, stimulusVideoUrl: n || undefined })
+                  }
+                }}
+                aria-label="URL video stimulus"
+              />
+            </label>
+            <label className="soal-media-field">
+              <span>Audio (URL)</span>
+              <input
+                type="url"
+                className="soal-input"
+                inputMode="url"
+                placeholder="https://….mp3"
+                value={soal.stimulusAudioUrl ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value.trim()
+                  onChange({ ...soal, stimulusAudioUrl: v || undefined })
+                }}
+                onBlur={(e) => {
+                  const n = normalisasiUrlMedia(e.target.value)
+                  if (e.target.value.trim() && !n) return
+                  if (n !== (soal.stimulusAudioUrl ?? '')) {
+                    onChange({ ...soal, stimulusAudioUrl: n || undefined })
+                  }
+                }}
+                aria-label="URL audio stimulus"
+              />
+            </label>
+          </div>
+        </div>
+
         <div className="soal-pembahasan">
           {pembahasanTerbuka ? (
             <>
@@ -132,23 +190,32 @@ export default function SoalEditorKartu({
         </div>
       </div>
 
-      <div className="soal-kaki-kolom" style={{ width: '100%', margin: '4px 0 8px' }}>
-        <label style={{ display: 'block' }}>
-          <span>Indikator soal (untuk kisi-kisi)</span>
+      <footer className="soal-kartu-kaki">
+        <div className="soal-kaki-indikator">
+          <div className="soal-kaki-indikator-kepala">
+            <span>Indikator soal (untuk kisi-kisi)</span>
+            <button
+              type="button"
+              className="soal-indikator-ai"
+              title="Buat usulan indikator dari teks soal"
+              onClick={() => {
+                const usul = usulkanIndikatorDariSoal(soal)
+                onChange({ ...soal, indikator: usul })
+              }}
+            >
+              Buat usulan
+            </button>
+          </div>
           <input
             type="text"
             className="soal-input"
-            style={{ width: '100%' }}
             maxLength={300}
             value={soal.indikator ?? ''}
             placeholder="Contoh: Disajikan gambar rantai makanan, peserta didik dapat menentukan produsen."
             onChange={(e) => onChange({ ...soal, indikator: e.target.value })}
             aria-label="Indikator soal"
           />
-        </label>
-      </div>
-
-      <footer className="soal-kartu-kaki">
+        </div>
         {punyaAcak && (soal.tipe === 'pg' || soal.tipe === 'pgk') && (
           <label className="soal-kaki-kolom">
             <span>Urutan pilihan</span>
