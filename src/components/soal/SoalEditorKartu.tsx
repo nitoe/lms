@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GambarPicker } from './GambarSoal'
 import AiSoalPanel from './AiSoalPanel'
 import JawabanEditor from './JawabanEditor'
@@ -46,23 +46,59 @@ export default function SoalEditorKartu({
     persen: 0,
     galat: '',
   })
-  /** Index slot audio yang sedang diunggah; -1 = idle. */
+  /** Index slot audio yang sedang diunggah; -1 = idle / mode tambah. */
   const [unggahAudio, setUnggahAudio] = useState<{
     idx: number
     busy: boolean
     persen: number
     galat: string
   }>({ idx: -1, busy: false, persen: 0, galat: '' })
+  /**
+   * Draf lokal daftar audio (boleh berisi string kosong saat guru mengetik URL).
+   * Jangan pakai daftarAudioStimulus langsung di value input — string kosong akan
+   * langsung hilang karena helper memfilter URL invalid (ANTIREGRESI MultiAudio).
+   */
+  const [audioDraf, setAudioDraf] = useState<string[]>(() => {
+    const list = daftarAudioStimulus(soal)
+    return list.length > 0 ? list : ['']
+  })
   const refVideo = useRef<HTMLInputElement>(null)
-  const refAudio = useRef<HTMLInputElement>(null)
-  /** Slot target unggah audio berikutnya (dari tombol per-baris). */
+  /** File input untuk mengganti audio di slot tertentu. */
+  const refAudioSlot = useRef<HTMLInputElement>(null)
+  /** File input untuk menambah audio baru (tombol «+ Tambah audio»). */
+  const refAudioTambah = useRef<HTMLInputElement>(null)
   const targetAudioIdx = useRef(0)
   const masalah = masalahSoal(soal)
   const punyaAcak = soal.tipe === 'pg' || soal.tipe === 'pgk'
-  const audioList = daftarAudioStimulus(soal)
+  const audioTersimpan = daftarAudioStimulus(soal)
 
-  function setAudioList(urls: string[]) {
-    onChange({ ...soal, ...tulisAudioStimulus(urls) })
+  // Sinkron draf dari props saat soal berubah (ganti nomor / muat ulang paket).
+  // Hanya timpa draf bila daftar valid dari server berbeda dari draf yang sudah valid.
+  // Signature string agar referensi array baru dari parent tidak mereset ketikan.
+  const audioSignature = [
+    soal.stimulusAudioUrl ?? '',
+    ...(Array.isArray(soal.stimulusAudioUrls) ? soal.stimulusAudioUrls : []),
+  ].join('\0')
+  useEffect(() => {
+    const dariSoal = daftarAudioStimulus(soal)
+    setAudioDraf((draf) => {
+      const drafValid = draf
+        .map((u) => normalisasiUrlMedia(u))
+        .filter((u) => !!u)
+      const sama =
+        dariSoal.length === drafValid.length &&
+        dariSoal.every((u, i) => u === drafValid[i])
+      if (sama) return draf.length > 0 ? draf : ['']
+      return dariSoal.length > 0 ? dariSoal : ['']
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- audioSignature cukup
+  }, [soal.id, audioSignature])
+
+  function commitAudio(urls: string[]) {
+    const fields = tulisAudioStimulus(urls)
+    onChange({ ...soal, ...fields })
+    const list = daftarAudioStimulus({ ...soal, ...fields })
+    setAudioDraf(list.length > 0 ? list : [''])
   }
 
   async function prosesUnggahVideo(file: File | null | undefined) {
@@ -83,6 +119,7 @@ export default function SoalEditorKartu({
     }
   }
 
+  /** idx >= 0 = ganti slot; idx < 0 = tambah di akhir. */
   async function prosesUnggahAudio(file: File | null | undefined, idx: number) {
     if (!file) return
     setUnggahAudio({ idx, busy: true, persen: 0, galat: '' })
@@ -90,11 +127,15 @@ export default function SoalEditorKartu({
       const url = await unggahStimulusAudio(file, (p) =>
         setUnggahAudio((s) => ({ ...s, persen: p })),
       )
-      const list = [...daftarAudioStimulus(soal)]
-      if (idx >= 0 && idx < list.length) list[idx] = url
-      else if (list.length < BATAS_AUDIO_STIMULUS_JUMLAH) list.push(url)
-      else list[list.length - 1] = url
-      onChange({ ...soal, ...tulisAudioStimulus(list) })
+      const list = [...audioTersimpan]
+      if (idx >= 0 && idx < list.length) {
+        list[idx] = url
+      } else if (list.length < BATAS_AUDIO_STIMULUS_JUMLAH) {
+        list.push(url)
+      } else {
+        list[list.length - 1] = url
+      }
+      commitAudio(list)
       setUnggahAudio({ idx: -1, busy: false, persen: 100, galat: '' })
     } catch (err) {
       setUnggahAudio({
@@ -249,26 +290,51 @@ export default function SoalEditorKartu({
           <div className="soal-media-audio-list">
             <div className="soal-media-audio-kepala">
               <span>Audio (boleh lebih dari satu)</span>
-              {audioList.length < BATAS_AUDIO_STIMULUS_JUMLAH && (
-                <button
-                  type="button"
-                  className="soal-media-unggah"
-                  disabled={unggahAudio.busy}
-                  onClick={() => {
-                    if (audioList.length >= BATAS_AUDIO_STIMULUS_JUMLAH) return
-                    setAudioList([...audioList, ''])
+              <div className="soal-media-aksi">
+                <input
+                  ref={refAudioTambah}
+                  type="file"
+                  accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/aac,.mp3,.m4a,.ogg,.wav,.aac"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    // idx -1 → tambah di akhir
+                    void prosesUnggahAudio(f, -1)
                   }}
-                >
-                  + Tambah audio
-                </button>
-              )}
+                />
+                {audioTersimpan.length < BATAS_AUDIO_STIMULUS_JUMLAH && (
+                  <button
+                    type="button"
+                    className="soal-media-unggah"
+                    disabled={unggahAudio.busy}
+                    onClick={() => refAudioTambah.current?.click()}
+                  >
+                    {unggahAudio.busy && unggahAudio.idx < 0
+                      ? `Mengunggah… ${unggahAudio.persen}%`
+                      : '+ Tambah audio'}
+                  </button>
+                )}
+                {audioDraf.length < BATAS_AUDIO_STIMULUS_JUMLAH &&
+                  audioDraf.every((u) => !!u.trim()) && (
+                  <button
+                    type="button"
+                    className="soal-media-unggah"
+                    disabled={unggahAudio.busy}
+                    onClick={() => setAudioDraf((d) => [...d, ''])}
+                  >
+                    + Slot URL
+                  </button>
+                )}
+              </div>
             </div>
-            {(audioList.length === 0 ? [''] : audioList).map((url, idx) => {
+            {audioDraf.map((url, idx) => {
               const busyIni = unggahAudio.busy && unggahAudio.idx === idx
               return (
                 <div key={idx} className="soal-media-field soal-media-field--audio">
                   <span>
-                    Audio {audioList.length > 1 || idx > 0 ? idx + 1 : ''}
+                    Audio {audioDraf.length > 1 ? idx + 1 : ''}
                   </span>
                   <input
                     type="url"
@@ -278,30 +344,31 @@ export default function SoalEditorKartu({
                     value={url}
                     disabled={unggahAudio.busy}
                     onChange={(e) => {
-                      const v = e.target.value.trim()
-                      const list =
-                        audioList.length === 0 && idx === 0 ? [v] : [...audioList]
-                      while (list.length <= idx) list.push('')
-                      list[idx] = v
-                      setAudioList(list)
+                      const v = e.target.value
+                      setAudioDraf((d) => {
+                        const next = [...d]
+                        next[idx] = v
+                        return next
+                      })
                     }}
-                    onBlur={(e) => {
-                      const n = normalisasiUrlMedia(e.target.value)
-                      if (e.target.value.trim() && !n) return
-                      const list =
-                        audioList.length === 0 && idx === 0
-                          ? n
-                            ? [n]
-                            : []
-                          : [...audioList]
-                      if (list.length > idx) list[idx] = n
-                      setAudioList(list.filter(Boolean))
+                    onBlur={() => {
+                      // Commit URL valid ke soal; pertahankan slot kosong di draf agar bisa diketik.
+                      const fields = tulisAudioStimulus(audioDraf)
+                      onChange({ ...soal, ...fields })
+                      const valid = daftarAudioStimulus({ ...soal, ...fields })
+                      setAudioDraf((draf) => {
+                        // Jika semua slot kosong/invalid → satu slot kosong.
+                        if (valid.length === 0) return draf.some((u) => u.trim()) ? draf : ['']
+                        // Gabungkan valid + slot kosong yang masih ada di ujung.
+                        const trailingEmpty = draf.length > valid.length && !draf[draf.length - 1].trim()
+                        return trailingEmpty ? [...valid, ''] : valid
+                      })
                     }}
                     aria-label={`URL audio stimulus ${idx + 1}`}
                   />
                   <div className="soal-media-aksi">
                     <input
-                      ref={idx === 0 ? refAudio : undefined}
+                      ref={idx === 0 ? refAudioSlot : undefined}
                       type="file"
                       accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/aac,.mp3,.m4a,.ogg,.wav,.aac"
                       className="sr-only"
@@ -322,21 +389,22 @@ export default function SoalEditorKartu({
                       disabled={unggahAudio.busy}
                       onClick={(e) => {
                         targetAudioIdx.current = idx
-                        const input = (e.currentTarget.parentElement?.querySelector(
+                        const input = e.currentTarget.parentElement?.querySelector(
                           'input[type=file]',
-                        ) as HTMLInputElement | null)
+                        ) as HTMLInputElement | null
                         input?.click()
                       }}
                     >
-                      {busyIni ? `Mengunggah… ${unggahAudio.persen}%` : 'Unggah audio'}
+                      {busyIni ? `Mengunggah… ${unggahAudio.persen}%` : 'Unggah'}
                     </button>
-                    {(!!url || audioList.length > 1) && !unggahAudio.busy && (
+                    {(!!url.trim() || audioDraf.length > 1 || audioTersimpan.length > 0) &&
+                      !unggahAudio.busy && (
                       <button
                         type="button"
                         className="soal-media-hapus"
                         onClick={() => {
-                          const list = audioList.filter((_, i) => i !== idx)
-                          setAudioList(list)
+                          const next = audioDraf.filter((_, i) => i !== idx)
+                          commitAudio(next)
                         }}
                       >
                         Hapus
@@ -349,6 +417,9 @@ export default function SoalEditorKartu({
                 </div>
               )
             })}
+            {unggahAudio.galat && unggahAudio.idx < 0 && (
+              <p className="soal-media-galat">{unggahAudio.galat}</p>
+            )}
           </div>
         </div>
 

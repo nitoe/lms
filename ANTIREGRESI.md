@@ -6,7 +6,8 @@
 4. `StimulusSoal` merender **semua** URL dari `daftarAudioStimulus` (bukan hanya satu `<audio>`).
 5. `ubahTipe` wajib membawa `stimulusVideoUrl` / `stimulusAudioUrl` / `stimulusAudioUrls` (sama seperti indikator/stimulus teks).
 6. Soal lama hanya `stimulusAudioUrl` atau tanpa field media = tampilan identik (ANTIREGRESI).
-7. **Tes:** (a) soal 1 audio field lama; (b) 2–3 audio unggah + URL; (c) hapus slot tengah; (d) batas 5; (e) pratinjau + kerja siswa memutar semua; (f) ganti tipe soal media tidak hilang.
+7. **UI editor:** daftar slot memakai state draf lokal (`audioDraf`), **bukan** langsung `daftarAudioStimulus` sebagai value input — string kosong akan hilang. Tombol «+ Tambah audio» **wajib** membuka `<input type=file>` (unggah append), bukan hanya `setState([''])`.
+8. **Tes:** (a) soal 1 audio field lama; (b) «+ Tambah audio» → dialog file → unggah → slot baru; (c) «+ Slot URL» → tempel HTTPS → blur; (d) hapus slot tengah; (e) batas 5; (f) pratinjau + kerja siswa memutar semua; (g) ganti tipe soal media tidak hilang.
 
 ## §Soal.StimulusMedia.Upload — unggah file video/audio stimulus (2026-11-29j)
 

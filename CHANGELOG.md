@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29k2 — Perbaikan tombol multi-audio stimulus
+
+- **Bug:** tombol «+ Tambah audio» tidak membuka pemilih berkas dan tidak menambah slot (string kosong langsung dibuang oleh `daftarAudioStimulus` / `tulisAudioStimulus`).
+- **Perbaikan:** state draf lokal `audioDraf` (boleh kosong); «+ Tambah audio» membuka file picker dan mengunggah sebagai audio baru; «+ Slot URL» untuk tempel URL tanpa unggah.
+- File: `src/components/soal/SoalEditorKartu.tsx`.
+- Antiregresi: §Soal.StimulusMedia.MultiAudio (diperluas).
+
 ## 2026-11-29k — Multi-audio stimulus pada bank soal
 
 - Satu soal boleh punya **hingga 5 audio** stimulus (sebelumnya 1).
