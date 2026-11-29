@@ -1,8 +1,8 @@
 import { bersihHtmlStimulus, stimulusKeHtml } from '../../lib/html'
 import { htmlDenganRumus, useKatexSiap } from '../../lib/matematika'
 import {
-  adalahUrlAudio,
   adalahUrlVideo,
+  daftarAudioStimulus,
   normalisasiUrlMedia,
   urlEmbedYoutube,
 } from '../../lib/stimulusMedia'
@@ -15,7 +15,7 @@ export function punyaStimulus(soal: Soal): boolean {
     !!(soal.stimulus && soal.stimulus.trim()) ||
     !!soal.gambarId ||
     !!normalisasiUrlMedia(soal.stimulusVideoUrl) ||
-    !!normalisasiUrlMedia(soal.stimulusAudioUrl)
+    daftarAudioStimulus(soal).length > 0
   )
 }
 
@@ -23,17 +23,17 @@ export function punyaStimulus(soal: Soal): boolean {
  * Panel stimulus (teks bacaan + gambar + video/audio).
  * Dipakai SoalTampil (bertumpuk) dan halaman TKA (dua kolom).
  * Field media opsional — soal lama tanpa URL tetap valid (ANTIREGRESI §Soal.StimulusMedia).
+ * Multi-audio: §Soal.StimulusMedia.MultiAudio.
  */
 export default function StimulusSoal({ soal, className = '' }: { soal: Soal; className?: string }) {
   const siap = useKatexSiap(!!soal.rumus)
   const bersih = bersihHtmlStimulus(stimulusKeHtml(soal.stimulus))
   const videoUrl = normalisasiUrlMedia(soal.stimulusVideoUrl)
-  const audioUrl = normalisasiUrlMedia(soal.stimulusAudioUrl)
+  const audioUrls = daftarAudioStimulus(soal)
   const yt = videoUrl ? urlEmbedYoutube(videoUrl) : null
   const videoOk = !!videoUrl && adalahUrlVideo(videoUrl)
-  const audioOk = !!audioUrl && adalahUrlAudio(audioUrl)
 
-  if (!bersih && !soal.gambarId && !videoOk && !audioOk) return null
+  if (!bersih && !soal.gambarId && !videoOk && audioUrls.length === 0) return null
   const isi = bersih ? (siap ? htmlDenganRumus(bersih) : bersih) : ''
 
   return (
@@ -60,11 +60,20 @@ export default function StimulusSoal({ soal, className = '' }: { soal: Soal; cla
           )}
         </div>
       )}
-      {audioOk && (
+      {audioUrls.length > 0 && (
         <div className="stimulus-media stimulus-media--audio">
-          <audio className="stimulus-audio" controls preload="metadata" src={audioUrl}>
-            Browser tidak mendukung pemutar audio.
-          </audio>
+          {audioUrls.map((url, i) => (
+            <audio
+              key={`${i}-${url.slice(-24)}`}
+              className="stimulus-audio"
+              controls
+              preload="metadata"
+              src={url}
+              aria-label={audioUrls.length > 1 ? `Audio stimulus ${i + 1}` : 'Audio stimulus'}
+            >
+              Browser tidak mendukung pemutar audio.
+            </audio>
+          ))}
         </div>
       )}
     </aside>

@@ -1,3 +1,13 @@
+## §Soal.StimulusMedia.MultiAudio — lebih dari satu audio stimulus (2026-11-29k)
+
+1. Field baru opsional `stimulusAudioUrls?: string[]` (maks. `BATAS_AUDIO_STIMULUS_JUMLAH` = 5). Field lama `stimulusAudioUrl?: string` **tetap** — diisi item pertama saat simpan dari editor.
+2. Baca selalu lewat `daftarAudioStimulus(soal)` (gabung single + array, dedupe, valid HTTPS audio). Jangan hanya cek `stimulusAudioUrl`.
+3. Tulis lewat `tulisAudioStimulus(urls)` agar single + array konsisten; array kosong → kedua field `undefined`.
+4. `StimulusSoal` merender **semua** URL dari `daftarAudioStimulus` (bukan hanya satu `<audio>`).
+5. `ubahTipe` wajib membawa `stimulusVideoUrl` / `stimulusAudioUrl` / `stimulusAudioUrls` (sama seperti indikator/stimulus teks).
+6. Soal lama hanya `stimulusAudioUrl` atau tanpa field media = tampilan identik (ANTIREGRESI).
+7. **Tes:** (a) soal 1 audio field lama; (b) 2–3 audio unggah + URL; (c) hapus slot tengah; (d) batas 5; (e) pratinjau + kerja siswa memutar semua; (f) ganti tipe soal media tidak hilang.
+
 ## §Soal.StimulusMedia.Upload — unggah file video/audio stimulus (2026-11-29j)
 
 1. Field tetap `stimulusVideoUrl` / `stimulusAudioUrl` (string HTTPS). Unggah hanya mengisi URL download Storage; **jangan** field ID terpisah.

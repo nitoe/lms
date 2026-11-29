@@ -1199,4 +1199,31 @@
   display: block;
   width: 100%;
   max-width: 420px;
+  margin-top: 0.35rem;
+}
+.stimulus-audio:first-child { margin-top: 0; }
+
+.soal-media-baris--video {
+  grid-template-columns: 1fr;
+  margin-bottom: 0.55rem;
+}
+.soal-media-audio-list {
+  display: grid;
+  gap: 0.55rem;
+}
+.soal-media-audio-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #374151;
+}
+.soal-media-field--audio {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.55rem;
+  background: #fff;
 }

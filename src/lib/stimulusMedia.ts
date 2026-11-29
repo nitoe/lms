@@ -17,6 +17,8 @@ const RE_VIDEO_EXT = /\.(mp4|webm|ogg)(\?|#|$)/i
 /** Batas ukuran unggah (harus selaras storage.rules). */
 export const BATAS_VIDEO_STIMULUS = 50 * 1024 * 1024
 export const BATAS_AUDIO_STIMULUS = 20 * 1024 * 1024
+/** Maksimal jumlah file/URL audio per soal (stimulus multi). */
+export const BATAS_AUDIO_STIMULUS_JUMLAH = 5
 
 const MIME_VIDEO = new Set(['video/mp4', 'video/webm'])
 const MIME_AUDIO = new Set([
@@ -80,14 +82,65 @@ export function urlEmbedYoutube(url: string): string | null {
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1`
 }
 
+/**
+ * Gabungkan stimulusAudioUrl (lama) + stimulusAudioUrls (baru), dedupe, valid HTTPS audio.
+ * Urutan: single dulu (bila belum ada di array), lalu isi array.
+ */
+export function daftarAudioStimulus(soal: {
+  stimulusAudioUrl?: string
+  stimulusAudioUrls?: string[]
+}): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  const push = (raw: string | undefined | null) => {
+    const u = normalisasiUrlMedia(raw)
+    if (!u || !adalahUrlAudio(u) || seen.has(u)) return
+    seen.add(u)
+    out.push(u)
+  }
+  push(soal.stimulusAudioUrl)
+  if (Array.isArray(soal.stimulusAudioUrls)) {
+    for (const u of soal.stimulusAudioUrls) push(u)
+  }
+  return out.slice(0, BATAS_AUDIO_STIMULUS_JUMLAH)
+}
+
+/**
+ * Tulis daftar audio ke field soal: array + single (item pertama) untuk kompatibilitas.
+ * Array kosong → hapus kedua field.
+ */
+export function tulisAudioStimulus(
+  urls: string[],
+): { stimulusAudioUrl?: string; stimulusAudioUrls?: string[] } {
+  const bersih = urls
+    .map((u) => normalisasiUrlMedia(u))
+    .filter((u) => !!u && adalahUrlAudio(u))
+  const uniq: string[] = []
+  const seen = new Set<string>()
+  for (const u of bersih) {
+    if (seen.has(u)) continue
+    seen.add(u)
+    uniq.push(u)
+    if (uniq.length >= BATAS_AUDIO_STIMULUS_JUMLAH) break
+  }
+  if (uniq.length === 0) {
+    return { stimulusAudioUrl: undefined, stimulusAudioUrls: undefined }
+  }
+  return {
+    stimulusAudioUrl: uniq[0],
+    stimulusAudioUrls: uniq,
+  }
+}
+
 /** Apakah soal punya media stimulus (video/audio URL valid). */
 export function punyaStimulusMedia(soal: {
   stimulusVideoUrl?: string
   stimulusAudioUrl?: string
+  stimulusAudioUrls?: string[]
 }): boolean {
   const v = normalisasiUrlMedia(soal.stimulusVideoUrl)
-  const a = normalisasiUrlMedia(soal.stimulusAudioUrl)
-  return (!!v && adalahUrlVideo(v)) || (!!a && adalahUrlAudio(a))
+  const audios = daftarAudioStimulus(soal)
+  return (!!v && adalahUrlVideo(v)) || audios.length > 0
 }
 
 export function formatUkuranStimulus(byte: number): string {

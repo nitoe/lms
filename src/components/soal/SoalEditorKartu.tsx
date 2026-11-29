@@ -7,9 +7,12 @@ import TkaFieldEditor, { perluEditorTka } from './TkaFieldEditor'
 import { AngkaInput } from './kontrol'
 import {
   BATAS_AUDIO_STIMULUS,
+  BATAS_AUDIO_STIMULUS_JUMLAH,
   BATAS_VIDEO_STIMULUS,
+  daftarAudioStimulus,
   formatUkuranStimulus,
   normalisasiUrlMedia,
+  tulisAudioStimulus,
   unggahStimulusAudio,
   unggahStimulusVideo,
   usulkanIndikatorDariSoal,
@@ -43,15 +46,24 @@ export default function SoalEditorKartu({
     persen: 0,
     galat: '',
   })
-  const [unggahAudio, setUnggahAudio] = useState<{ busy: boolean; persen: number; galat: string }>({
-    busy: false,
-    persen: 0,
-    galat: '',
-  })
+  /** Index slot audio yang sedang diunggah; -1 = idle. */
+  const [unggahAudio, setUnggahAudio] = useState<{
+    idx: number
+    busy: boolean
+    persen: number
+    galat: string
+  }>({ idx: -1, busy: false, persen: 0, galat: '' })
   const refVideo = useRef<HTMLInputElement>(null)
   const refAudio = useRef<HTMLInputElement>(null)
+  /** Slot target unggah audio berikutnya (dari tombol per-baris). */
+  const targetAudioIdx = useRef(0)
   const masalah = masalahSoal(soal)
   const punyaAcak = soal.tipe === 'pg' || soal.tipe === 'pgk'
+  const audioList = daftarAudioStimulus(soal)
+
+  function setAudioList(urls: string[]) {
+    onChange({ ...soal, ...tulisAudioStimulus(urls) })
+  }
 
   async function prosesUnggahVideo(file: File | null | undefined) {
     if (!file) return
@@ -71,17 +83,22 @@ export default function SoalEditorKartu({
     }
   }
 
-  async function prosesUnggahAudio(file: File | null | undefined) {
+  async function prosesUnggahAudio(file: File | null | undefined, idx: number) {
     if (!file) return
-    setUnggahAudio({ busy: true, persen: 0, galat: '' })
+    setUnggahAudio({ idx, busy: true, persen: 0, galat: '' })
     try {
       const url = await unggahStimulusAudio(file, (p) =>
         setUnggahAudio((s) => ({ ...s, persen: p })),
       )
-      onChange({ ...soal, stimulusAudioUrl: url })
-      setUnggahAudio({ busy: false, persen: 100, galat: '' })
+      const list = [...daftarAudioStimulus(soal)]
+      if (idx >= 0 && idx < list.length) list[idx] = url
+      else if (list.length < BATAS_AUDIO_STIMULUS_JUMLAH) list.push(url)
+      else list[list.length - 1] = url
+      onChange({ ...soal, ...tulisAudioStimulus(list) })
+      setUnggahAudio({ idx: -1, busy: false, persen: 100, galat: '' })
     } catch (err) {
       setUnggahAudio({
+        idx,
         busy: false,
         persen: 0,
         galat: err instanceof Error ? err.message : 'Gagal mengunggah audio.',
@@ -168,10 +185,11 @@ export default function SoalEditorKartu({
           </div>
           <p className="soal-media-hint">
             Tempel tautan HTTPS (YouTube / mp4 / mp3) <strong>atau unggah berkas</strong> dari perangkat.
-            Video maks. {formatUkuranStimulus(BATAS_VIDEO_STIMULUS)} (MP4/WebM); audio maks.{' '}
-            {formatUkuranStimulus(BATAS_AUDIO_STIMULUS)} (MP3/M4A/OGG/WAV). Tampil sebelum soal saat siswa mengerjakan.
+            Video maks. {formatUkuranStimulus(BATAS_VIDEO_STIMULUS)} (MP4/WebM); tiap audio maks.{' '}
+            {formatUkuranStimulus(BATAS_AUDIO_STIMULUS)} (MP3/M4A/OGG/WAV). Boleh hingga{' '}
+            {BATAS_AUDIO_STIMULUS_JUMLAH} audio. Tampil sebelum soal saat siswa mengerjakan.
           </p>
-          <div className="soal-media-baris">
+          <div className="soal-media-baris soal-media-baris--video">
             <div className="soal-media-field">
               <span>Video</span>
               <input
@@ -227,61 +245,110 @@ export default function SoalEditorKartu({
               </div>
               {unggahVideo.galat && <p className="soal-media-galat">{unggahVideo.galat}</p>}
             </div>
-            <div className="soal-media-field">
-              <span>Audio</span>
-              <input
-                type="url"
-                className="soal-input"
-                inputMode="url"
-                placeholder="https://….mp3"
-                value={soal.stimulusAudioUrl ?? ''}
-                disabled={unggahAudio.busy}
-                onChange={(e) => {
-                  const v = e.target.value.trim()
-                  onChange({ ...soal, stimulusAudioUrl: v || undefined })
-                }}
-                onBlur={(e) => {
-                  const n = normalisasiUrlMedia(e.target.value)
-                  if (e.target.value.trim() && !n) return
-                  if (n !== (soal.stimulusAudioUrl ?? '')) {
-                    onChange({ ...soal, stimulusAudioUrl: n || undefined })
-                  }
-                }}
-                aria-label="URL audio stimulus"
-              />
-              <div className="soal-media-aksi">
-                <input
-                  ref={refAudio}
-                  type="file"
-                  accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/aac,.mp3,.m4a,.ogg,.wav,.aac"
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    e.target.value = ''
-                    void prosesUnggahAudio(f)
-                  }}
-                />
+          </div>
+          <div className="soal-media-audio-list">
+            <div className="soal-media-audio-kepala">
+              <span>Audio (boleh lebih dari satu)</span>
+              {audioList.length < BATAS_AUDIO_STIMULUS_JUMLAH && (
                 <button
                   type="button"
                   className="soal-media-unggah"
                   disabled={unggahAudio.busy}
-                  onClick={() => refAudio.current?.click()}
+                  onClick={() => {
+                    if (audioList.length >= BATAS_AUDIO_STIMULUS_JUMLAH) return
+                    setAudioList([...audioList, ''])
+                  }}
                 >
-                  {unggahAudio.busy ? `Mengunggah… ${unggahAudio.persen}%` : 'Unggah audio'}
+                  + Tambah audio
                 </button>
-                {!!soal.stimulusAudioUrl && !unggahAudio.busy && (
-                  <button
-                    type="button"
-                    className="soal-media-hapus"
-                    onClick={() => onChange({ ...soal, stimulusAudioUrl: undefined })}
-                  >
-                    Hapus
-                  </button>
-                )}
-              </div>
-              {unggahAudio.galat && <p className="soal-media-galat">{unggahAudio.galat}</p>}
+              )}
             </div>
+            {(audioList.length === 0 ? [''] : audioList).map((url, idx) => {
+              const busyIni = unggahAudio.busy && unggahAudio.idx === idx
+              return (
+                <div key={idx} className="soal-media-field soal-media-field--audio">
+                  <span>
+                    Audio {audioList.length > 1 || idx > 0 ? idx + 1 : ''}
+                  </span>
+                  <input
+                    type="url"
+                    className="soal-input"
+                    inputMode="url"
+                    placeholder="https://….mp3"
+                    value={url}
+                    disabled={unggahAudio.busy}
+                    onChange={(e) => {
+                      const v = e.target.value.trim()
+                      const list =
+                        audioList.length === 0 && idx === 0 ? [v] : [...audioList]
+                      while (list.length <= idx) list.push('')
+                      list[idx] = v
+                      setAudioList(list)
+                    }}
+                    onBlur={(e) => {
+                      const n = normalisasiUrlMedia(e.target.value)
+                      if (e.target.value.trim() && !n) return
+                      const list =
+                        audioList.length === 0 && idx === 0
+                          ? n
+                            ? [n]
+                            : []
+                          : [...audioList]
+                      if (list.length > idx) list[idx] = n
+                      setAudioList(list.filter(Boolean))
+                    }}
+                    aria-label={`URL audio stimulus ${idx + 1}`}
+                  />
+                  <div className="soal-media-aksi">
+                    <input
+                      ref={idx === 0 ? refAudio : undefined}
+                      type="file"
+                      accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/aac,.mp3,.m4a,.ogg,.wav,.aac"
+                      className="sr-only"
+                      tabIndex={-1}
+                      data-audio-idx={idx}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        e.target.value = ''
+                        const i = Number(
+                          (e.target as HTMLInputElement).dataset.audioIdx ?? targetAudioIdx.current,
+                        )
+                        void prosesUnggahAudio(f, i)
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="soal-media-unggah"
+                      disabled={unggahAudio.busy}
+                      onClick={(e) => {
+                        targetAudioIdx.current = idx
+                        const input = (e.currentTarget.parentElement?.querySelector(
+                          'input[type=file]',
+                        ) as HTMLInputElement | null)
+                        input?.click()
+                      }}
+                    >
+                      {busyIni ? `Mengunggah… ${unggahAudio.persen}%` : 'Unggah audio'}
+                    </button>
+                    {(!!url || audioList.length > 1) && !unggahAudio.busy && (
+                      <button
+                        type="button"
+                        className="soal-media-hapus"
+                        onClick={() => {
+                          const list = audioList.filter((_, i) => i !== idx)
+                          setAudioList(list)
+                        }}
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                  {unggahAudio.galat && unggahAudio.idx === idx && (
+                    <p className="soal-media-galat">{unggahAudio.galat}</p>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
 

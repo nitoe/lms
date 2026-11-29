@@ -102,10 +102,17 @@ interface SoalDasar {
    */
   stimulusVideoUrl?: string
   /**
-   * URL audio stimulus (HTTPS). mp3 / ogg / wav / m4a / mpeg.
-   * Opsional — tidak mengganti stimulus teks atau gambar.
+   * URL audio stimulus tunggal (HTTPS). mp3 / ogg / wav / m4a / mpeg.
+   * Kompatibel dokumen lama. Bila `stimulusAudioUrls` ada, anggap sebagai item pertama
+   * (lihat `daftarAudioStimulus` di lib/stimulusMedia.ts).
    */
   stimulusAudioUrl?: string
+  /**
+   * Daftar URL audio stimulus (HTTPS), urutan tampil. Maks. 5 (BATAS_AUDIO_STIMULUS_JUMLAH).
+   * Preferensi penyimpanan baru: tulis array ini; `stimulusAudioUrl` diisi item pertama agar
+   * pembaca lama tetap melihat audio 1. Soal tanpa field ini = perilaku lama.
+   */
+  stimulusAudioUrls?: string[]
 }
 
 export interface SoalPg extends SoalDasar {

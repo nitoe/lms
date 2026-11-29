@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29k — Multi-audio stimulus pada bank soal
+
+- Satu soal boleh punya **hingga 5 audio** stimulus (sebelumnya 1).
+- Field baru opsional `stimulusAudioUrls: string[]`. Field lama `stimulusAudioUrl` tetap diisi item pertama agar soal/paket lama dan pembaca lama tetap valid.
+- Editor: daftar slot audio + «+ Tambah audio», unggah/URL/hapus per slot.
+- Siswa: semua audio ditampilkan berurutan di panel stimulus (`StimulusSoal`).
+- Regresi: soal dengan 0/1 audio (hanya `stimulusAudioUrl` atau tanpa field) tampil sama seperti sebelumnya.
+- File: `src/types/soal.ts`, `src/lib/stimulusMedia.ts`, `src/lib/soal.ts` (`ubahTipe` bawa media), `src/components/soal/StimulusSoal.tsx`, `src/components/soal/SoalEditorKartu.tsx`, `src/styles/soal.css`.
+- Antiregresi: §Soal.StimulusMedia.MultiAudio.
+- Deploy: hosting LMS saja (tidak ubah rules / storage path).
+
 ## 2026-11-29j — Unggah file video/audio stimulus bank soal
 
 - Editor kartu soal: selain tempel URL, guru bisa **unggah berkas** video (MP4/WebM ≤ 50 MB) atau audio (MP3/M4A/OGG/WAV ≤ 20 MB).
