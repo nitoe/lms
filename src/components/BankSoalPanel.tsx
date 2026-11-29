@@ -1446,7 +1446,7 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
           <p className="mb-3 text-sm text-slate-600">
             {isTka
               ? 'Template TKA berisi satu materi yang Anda pilih. Isi soal (pg / pgk / bs), lalu impor kembali.'
-              : 'Pilih satu Tujuan Pembelajaran, atau «Tanpa TP» bila soal berasal dari gabungan beberapa TP (tidak terikat satu TP). Isi soal di dalamnya, lalu impor kembali.'}
+              : 'Pilih Tujuan Pembelajaran utama, atau «Tanpa TP» bila soal tidak terikat TP. Untuk beberapa TP sekaligus, centang TP tambahan di daftar di bawah (nama TP ditampilkan lengkap). Isi soal di template, lalu impor kembali.'}
           </p>
           <div className="materi-form-grid">
             {isTka ? (
@@ -1479,27 +1479,49 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
                   ))}
                 </select>
                 {tpIdExport && tpIdExport !== VALUE_TANPA_TP && tpList.length > 1 && (
-                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="TP tambahan untuk template">
-                    <span className="text-xs text-slate-500 w-full">Opsional: centang TP lain (multi-TP, seperti materi)</span>
-                    {tpList.map((t) => {
-                      const on = tpIdsExport.includes(t.id)
-                      return (
-                        <label key={t.id} className="inline-flex items-center gap-1 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            onChange={() => {
-                              setTpIdsExport((prev) => {
-                                const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
-                                if (next.length === 1) setTpIdExport(next[0])
-                                return next
-                              })
-                            }}
-                          />
-                          TP {t.nomorTp}
-                        </label>
-                      )
-                    })}
+                  <div className="mt-3 space-y-2" role="group" aria-label="TP tambahan untuk template">
+                    <p className="text-xs text-slate-600 leading-snug">
+                      <strong>Multi-TP (opsional).</strong> Centang TP lain yang ikut tercakup di template ini.
+                      Primary tetap TP yang dipilih di atas. Saat impor, centang himpunan TP yang sama.
+                    </p>
+                    <ul className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 divide-y divide-slate-100">
+                      {tpList.map((t) => {
+                        const on = tpIdsExport.includes(t.id)
+                        const label = `TP ${t.nomorTp}. ${t.namaTp || ''}`.trim()
+                        return (
+                          <li key={t.id}>
+                            <label
+                              className={`flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm transition-colors ${
+                                on ? 'bg-violet-50' : 'hover:bg-white'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="mt-1 shrink-0"
+                                checked={on}
+                                onChange={() => {
+                                  setTpIdsExport((prev) => {
+                                    const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                                    if (next.length === 1) setTpIdExport(next[0])
+                                    if (next.length === 0) setTpIdExport('')
+                                    return next
+                                  })
+                                }}
+                              />
+                              <span className="min-w-0 leading-snug text-slate-800" title={label}>
+                                <span className="font-semibold text-violet-800">TP {t.nomorTp}.</span>{' '}
+                                {t.namaTp || <span className="text-slate-400 italic">Tanpa nama</span>}
+                              </span>
+                            </label>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    {tpIdsExport.length > 1 && (
+                      <p className="text-xs font-medium text-violet-700">
+                        Terpilih {tpIdsExport.length} TP untuk template.
+                      </p>
+                    )}
                   </div>
                 )}
               </label>
@@ -1568,27 +1590,49 @@ export default function BankSoalPanel({ kelas, mapel, ruangId, lombaId, tpKelas 
                   ))}
                 </select>
                 {tpIdImport && tpIdImport !== VALUE_TANPA_TP && tpList.length > 1 && (
-                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="TP tambahan saat impor">
-                    <span className="text-xs text-slate-500 w-full">Opsional: centang TP lain agar paket multi-TP</span>
-                    {tpList.map((t) => {
-                      const on = tpIdsImport.includes(t.id)
-                      return (
-                        <label key={t.id} className="inline-flex items-center gap-1 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            onChange={() => {
-                              setTpIdsImport((prev) => {
-                                const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
-                                if (next.length === 1) setTpIdImport(next[0])
-                                return next
-                              })
-                            }}
-                          />
-                          TP {t.nomorTp}
-                        </label>
-                      )
-                    })}
+                  <div className="mt-3 space-y-2" role="group" aria-label="TP tambahan saat impor">
+                    <p className="text-xs text-slate-600 leading-snug">
+                      <strong>Multi-TP (opsional).</strong> Centang TP lain agar paket terikat ke beberapa TP
+                      (sama seperti materi). Harus selaras dengan metadata di file template.
+                    </p>
+                    <ul className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 divide-y divide-slate-100">
+                      {tpList.map((t) => {
+                        const on = tpIdsImport.includes(t.id)
+                        const label = `TP ${t.nomorTp}. ${t.namaTp || ''}`.trim()
+                        return (
+                          <li key={t.id}>
+                            <label
+                              className={`flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm transition-colors ${
+                                on ? 'bg-violet-50' : 'hover:bg-white'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="mt-1 shrink-0"
+                                checked={on}
+                                onChange={() => {
+                                  setTpIdsImport((prev) => {
+                                    const next = on ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                                    if (next.length === 1) setTpIdImport(next[0])
+                                    if (next.length === 0) setTpIdImport('')
+                                    return next
+                                  })
+                                }}
+                              />
+                              <span className="min-w-0 leading-snug text-slate-800" title={label}>
+                                <span className="font-semibold text-violet-800">TP {t.nomorTp}.</span>{' '}
+                                {t.namaTp || <span className="text-slate-400 italic">Tanpa nama</span>}
+                              </span>
+                            </label>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    {tpIdsImport.length > 1 && (
+                      <p className="text-xs font-medium text-violet-700">
+                        Terpilih {tpIdsImport.length} TP untuk paket.
+                      </p>
+                    )}
                   </div>
                 )}
               </label>
