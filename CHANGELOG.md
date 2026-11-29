@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29k3 — Pratinjau paket soal bisa digulir (multi-audio)
+
+- **Bug:** dialog «Pratinjau tampilan siswa» hanya menampilkan soal awal; isi di bawah terpotong, tidak bisa discroll (terutama desktop).
+- **Sebab:** `.soal-modal-badan` memakai `overflow: hidden` (dirancang untuk lightbox pilih soal dengan gulir internal), sehingga daftar `SoalTampil` di pratinjau ter-clip.
+- **Perbaikan:** badan modal `overflow-y: auto`; kelas `soal-modal-badan--pratinjau` pada `PratinjauSoal`. Picker soal (`.pilih-soal`) tetap gulir internal.
+- File: `src/styles/soal.css`, `src/components/soal/PratinjauSoal.tsx`.
+- Antiregresi: §Soal.Pratinjau.Gulir.
+
 ## 2026-11-29k2 — Perbaikan tombol multi-audio stimulus
 
 - **Bug:** tombol «+ Tambah audio» tidak membuka pemilih berkas dan tidak menambah slot (string kosong langsung dibuang oleh `daftarAudioStimulus` / `tulisAudioStimulus`).

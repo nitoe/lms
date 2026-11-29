@@ -1,3 +1,11 @@
+## §Soal.Pratinjau.Gulir — dialog pratinjau paket harus bisa discroll (2026-11-29k3)
+
+1. `.soal-modal-badan` **boleh** `overflow-y: auto` (bukan `overflow: hidden` semata). Konten pratinjau = banyak `SoalTampil` (teks + multi-audio + opsi) yang sering lebih tinggi dari viewport.
+2. `PratinjauSoal` memakai kelas `soal-modal-badan--pratinjau` pada badan modal.
+3. Lightbox pilih soal (`.pilih-soal` di dalam modal) tetap mengandalkan overflow di **anak** (daftar/pratinjau internal), bukan mengunci seluruh badan ke `hidden` tanpa gulir.
+4. Header + footer modal `flex-shrink: 0`; hanya badan yang gulir.
+5. **Tes:** paket ≥ 3 soal dengan audio → buka Pratinjau → gulir sampai soal terakhir + footer «Periksa jawaban» tetap terlihat; desktop dan HP.
+
 ## §Soal.StimulusMedia.MultiAudio — lebih dari satu audio stimulus (2026-11-29k)
 
 1. Field baru opsional `stimulusAudioUrls?: string[]` (maks. `BATAS_AUDIO_STIMULUS_JUMLAH` = 5). Field lama `stimulusAudioUrl?: string` **tetap** — diisi item pertama saat simpan dari editor.

@@ -381,13 +381,21 @@
 .soal-modal-badan {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  /* Gulir vertikal untuk PratinjauSoal (daftar SoalTampil).
+     Picker soal (.pilih-soal) tetap overflow:hidden di anaknya agar gulir internal. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 0.85rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 .soal-modal-badan > * { flex-shrink: 0; }
+/* Pratinjau paket: pastikan badan mengisi sisa tinggi kotak agar gulir aktif */
+.soal-modal-badan--pratinjau {
+  overflow-y: auto;
+}
 /* Picker soal mengisi sisa tinggi lightbox */
 .soal-modal-badan > .pilih-soal {
   flex: 1 1 auto;

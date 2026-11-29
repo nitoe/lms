@@ -50,7 +50,7 @@ export default function PratinjauSoal({ paket, onTutup }: { paket: PaketSoal; on
           <button type="button" className="lms-btn-secondary" onClick={onTutup}>Tutup</button>
         </header>
 
-        <div className="soal-modal-badan">
+        <div className="soal-modal-badan soal-modal-badan--pratinjau">
           {soalTampil.length === 0 && <div className="lms-empty">Belum ada soal.</div>}
           {soalTampil.map((s, i) => (
             <SoalTampil
