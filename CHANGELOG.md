@@ -1,3 +1,34 @@
+# Changelog — LMS SDM 01 Kukusan
+
+## 2026-11-29d — Cegah layar putih saat mengerjakan kuis (HP)
+
+- **Masalah:** saat siswa mengerjakan kuis/latihan mandiri di smartphone, layar tiba-tiba putih (React unmount penuh).
+- **Sebab tipikal:** error render di `SoalTampil` (data soal korup, `kunci`/opsi/pasangan absen, `soal` undefined saat `idx` di luar rentang) tidak tertangkap → seluruh pohon gagal.
+- **Perbaikan:**
+  - Komponen baru `SoalErrorBoundary` membungkus `SoalTampil` (kuis guru + latihan mandiri): error satu soal → pesan lokal, jawaban nomor lain tetap.
+  - `SoalTampil` lebih defensif: guard soal kosong, filter opsi/pasangan/pernyataan invalid, label tipe fallback.
+  - `SiswaKuis` (mode kerja): clamp `idx`, cek `soal.id` sebelum render.
+  - `SiswaLatihanMandiri`: boundary + guard yang sudah ada.
+- **File:** `src/components/SoalErrorBoundary.tsx` (baru), `src/components/soal/SoalTampil.tsx`, `src/pages/siswa/SiswaKuis.tsx`, `src/pages/siswa/SiswaLatihanMandiri.tsx`.
+- Antiregresi: §Latihan.Mandiri.WhiteScreen; §73 dilengkapi.
+
+## 2026-11-29c — SoalTampil aman tanpa kunci (latihan mandiri)
+
+- **Masalah:** setelah «Buat latihan» sukses, layar putih / stuck. Console: `Cannot read properties of undefined (reading 'includes')`.
+- **Sebab:** latihan mandiri mengirim soal **tanpa `kunci`** (keamanan server). `SoalTampil` untuk PGK selalu memanggil `soal.kunci.includes(...)` meski bukan mode diperiksa.
+- **Perbaikan:** `kunci`/`opsi`/`pasangan`/`pernyataan` boleh absen — pakai array kosong, jangan `.includes` pada `undefined`.
+- **File:** `src/components/soal/SoalTampil.tsx`.
+- Antiregresi: §Latihan.Mandiri butir kunci-klien; §73.6.
+
+## 2026-11-29b — Latihan mandiri: draf lokal, UI tab, nav HP
+
+- **Safeguard:** progress latihan disimpan di `localStorage` (`lms_latihan_mandiri_v1_{siswaId}`). Reload / gagal kirim **tidak** menghapus sesi; gagal generate tetap di form. Keluar: «Simpan & keluar» atau «Buang latihan».
+- **UI tab Kuis:** dua kartu besar «Kuis dari guru» | «Latihan mandiri» (bukan chip kecil yang mudah terlewat).
+- **Nav nomor HP:** strip horizontal scroll; class CSS diselaraskan ke `sw-kuis-nav-btn` (sebelumnya class salah → tidak ter-style).
+- **File:** `src/pages/siswa/SiswaLatihanMandiri.tsx`, `src/pages/siswa/SiswaKuis.tsx`.
+- Antiregresi: §Latihan.Mandiri.Draf.
+
+
 ## 2026-11-29 — Portal: Riwayat Kuis (Tahap 2, rules)
 
 - Rules diselaraskan untuk portal ortu (sesi NISN): `lms_latihan_mandiri` **allow read: if true**; `lms_jawaban` menambah cabang baca terbuka (hanya skor ditampilkan di UI portal).
@@ -9,7 +40,7 @@
 - **Fitur:** di halaman Kuis siswa ada tab **«Dari guru»** | **«Latihan mandiri»**. Siswa memilih mapel → paket bank berstatus `siap` (meta saja, tanpa melihat isi soal) → jumlah soal **15 / 20 / 25** → bentuk **pg / pgk / bs / jodoh** → sistem menyusun soal acak lewat Cloud Function.
 - **Keamanan:** klien tidak membaca `lms_paket_soal`. CF `latihanMandiriLms` (aksi `daftar` | `generate` | `selesai`) mengambil sampel di server, menyimpan kunci di `lms_latihan_sesi` (TTL 2 jam), mengirim soal **tanpa kunci & tanpa pembahasan**, menilai di server, menulis `lms_latihan_mandiri`, menghapus sesi.
 - **Cakupan:** hanya paket kelas siswa, non-TKA, non-Lomba; minimal 15 soal auto di paket. Hasil hanya skor total (tidak ada kunci/pembahasan per soal). Kuis tidak disimpan sebagai `lms_kuis`.
-- **Portal ortu (Tahap 2, belum):** hasil di `lms_latihan_mandiri` siap dibaca orang tua (`anakSaya`) — UI portal menyusul.
+- **Portal ortu (Tahap 2):** UI `riwayat-kuis.html` di repo portal-orangtua; rules baca terbuka (sesi NISN).
 - **File LMS:** `src/types/latihanMandiri.ts`, `src/lib/latihanMandiri.ts`, `src/pages/siswa/SiswaLatihanMandiri.tsx`, `src/pages/siswa/SiswaKuis.tsx` (tab).
 - **File functions (SDM01Penilaian):** `functions/latihanMandiriLms.js` + export di `index.js`.
 - **Rules:** `lms_latihan_sesi` (deny klien), `lms_latihan_mandiri` (read: siswa sendiri / ortu anak / guru / admin; tulis hanya CF).

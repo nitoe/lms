@@ -1,3 +1,17 @@
+## §Latihan.Mandiri.WhiteScreen — cegah layar putih saat mengerjakan (2026-11-29d)
+
+1. **Wajib** bungkus `SoalTampil` di mode kerja siswa dengan `SoalErrorBoundary` (`src/components/SoalErrorBoundary.tsx`), key = `soal.id`. Satu soal gagal render **tidak** boleh menjatuhkan seluruh halaman (gejala: layar putih di HP).
+2. **Sebelum render:** pastikan `soal` ada dan `soal.id` terisi. Clamp `idx` ke `[0, soalList.length-1]`. Jangan akses `jawaban[soal.id]` bila `soal` undefined.
+3. **`SoalTampil` defensif:** soal kosong → pesan lokal; `opsi`/`pasangan`/`pernyataan` filter item tanpa `id`; `NAMA_TIPE[tipe]` fallback string tipe; **jangan** `soal.kunci.includes` tanpa cek Array (latihan mandiri menghapus kunci di klien).
+4. **Tes:** (a) latihan mandiri tipe pgk tanpa kunci di payload — tidak putih; (b) loncat nomor cepat di HP; (c) sengaja `soal` korup → boundary menampilkan «Soal tidak bisa ditampilkan», nomor lain tetap bisa dikerjakan; (d) kuis dari guru tetap normal.
+
+## §Latihan.Mandiri.Draf — progress lokal latihan mandiri (2026-11-29b)
+
+1. Progress aktif disimpan di `localStorage` key `lms_latihan_mandiri_v1_{siswaId}`: `{ sesi, jawaban, idx, updatedAt }`.
+2. Gagal **kirim** / gagal **render soal** → tetap fase `kerja`, draf tidak dihapus. Gagal **generate** → tetap fase `pilih`.
+3. Keluar: opsi simpan draf (bisa «Lanjutkan» di form) atau buang draf. Setelah `selesai` sukses → `clearDraf`.
+4. Class nav nomor: `sw-kuis-nav` / `sw-kuis-nav-btn` (bukan class kustom yang tidak ada di `siswa.css`). Mobile: strip horizontal, jangan grid penuh yang memakan viewport.
+
 ## §Latihan.Mandiri.Portal — baca terbuka untuk sesi NISN (2026-11-29)
 
 1. Portal ortu **tidak** memakai Firebase Auth (`authMode: 'nisn'`). Rules `anakSaya` tidak pernah lolos dari klien portal.
@@ -5,15 +19,15 @@
 3. `lms_jawaban`: cabang `|| true` agar skor kuis guru tampil di portal; UI portal **wajib** hanya menampilkan skor/meta, bukan isi `jawaban`.
 4. Tulis tetap hanya Admin SDK / CF. Deploy rules dari SDM01Penilaian setelah merge file lengkap.
 
-## §Latihan.Mandiri — latihan mandiri siswa dari bank (2026-11-29)
+## §Latihan.Mandiri — latihan mandiri siswa dari bank (2026-11-29, diperbarui 29b–d)
 
 1. **Klien siswa TIDAK boleh membaca `lms_paket_soal`.** Listing meta, generate, dan penilaian hanya lewat CF `latihanMandiriLms` (aksi `daftar` | `generate` | `selesai`). Jangan membuka rules baca paket untuk siswa.
-2. **Kunci hanya di server:** `generate` menyimpan soal lengkap di `lms_latihan_sesi/{id}` (TTL 2 jam, `allow read,write: if false` untuk klien). Payload ke klien memakai `soalTanpaKunci` (hapus `kunci`, hapus `benar` pada pernyataan bs, hapus `pembahasan`).
-3. **Selesai:** CF menilai dengan logika sama `nilaiKuisLms` (pg/pgk/bs/jodoh), menulis `lms_latihan_mandiri`, lalu menghapus sesi. Jangan biarkan sesi tertinggal berisi kunci.
+2. **Kunci hanya di server:** `generate` menyimpan soal lengkap di `lms_latihan_sesi/{id}` (TTL 2 jam, `allow read,write: if false` untuk klien). Payload ke klien memakai `soalTanpaKunci` (hapus `kunci`, hapus `benar` pada pernyataan bs, hapus `pembahasan`). **`SoalTampil` wajib tahan `kunci` absen** (lihat §Latihan.Mandiri.WhiteScreen / §73.6).
+3. **Selesai:** CF menilai dengan logika sama `nilaiKuisLms` (pg/pgk/bs/jodoh), menulis `lms_latihan_mandiri`, lalu menghapus sesi. Jangan biarkan sesi tertinggal berisi kunci. Gagal kirim di klien **tidak** menghapus draf lokal.
 4. **Batasan produk:** jumlah 15|20|25; tipe hanya pg|pgk|bs|jodoh; paket `status==siap`, `kelas==token.kelas`, **bukan** mapel TKA, **bukan** kelas LB / `lombaId`. Paket dengan `totalAuto < 15` tidak ditawarkan.
-5. **UI:** tab di `SiswaKuis` («Dari guru» | «Latihan mandiri»). Komponen `SiswaLatihanMandiri` — form → kerjakan (reuse `SoalTampil`, sembunyikan `.sw-nav`) → hasil skor total saja. Tidak ada riwayat di sisi siswa (Tahap 1); hasil untuk portal ortu.
-6. **Rules `lms_latihan_mandiri`:** create/update/delete false (hanya Admin SDK). Read: siswa pemilik, `anakSaya(siswaId)`, guru, admin. Portal Tahap 2 mengandalkan cabang `anakSaya`.
-7. **Deploy urutan:** rules → functions:latihanMandiriLms → hosting LMS. Uji: (a) siswa kelas dengan paket siap non-TKA melihat daftar; (b) generate 15 soal pg; (c) kirim → skor + dokumen hasil; (d) sesi hilang; (e) mapel TKA / paket draf tidak muncul; (f) ortu approved dengan anakIds bisa get hasil (uji rules).
+5. **UI:** kartu mode di `SiswaKuis` («Dari guru» | «Latihan mandiri»). `SiswaLatihanMandiri` — form → kerjakan (`SoalTampil` + `SoalErrorBoundary`, sembunyikan `.sw-nav`) → hasil skor total saja. Draf lokal: §Latihan.Mandiri.Draf. Tidak ada daftar riwayat di sisi siswa; hasil ke portal ortu.
+6. **Rules `lms_latihan_mandiri`:** create/update/delete false (hanya Admin SDK). **Read: `if true`** (portal ortu sesi NISN tanpa Auth — §Latihan.Mandiri.Portal). Jangan mengandalkan hanya `anakSaya` untuk portal.
+7. **Deploy urutan:** rules → functions:latihanMandiriLms → hosting LMS. Uji: (a) siswa kelas dengan paket siap non-TKA melihat daftar; (b) generate 15 soal pg **dan** pgk; (c) kirim → skor + dokumen hasil; (d) sesi hilang; (e) mapel TKA / paket draf tidak muncul; (f) portal ortu melihat hasil di Riwayat Kuis; (g) HP: tidak white-screen saat loncat soal.
 
 ## §Materi.VisualHtml — editor Visual = tampilan baca; Visual ↔ HTML tanpa kunci (2026-11-28)
 
