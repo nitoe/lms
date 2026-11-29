@@ -8,6 +8,7 @@ import { adalahMapelTka } from '../../lib/tkaAkses'
 import { NAMA_JENIS_PENILAIAN_SISWA } from '../../types/kuis'
 import type { JawabanSoal } from '../../types/soal'
 import SoalTampil from '../../components/soal/SoalTampil'
+import SoalErrorBoundary from '../../components/SoalErrorBoundary'
 import SiswaIcon from './SiswaIcon'
 import SiswaLatihanMandiri from './SiswaLatihanMandiri'
 import { aksenMapel } from '../../lib/uiAksen'
@@ -763,8 +764,14 @@ function KerjakanKuis({
   const stateRef = useRef({ jawaban, idx, sisaDetik })
   stateRef.current = { jawaban, idx, sisaDetik }
 
-  const soalList: SoalKuis[] = kuis.soal ?? []
-  const soal = soalList[idx]
+  const soalList: SoalKuis[] = Array.isArray(kuis.soal) ? kuis.soal : []
+  const safeIdx = soalList.length ? Math.min(Math.max(0, idx), soalList.length - 1) : 0
+  const soal = soalList[safeIdx]
+  // Jaga idx tetap dalam rentang (data korup / restore)
+  useEffect(() => {
+    if (!soalList.length) return
+    if (idx < 0 || idx >= soalList.length) setIdx(Math.min(Math.max(0, idx), soalList.length - 1))
+  }, [idx, soalList.length])
   const seed = `${siswaId}:${kuis.id}`
   const punyaTimer = !!(kuis.durasiMenit && kuis.durasiMenit > 0)
 
@@ -947,13 +954,21 @@ function KerjakanKuis({
         </aside>
 
         <div className="sw-kuis-soal min-w-0">
-          <SoalTampil
-            soal={soal}
-            nomor={idx + 1}
-            jawaban={jawaban[soal.id]}
-            onJawab={(j) => setJawaban((prev) => ({ ...prev, [soal.id]: j }))}
-            seed={seed}
-          />
+          {soal && soal.id ? (
+            <SoalErrorBoundary key={soal.id}>
+              <SoalTampil
+                soal={soal}
+                nomor={idx + 1}
+                jawaban={jawaban[soal.id]}
+                onJawab={(j) => setJawaban((prev) => ({ ...prev, [soal.id]: j }))}
+                seed={seed}
+              />
+            </SoalErrorBoundary>
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              Soal nomor {idx + 1} tidak tersedia. Coba nomor lain.
+            </div>
+          )}
         </div>
       </div>
 

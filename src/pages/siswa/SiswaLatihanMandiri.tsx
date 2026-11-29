@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import SoalTampil from '../../components/soal/SoalTampil'
+import SoalErrorBoundary from '../../components/SoalErrorBoundary'
 import {
   daftarPaketLatihanMandiri,
   generateLatihanMandiri,
@@ -443,13 +444,15 @@ export default function SiswaLatihanMandiri({ siswaId }: { siswaId: string }) {
 
           <div className="sw-kuis-soal min-w-0">
             {soalValid(soal) ? (
-              <SoalTampil
-                soal={soal}
-                nomor={safeIdx + 1}
-                jawaban={jawaban[soal.id]}
-                onJawab={(j) => setJawaban((prev) => ({ ...prev, [soal.id]: j }))}
-                seed={seed}
-              />
+              <SoalErrorBoundary key={soal.id}>
+                <SoalTampil
+                  soal={soal}
+                  nomor={safeIdx + 1}
+                  jawaban={jawaban[soal.id]}
+                  onJawab={(j) => setJawaban((prev) => ({ ...prev, [soal.id]: j }))}
+                  seed={seed}
+                />
+              </SoalErrorBoundary>
             ) : (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 Soal nomor {safeIdx + 1} tidak dapat ditampilkan. Coba nomor lain, atau kirim jawaban

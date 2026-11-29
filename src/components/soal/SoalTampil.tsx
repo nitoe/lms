@@ -71,25 +71,40 @@ function KontenOpsi({ o, rumus }: { o: OpsiSoal; rumus?: boolean }) {
 /** Tampilan soal seperti yang dilihat siswa. Dipakai pratinjau guru (2a) dan pengerjaan siswa (2b). */
 export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperiksa = false, hasil, tanpaStimulus = false }: Props) {
   const opsiTampil = useMemo(() => {
-    if (soal.tipe !== 'pg' && soal.tipe !== 'pgk') return []
-    const opsi = Array.isArray(soal.opsi) ? soal.opsi : []
-    return soal.acakOpsi ? acakStabil(opsi, `${seed}:${soal.id}`) : opsi
-  }, [soal, seed])
+    if (!soal || (soal.tipe !== 'pg' && soal.tipe !== 'pgk')) return []
+    const opsi = (Array.isArray(soal.opsi) ? soal.opsi : []).filter(
+      (o): o is OpsiSoal => !!o && typeof o === 'object' && typeof (o as OpsiSoal).id === 'string',
+    )
+    return soal.acakOpsi ? acakStabil(opsi, `${seed}:${soal.id || nomor}`) : opsi
+  }, [soal, seed, nomor])
 
   const kananTampil = useMemo(() => {
-    if (soal.tipe !== 'jodoh') return []
-    const pasangan = Array.isArray(soal.pasangan) ? soal.pasangan : []
-    return acakStabil(pasangan, `${seed}:${soal.id}:k`)
-  }, [soal, seed])
+    if (!soal || soal.tipe !== 'jodoh') return []
+    const pasangan = (Array.isArray(soal.pasangan) ? soal.pasangan : []).filter(
+      (p) => p && typeof p === 'object' && typeof (p as { id?: string }).id === 'string',
+    )
+    return acakStabil(pasangan, `${seed}:${soal.id || nomor}:k`)
+  }, [soal, seed, nomor])
 
   const kosongAtauBukan = (v: unknown) => v === undefined
+
+  // Guard: soal kosong/korup → jangan throw (white screen di HP)
+  if (!soal || typeof soal !== 'object' || !soal.tipe) {
+    return (
+      <section className="tampil">
+        <p className="text-sm text-amber-800 p-3">Soal tidak tersedia. Coba nomor lain.</p>
+      </section>
+    )
+  }
+
+  const labelTipe = NAMA_TIPE[soal.tipe as keyof typeof NAMA_TIPE] || String(soal.tipe)
 
   return (
     <section className={`tampil ${diperiksa && hasil ? `tampil--${hasil.status}` : ''}`}>
       <header className="tampil-kepala">
         <span className="tampil-no">{nomor}</span>
-        <span className="tampil-tipe">{NAMA_TIPE[soal.tipe]}</span>
-        <span className="tampil-poin">{soal.poin} poin</span>
+        <span className="tampil-tipe">{labelTipe}</span>
+        <span className="tampil-poin">{soal.poin ?? 1} poin</span>
         {diperiksa && hasil && (
           <span className={`tampil-status tampil-status--${hasil.status}`}>
             {LABEL_STATUS[hasil.status]}
@@ -146,7 +161,7 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
 
       {soal.tipe === 'jodoh' && (
         <ul className="tampil-jodoh">
-          {(Array.isArray(soal.pasangan) ? soal.pasangan : []).map((p) => {
+          {(Array.isArray(soal.pasangan) ? soal.pasangan : []).filter((p) => p && p.id).map((p) => {
             const j = (typeof jawaban === 'object' && jawaban && !Array.isArray(jawaban)
               ? (jawaban as Record<string, string>) : {})
             const pilih = j[p.id] ?? ''
@@ -165,8 +180,8 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
                   onChange={(e) => onJawab({ ...j, [p.id]: e.target.value })}
                 >
                   <option value="">— pilih pasangan —</option>
-                  {kananTampil.map((k) => (
-                    <option key={k.id} value={k.id}>{k.kanan}</option>
+                  {kananTampil.filter((k) => k && k.id).map((k) => (
+                    <option key={k.id} value={k.id}>{k.kanan ?? ''}</option>
                   ))}
                 </select>
                 {diperiksa && (
@@ -186,7 +201,7 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
             <tr><th>Pernyataan</th><th>{soal.labelBenar || 'Benar'}</th><th>{soal.labelSalah || 'Salah'}</th></tr>
           </thead>
           <tbody>
-            {(Array.isArray(soal.pernyataan) ? soal.pernyataan : []).map((p) => {
+            {(Array.isArray(soal.pernyataan) ? soal.pernyataan : []).filter((p) => p && p.id).map((p) => {
               const j = (typeof jawaban === 'object' && jawaban && !Array.isArray(jawaban)
                 ? (jawaban as Record<string, boolean>) : {})
               const v = j[p.id]
