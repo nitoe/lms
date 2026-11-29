@@ -859,21 +859,19 @@ export function buatTemplateJson(mapel: string, tp: TpRingkas | TpRingkas[]): st
 }
 
 /** Generate template CSV untuk satu TP. */
-export function buatTemplateCsv(mapel: string, tp: TpRingkas | TpRingkas[]): string {
-  const list = urutkanTpPrimary(Array.isArray(tp) ? tp : [tp])
+export function buatTemplateCsv(mapel: string, tpInput: TpRingkas | TpRingkas[]): string {
+  const list = urutkanTpPrimary(Array.isArray(tpInput) ? tpInput : [tpInput])
   const primary = list[0]
   if (!primary) throw new Error('Minimal satu TP untuk template.')
   // CSV: kolom TP memakai primary; multi-TP lebih andal lewat template JSON.
-  const tp = primary
   const header = 'mapel,tpId,tpNomor,tpNama,tipe,teks,kompleksitas,poin,waktuMenit,opsiA,opsiB,opsiC,opsiD,kunci,pembahasan'
   const rows = [
-    `${mapel},${tp.id},${tp.nomorTp},"${tp.namaTp}",pg,"Contoh soal pilihan ganda.",L1,1,1,"Pilihan A","Pilihan B","Pilihan C","Pilihan D",A,"Penjelasan."`,
-    `${mapel},${tp.id},${tp.nomorTp},"${tp.namaTp}",isian,"Contoh soal isian.",L1,1,1,,,,,"jawaban benar","Penjelasan."`,
+    `${mapel},${primary.id},${primary.nomorTp},"${primary.namaTp}",pg,"Contoh soal pilihan ganda.",L1,1,1,"Pilihan A","Pilihan B","Pilihan C","Pilihan D",A,"Penjelasan."`,
+    `${mapel},${primary.id},${primary.nomorTp},"${primary.namaTp}",isian,"Contoh soal isian.",L1,1,1,,,,,"jawaban benar","Penjelasan."`,
   ]
   return `${header}\n${rows.join('\n')}\n`
 }
-
-/** Template JSON bank soal TANPA TP — soal boleh berasal dari gabungan beberapa TP. */
+ TP — soal boleh berasal dari gabungan beberapa TP. */
 export function buatTemplateJsonTanpaTp(mapel: string): string {
   const contoh = {
     mapel,
