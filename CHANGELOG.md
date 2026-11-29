@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29k4 — Audio pada pilihan jawaban (PG/PGK) & menjodohkan
+
+- **Opsi PG/PGK:** field opsional `audioUrl` per opsi — unggah atau URL HTTPS di editor (`AudioOpsiPicker`).
+- **Menjodohkan:** `kiriAudioUrl` / `kananAudioUrl` per pasangan (umum untuk soal menyimak ↔ makna).
+- Siswa: pemutar audio di pilihan dan di sisi kiri menjodohkan; audio sisi kanan muncul setelah pasangan dipilih (dan pada kunci bila salah).
+- Storage path sama stimulus (`lms/stimulus/{uid}/…`); tidak ubah rules.
+- Regresi: soal tanpa field audio = tampilan lama.
+- File: `src/types/soal.ts`, `src/components/soal/AudioOpsiPicker.tsx` (baru), `JawabanEditor.tsx`, `SoalTampil.tsx`, `src/styles/soal.css`.
+- Antiregresi: §Soal.OpsiAudio.
+- Deploy: hosting LMS saja.
+
 ## 2026-11-29k3 — Pratinjau paket soal bisa digulir (multi-audio)
 
 - **Bug:** dialog «Pratinjau tampilan siswa» hanya menampilkan soal awal; isi di bawah terpotong, tidak bisa discroll (terutama desktop).

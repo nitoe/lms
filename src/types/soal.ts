@@ -64,6 +64,11 @@ export interface OpsiSoal {
   teks: string
   /** ID dokumen `lms_gambar/{id}`. */
   gambarId?: string
+  /**
+   * URL audio pilihan (HTTPS). Unggah Storage atau tautan langsung.
+   * Opsional — soal lama tanpa field ini tetap valid.
+   */
+  audioUrl?: string
 }
 
 interface SoalDasar {
@@ -139,7 +144,11 @@ export interface PasanganJodoh {
   id: string
   kiri: string
   kiriGambarId?: string
+  /** URL audio sisi kiri (HTTPS). Umum untuk soal menyimak ↔ makna. */
+  kiriAudioUrl?: string
   kanan: string
+  /** URL audio sisi kanan (HTTPS). Opsional. */
+  kananAudioUrl?: string
 }
 
 export interface SoalJodoh extends SoalDasar {

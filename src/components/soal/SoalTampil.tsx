@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { GambarSoal } from './GambarSoal'
+import { AudioOpsiPemutar } from './AudioOpsiPicker'
 import RichView from './RichView'
 import StimulusSoal from './StimulusSoal'
 import { teksDenganRumus, useKatexSiap } from '../../lib/matematika'
@@ -64,6 +65,7 @@ function KontenOpsi({ o, rumus }: { o: OpsiSoal; rumus?: boolean }) {
     <span className="tampil-opsi-isi">
       {o.teks && <span><TeksPolos teks={o.teks} rumus={rumus} /></span>}
       {o.gambarId && <GambarSoal id={o.gambarId} className="soal-img--kecil" />}
+      <AudioOpsiPemutar url={o.audioUrl} label="Audio pilihan" />
     </span>
   )
 }
@@ -168,22 +170,35 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
                 <div className="tampil-jodoh-kiri">
                   {p.kiri && <span>{p.kiri}</span>}
                   {p.kiriGambarId && <GambarSoal id={p.kiriGambarId} className="soal-img--kecil" />}
+                  <AudioOpsiPemutar url={p.kiriAudioUrl} label="Audio kiri" />
                 </div>
-                <select
-                  className="soal-input"
-                  value={pilih}
-                  disabled={diperiksa}
-                  aria-label={`Pasangan untuk ${p.kiri || `baris ${p.id}`}`}
-                  onChange={(e) => onJawab({ ...j, [p.id]: e.target.value })}
-                >
-                  <option value="">— pilih pasangan —</option>
-                  {kananTampil.filter((k) => k && k.id).map((k) => (
-                    <option key={k.id} value={k.id}>{k.kanan ?? ''}</option>
-                  ))}
-                </select>
+                <div className="tampil-jodoh-kanan">
+                  <select
+                    className="soal-input"
+                    value={pilih}
+                    disabled={diperiksa}
+                    aria-label={`Pasangan untuk ${p.kiri || `baris ${p.id}`}`}
+                    onChange={(e) => onJawab({ ...j, [p.id]: e.target.value })}
+                  >
+                    <option value="">— pilih pasangan —</option>
+                    {kananTampil.filter((k) => k && k.id).map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {(k.kananAudioUrl ? '🔊 ' : '') + (k.kanan ?? '')}
+                      </option>
+                    ))}
+                  </select>
+                  {/* Audio sisi kanan pilihan siswa (bila pasangan yang dipilih punya audio). */}
+                  {!!pilih && (
+                    <AudioOpsiPemutar
+                      url={kananTampil.find((k) => k.id === pilih)?.kananAudioUrl}
+                      label="Audio pasangan dipilih"
+                    />
+                  )}
+                </div>
                 {diperiksa && (
                   <span className={benar ? 'tampil-kunci tampil-kunci--benar' : 'tampil-kunci tampil-kunci--salah'}>
                     {benar ? '✓' : `Kunci: ${p.kanan}`}
+                    {!benar && <AudioOpsiPemutar url={p.kananAudioUrl} label="Audio kunci" />}
                   </span>
                 )}
               </li>

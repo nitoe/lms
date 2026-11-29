@@ -1235,3 +1235,50 @@
   border-radius: 0.55rem;
   background: #fff;
 }
+
+
+/* —— Audio pada opsi / pasangan menjodohkan —— */
+.soal-audio-opsi {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.3rem;
+  width: 100%;
+}
+.soal-audio-opsi--kecil .soal-audio-opsi-url {
+  font-size: 0.75rem;
+  padding: 0.28rem 0.45rem;
+}
+.soal-audio-opsi-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+.soal-audio-opsi-player,
+.tampil-opsi-audio {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: 2rem;
+  margin-top: 0.2rem;
+}
+.tampil-opsi-isi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.tampil-jodoh-kanan {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+.tampil-jodoh-kiri {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}

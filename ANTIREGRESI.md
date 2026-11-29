@@ -1,3 +1,12 @@
+## §Soal.OpsiAudio — audio pada opsi PG/PGK & pasangan menjodohkan (2026-11-29k4)
+
+1. Field opsional: `OpsiSoal.audioUrl`, `PasanganJodoh.kiriAudioUrl`, `PasanganJodoh.kananAudioUrl` (HTTPS). Jangan wajib di rules.
+2. Unggah memakai `unggahStimulusAudio` → path `lms/stimulus/{uid}/…` (rules Storage yang sama).
+3. Editor: `AudioOpsiPicker` di setiap opsi PG (selalu, tidak tergantung saklar gambar) dan di kiri/kanan jodoh.
+4. Siswa: `AudioOpsiPemutar` di `KontenOpsi`; jodoh kiri selalu; kanan setelah dipilih di select (option text tetap teks, prefix 🔊 bila ada audio).
+5. Soal lama tanpa field = tampilan identik.
+6. **Tes:** (a) PG + audio opsi; (b) jodoh kiri audio + kanan teks; (c) jodoh kedua sisi audio; (d) pratinjau gulir + putar; (e) kuis siswa; (f) soal tanpa audio tidak berubah.
+
 ## §Soal.Pratinjau.Gulir — dialog pratinjau paket harus bisa discroll (2026-11-29k3)
 
 1. `.soal-modal-badan` **boleh** `overflow-y: auto` (bukan `overflow: hidden` semata). Konten pratinjau = banyak `SoalTampil` (teks + multi-audio + opsi) yang sering lebih tinggi dari viewport.

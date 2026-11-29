@@ -1,4 +1,5 @@
 import { GambarPicker } from './GambarSoal'
+import { AudioOpsiPicker } from './AudioOpsiPicker'
 import RichEditor from './RichEditor'
 import { Saklar } from './kontrol'
 import { idAcak, ubahTipe } from '../../lib/soal'
@@ -136,6 +137,12 @@ function EditorPilihan({ soal, onChange }: { soal: Extract<Soal, { tipe: 'pg' | 
               {soal.opsiGambar && (
                 <GambarPicker kecil gambarId={o.gambarId} onChange={(id) => ubahOpsi(i, { gambarId: id })} />
               )}
+              <AudioOpsiPicker
+                kecil
+                label="Audio"
+                audioUrl={o.audioUrl}
+                onChange={(url) => ubahOpsi(i, { audioUrl: url })}
+              />
             </div>
             <TombolUrut i={i} n={opsi.length} onGeser={(a) => setOpsi(geser(opsi, i, i + a))} />
             <TombolHapus disabled={opsi.length <= 2} onClick={() => hapus(i)} />
@@ -175,7 +182,7 @@ function EditorJodoh({ soal, onChange }: { soal: Extract<Soal, { tipe: 'jodoh' }
         />
       </div>
       <p className="soal-petunjuk">
-        Isi pasangan yang benar dalam satu baris (kiri ↔ kanan). Saat siswa mengerjakan, sisi kanan diacak.
+        Isi pasangan yang benar dalam satu baris (kiri ↔ kanan). Boleh lampirkan gambar/audio di kiri (dan audio di kanan). Saat siswa mengerjakan, sisi kanan diacak.
       </p>
 
       <div className="soal-jodoh-kepala" aria-hidden>
@@ -200,6 +207,12 @@ function EditorJodoh({ soal, onChange }: { soal: Extract<Soal, { tipe: 'jodoh' }
                 />
                 <GambarPicker kecil label="Gambar kiri" gambarId={p.kiriGambarId}
                   onChange={(id) => ubah(i, { kiriGambarId: id })} />
+                <AudioOpsiPicker
+                  kecil
+                  label="Audio kiri"
+                  audioUrl={p.kiriAudioUrl}
+                  onChange={(url) => ubah(i, { kiriAudioUrl: url })}
+                />
               </div>
               <span className="soal-panah" aria-hidden>⟷</span>
               <div className="soal-opsi-isi">
@@ -209,6 +222,12 @@ function EditorJodoh({ soal, onChange }: { soal: Extract<Soal, { tipe: 'jodoh' }
                   maxLength={200}
                   placeholder="Pasangan kanan yang benar"
                   onChange={(e) => ubah(i, { kanan: e.target.value })}
+                />
+                <AudioOpsiPicker
+                  kecil
+                  label="Audio kanan"
+                  audioUrl={p.kananAudioUrl}
+                  onChange={(url) => ubah(i, { kananAudioUrl: url })}
                 />
               </div>
             </div>
