@@ -1,11 +1,19 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { GambarPicker } from './GambarSoal'
 import AiSoalPanel from './AiSoalPanel'
 import JawabanEditor from './JawabanEditor'
 import RichEditor from './RichEditor'
 import TkaFieldEditor, { perluEditorTka } from './TkaFieldEditor'
 import { AngkaInput } from './kontrol'
-import { normalisasiUrlMedia, usulkanIndikatorDariSoal } from '../../lib/stimulusMedia'
+import {
+  BATAS_AUDIO_STIMULUS,
+  BATAS_VIDEO_STIMULUS,
+  formatUkuranStimulus,
+  normalisasiUrlMedia,
+  unggahStimulusAudio,
+  unggahStimulusVideo,
+  usulkanIndikatorDariSoal,
+} from '../../lib/stimulusMedia'
 import { masalahSoal, ubahTipe } from '../../lib/soal'
 import type { KompleksitasSoal, Soal, TipeSoal } from '../../types/soal'
 import { NAMA_KOMPLEKSITAS, URUTAN_KOMPLEKSITAS, normalisasiKompleksitas } from '../../types/soal'
@@ -30,8 +38,56 @@ export default function SoalEditorKartu({
   soal, nomor, onChange, kelas, mapel, tpNama, tpNomor, paketMateri, uid, soalLain,
 }: Props) {
   const [pembahasanTerbuka, setPembahasanTerbuka] = useState(!!soal.pembahasan)
+  const [unggahVideo, setUnggahVideo] = useState<{ busy: boolean; persen: number; galat: string }>({
+    busy: false,
+    persen: 0,
+    galat: '',
+  })
+  const [unggahAudio, setUnggahAudio] = useState<{ busy: boolean; persen: number; galat: string }>({
+    busy: false,
+    persen: 0,
+    galat: '',
+  })
+  const refVideo = useRef<HTMLInputElement>(null)
+  const refAudio = useRef<HTMLInputElement>(null)
   const masalah = masalahSoal(soal)
   const punyaAcak = soal.tipe === 'pg' || soal.tipe === 'pgk'
+
+  async function prosesUnggahVideo(file: File | null | undefined) {
+    if (!file) return
+    setUnggahVideo({ busy: true, persen: 0, galat: '' })
+    try {
+      const url = await unggahStimulusVideo(file, (p) =>
+        setUnggahVideo((s) => ({ ...s, persen: p })),
+      )
+      onChange({ ...soal, stimulusVideoUrl: url })
+      setUnggahVideo({ busy: false, persen: 100, galat: '' })
+    } catch (err) {
+      setUnggahVideo({
+        busy: false,
+        persen: 0,
+        galat: err instanceof Error ? err.message : 'Gagal mengunggah video.',
+      })
+    }
+  }
+
+  async function prosesUnggahAudio(file: File | null | undefined) {
+    if (!file) return
+    setUnggahAudio({ busy: true, persen: 0, galat: '' })
+    try {
+      const url = await unggahStimulusAudio(file, (p) =>
+        setUnggahAudio((s) => ({ ...s, persen: p })),
+      )
+      onChange({ ...soal, stimulusAudioUrl: url })
+      setUnggahAudio({ busy: false, persen: 100, galat: '' })
+    } catch (err) {
+      setUnggahAudio({
+        busy: false,
+        persen: 0,
+        galat: err instanceof Error ? err.message : 'Gagal mengunggah audio.',
+      })
+    }
+  }
 
   return (
     <article className="soal-kartu" aria-label={`Soal ${nomor}`}>
@@ -111,17 +167,20 @@ export default function SoalEditorKartu({
             <span className="soal-sekat" />
           </div>
           <p className="soal-media-hint">
-            Tempel tautan HTTPS video (YouTube / file mp4) atau audio (mp3 / m4a). Tampil sebelum soal saat siswa mengerjakan.
+            Tempel tautan HTTPS (YouTube / mp4 / mp3) <strong>atau unggah berkas</strong> dari perangkat.
+            Video maks. {formatUkuranStimulus(BATAS_VIDEO_STIMULUS)} (MP4/WebM); audio maks.{' '}
+            {formatUkuranStimulus(BATAS_AUDIO_STIMULUS)} (MP3/M4A/OGG/WAV). Tampil sebelum soal saat siswa mengerjakan.
           </p>
           <div className="soal-media-baris">
-            <label className="soal-media-field">
-              <span>Video (URL)</span>
+            <div className="soal-media-field">
+              <span>Video</span>
               <input
                 type="url"
                 className="soal-input"
                 inputMode="url"
                 placeholder="https://youtu.be/… atau https://….mp4"
                 value={soal.stimulusVideoUrl ?? ''}
+                disabled={unggahVideo.busy}
                 onChange={(e) => {
                   const v = e.target.value.trim()
                   onChange({ ...soal, stimulusVideoUrl: v || undefined })
@@ -135,15 +194,48 @@ export default function SoalEditorKartu({
                 }}
                 aria-label="URL video stimulus"
               />
-            </label>
-            <label className="soal-media-field">
-              <span>Audio (URL)</span>
+              <div className="soal-media-aksi">
+                <input
+                  ref={refVideo}
+                  type="file"
+                  accept="video/mp4,video/webm,.mp4,.webm"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    void prosesUnggahVideo(f)
+                  }}
+                />
+                <button
+                  type="button"
+                  className="soal-media-unggah"
+                  disabled={unggahVideo.busy}
+                  onClick={() => refVideo.current?.click()}
+                >
+                  {unggahVideo.busy ? `Mengunggah… ${unggahVideo.persen}%` : 'Unggah video'}
+                </button>
+                {!!soal.stimulusVideoUrl && !unggahVideo.busy && (
+                  <button
+                    type="button"
+                    className="soal-media-hapus"
+                    onClick={() => onChange({ ...soal, stimulusVideoUrl: undefined })}
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+              {unggahVideo.galat && <p className="soal-media-galat">{unggahVideo.galat}</p>}
+            </div>
+            <div className="soal-media-field">
+              <span>Audio</span>
               <input
                 type="url"
                 className="soal-input"
                 inputMode="url"
                 placeholder="https://….mp3"
                 value={soal.stimulusAudioUrl ?? ''}
+                disabled={unggahAudio.busy}
                 onChange={(e) => {
                   const v = e.target.value.trim()
                   onChange({ ...soal, stimulusAudioUrl: v || undefined })
@@ -157,7 +249,39 @@ export default function SoalEditorKartu({
                 }}
                 aria-label="URL audio stimulus"
               />
-            </label>
+              <div className="soal-media-aksi">
+                <input
+                  ref={refAudio}
+                  type="file"
+                  accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/aac,.mp3,.m4a,.ogg,.wav,.aac"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    void prosesUnggahAudio(f)
+                  }}
+                />
+                <button
+                  type="button"
+                  className="soal-media-unggah"
+                  disabled={unggahAudio.busy}
+                  onClick={() => refAudio.current?.click()}
+                >
+                  {unggahAudio.busy ? `Mengunggah… ${unggahAudio.persen}%` : 'Unggah audio'}
+                </button>
+                {!!soal.stimulusAudioUrl && !unggahAudio.busy && (
+                  <button
+                    type="button"
+                    className="soal-media-hapus"
+                    onClick={() => onChange({ ...soal, stimulusAudioUrl: undefined })}
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+              {unggahAudio.galat && <p className="soal-media-galat">{unggahAudio.galat}</p>}
+            </div>
           </div>
         </div>
 

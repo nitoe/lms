@@ -1126,6 +1126,48 @@
   font-weight: 600;
   color: #374151;
 }
+.soal-media-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+.soal-media-unggah,
+.soal-media-hapus {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.45rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+.soal-media-unggah:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+.soal-media-unggah:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.soal-media-hapus {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+.soal-media-hapus:hover {
+  background: #fee2e2;
+}
+.soal-media-galat {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #b91c1c;
+  line-height: 1.35;
+}
+
 .stimulus-media {
   margin-top: 0.65rem;
 }

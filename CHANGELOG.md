@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29j — Unggah file video/audio stimulus bank soal
+
+- Editor kartu soal: selain tempel URL, guru bisa **unggah berkas** video (MP4/WebM ≤ 50 MB) atau audio (MP3/M4A/OGG/WAV ≤ 20 MB).
+- File disimpan di Storage `lms/stimulus/{uid}/…`; download URL HTTPS ditulis ke field yang sama (`stimulusVideoUrl` / `stimulusAudioUrl`) — tidak mengubah skema soal.
+- Siswa memutar lewat elemen native / YouTube seperti sebelumnya; soal lama tanpa media / hanya URL tetap valid.
+- Rules Storage: path baru, baca publik (token download), tulis staf (uid path = auth.uid).
+- File: `src/lib/stimulusMedia.ts`, `src/components/soal/SoalEditorKartu.tsx`, `src/styles/soal.css`, `storage.rules`.
+- Antiregresi: §Soal.StimulusMedia.Upload.
+- Deploy: hosting LMS + **storage** (`firebase deploy --only storage`).
+
 ## 2026-11-29i — Stimulus media (video/audio) + indikator kisi-kisi
 
 - Field opsional per soal: `stimulusVideoUrl`, `stimulusAudioUrl` (hanya HTTPS: YouTube / mp4 / webm / mp3 / m4a / ogg / wav).

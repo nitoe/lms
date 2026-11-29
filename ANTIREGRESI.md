@@ -1,3 +1,14 @@
+## §Soal.StimulusMedia.Upload — unggah file video/audio stimulus (2026-11-29j)
+
+1. Field tetap `stimulusVideoUrl` / `stimulusAudioUrl` (string HTTPS). Unggah hanya mengisi URL download Storage; **jangan** field ID terpisah.
+2. Path Storage: `lms/stimulus/{uid}/{ts}_{nama}.{ext}`. `uid` wajib = `request.auth.uid`. Baca: publik (siswa main lewat getDownloadURL). Tulis/hapus: staf.
+3. Batas (selaras klien `stimulusMedia.ts`): video ≤ 50 MB (`video/mp4` | `video/webm`); audio ≤ 20 MB (mpeg/mp3/mp4/m4a/ogg/wav/aac/webm).
+4. UI: tombol «Unggah video/audio» + progress % + «Hapus» di samping input URL. URL eksternal (YouTube) tetap didukung.
+5. `adalahUrlVideo` / `adalahUrlAudio` harus menerima host Firebase Storage (download URL sering tanpa ekstensi jelas di path query).
+6. Regresi: soal tanpa media, URL YouTube saja, dan unggah file — ketiga jalur harus tampil di `StimulusSoal` / kerja siswa.
+7. **Tes:** (a) unggah mp3 kecil → simpan paket → pratinjau + kuis siswa putar; (b) unggah mp4; (c) URL YouTube masih embed; (d) ganti unggahan (Hapus lalu unggah ulang); (e) file > batas ditolak pesan jelas; (f) soal lama tanpa field media tidak berubah.
+8. Deploy wajib **storage** + hosting. Tidak ubah firestore.rules.
+
 ## §Soal.StimulusMedia — video/audio URL pada stimulus soal (2026-11-29i)
 
 1. Field opsional di dokumen soal (embedded di paket/kuis): `stimulusVideoUrl`, `stimulusAudioUrl`. Jangan jadikan wajib di rules.
