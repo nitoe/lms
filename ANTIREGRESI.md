@@ -1,3 +1,11 @@
+## §Kuis.MapelKetat — daftar kuis hanya mapel ruang ini (2026-11-29f)
+
+1. Di `KuisPanel`, daftar kuis **wajib** `item.mapel === mapel` ruang (trim). Berlaku untuk hasil `daftarKuis` **dan** merge `daftarKuisDibuatOleh`.
+2. Jangan mengembalikan toleransi «mapel beda di kelas sama milik saya» — itu membuat kuis PJOK/PPKn muncul di ruang Bahasa Arab.
+3. TKA: tetap ketat per mapel TKA (sudah §120); sekarang mapel biasa sama ketatnya.
+4. Lomba: tetap lewat `daftarKuisLomba` (jangan merge `milikSaya` ke tab lomba).
+5. **Tes:** guru dengan kuis di 5A Matematika + 5A Bahasa Arab → buka ruang Bahasa Arab hanya melihat kuis Bahasa Arab; TKA IPA tidak menampilkan kuis TKA Matematika.
+
 ## §Bank.SalinKelas — salin paket ke kelas paralel (2026-11-29e)
 
 1. **Hanya kelas paralel se-tingkat** yang guru ampu untuk mapel itu (`kelasBolehShare`). Jangan menampilkan semua kelas di sekolah.

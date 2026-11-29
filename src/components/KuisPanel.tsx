@@ -277,13 +277,17 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
           : daftarPaketSiap(kelas, mapel)
         ).catch(() => []),
       ])
-      // Gabung: query kelas×mapel + kuis saya di kelas yang sama (mapel sama ATAU
-      // mapel beda sedikit — tetap ditampilkan agar data lama tidak hilang dari UI).
+      // Gabung: query kelas×mapel + kuis saya di ruang ini.
+      // WAJIB filter mapel ketat untuk SEMUA mapel (termasuk non-TKA).
+      // Regresi lama: «mapel beda di kelas sama milik saya» membuat kuis PJOK/PPKn
+      // muncul di ruang Bahasa Arab (ANTIREGRESI §Kuis.MapelKetat).
       const map = new Map<string, KuisLms>()
-      for (const item of k) map.set(item.id, item)
-      // TKA: tiga mapel berbagi kelas bank «6» — kuis mapel TKA lain JANGAN ikut tampil
-      // (ANTIREGRESI §120). Mapel biasa tetap toleran terhadap data lama.
-      const ketatMapel = adalahMapelTka(mapel)
+      const mapelNorm = String(mapel || '').trim()
+      for (const item of k) {
+        // Pertahanan: daftarKuis seharusnya sudah mapel-match; jaga tetap bersih.
+        if (mapelNorm && String(item.mapel || '').trim() !== mapelNorm) continue
+        map.set(item.id, item)
+      }
       // Kuis Lomba sudah lengkap dari query lombaId; jangan campur kuis kelas «LB» milik lomba/mapel lain.
       for (const item of lombaId ? [] : milikSaya) {
         const itemKelas = String(item.kelas || '').toUpperCase()
@@ -291,8 +295,8 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
           Array.isArray(item.kelasList) &&
           item.kelasList.map((x) => String(x).toUpperCase()).includes(kelasU)
         if (itemKelas !== kelasU && !diList) continue
-        if (ketatMapel && String(item.mapel || '').trim() !== String(mapel).trim()) continue
-        // prioritaskan mapel yang sama; tetap sertakan mapel lain di kelas ini milik saya
+        // Ketat: hanya mapel ruang ini (TKA & mapel biasa sama).
+        if (mapelNorm && String(item.mapel || '').trim() !== mapelNorm) continue
         if (!map.has(item.id)) map.set(item.id, item)
       }
       const gabung = [...map.values()].sort((a, b) => {

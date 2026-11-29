@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29f — Kuis ruang mapel tidak boleh menampilkan kuis mapel lain
+
+- **Bug:** di ruang mapel (contoh Bahasa Arab 5A) tab Kuis menampilkan kuis mapel lain di kelas yang sama (mis. SLM PJOK, SAS PPKn) milik guru yang sama.
+- **Sebab:** `KuisPanel` menggabungkan `daftarKuisDibuatOleh()` dengan toleransi «mapel beda di kelas sama» (kecuali TKA).
+- **Perbaikan:** filter **mapel wajib sama** untuk mapel biasa maupun TKA saat menggabungkan hasil query dan daftar «milik saya».
+- **File:** `src/components/KuisPanel.tsx`.
+- Antiregresi: §Kuis.MapelKetat.
+
+
 ## 2026-11-29e — Salin bank soal ke kelas paralel se-tingkat
 
 - **Fitur:** di Bank Soal ruang mapel (non-TKA, non-Lomba), tombol **«Salin ke kelas»** pada kartu paket.
