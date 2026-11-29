@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29k6 — Kompresi video tugas menarget ≤ 10 MB (agar AI bisa menilai)
+
+- **Masalah:** penilaian AI (Cloud Function) menolak / gagal pada video bukti **> 10 MB**. Kompresi lama (±480p, 0,7 Mbps → ±6 MB/menit) + `UKURAN_LANGSUNG` 30 MB membuat banyak video lolos tanpa diperkecil atau tetap terlalu besar untuk AI.
+- **Perbaikan (`src/lib/videoTugas.ts`):**
+  - `BATAS_AI_VIDEO = 10 MB`; `UKURAN_LANGSUNG` disetel sama → file > 10 MB **wajib** dikompres.
+  - Resolusi sisi pendek **360p** (bukan 480p); FPS 20; audio 48 kbps.
+  - **Bitrate video adaptif** (`bitrateVideoUntukDurasi`): dihitung agar target ≈ 9,2 MB untuk durasi video, di-clamp 180–450 kbps.
+  - Setelah kompres, jika masih > 10 MB → pesan jelas agar siswa merekam lebih singkat (bukan hanya batas storage 100 MB).
+- Storage.rules tidak diubah (batas unggah tetap 100 MB).
+- Antiregresi: §Tugas.Video.AiUkuran.
+- Deploy: hosting LMS saja.
+
 ## 2026-11-29k5 — Kompresi audio web sebelum unggah stimulus/opsi
 
 - **Masalah:** berkas WAV/M4A/MP3 besar dari HP memperlambat unggah dan pemutaran siswa.

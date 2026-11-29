@@ -3,27 +3,54 @@ import { ringkasPerangkat } from './diagnostik'
 import { storage } from './firebase'
 
 /**
- * Video bukti tugas (ANTIREGRESI §Tugas.Video).
+ * Video bukti tugas (ANTIREGRESI §Tugas.Video / §Tugas.Video.AiUkuran).
  *
  * Batas video HANYA dari UKURAN (ANTIREGRESI §Tugas.Video.Ukuran); tidak ada batas durasi.
  * Alur siswa: pilih video → `periksaVideo` → video mp4/webm ≤ UKURAN_LANGSUNG dipakai apa adanya;
- * selain itu `kompresVideo` (dikecilkan di HP: ±480p, ±0,7 Mbps → ±6 MB/menit, berjalan real-time)
+ * selain itu `kompresVideo` (di HP: ±360p, bitrate adaptif mengarah ≤ BATAS_AI_VIDEO)
  * → unggah ke Storage `lms/pengumpulan/{tugasId}/{siswaId}_{slot}.{webm|mp4}` saat «Kumpulkan».
- * Ukuran akhir ≤ BATAS_UKURAN_VIDEO dan tipe dijaga storage.rules (harus selaras).
+ * Ukuran akhir ≤ BATAS_UKURAN_VIDEO (storage); target kompresi ≤ BATAS_AI_VIDEO agar CF/AI bisa menilai.
  */
 
 /** Ukuran akhir yang diunggah. HARUS sama dengan batas di storage.rules (`videoPengumpulanSah`). */
 export const BATAS_UKURAN_VIDEO = 100 * 1024 * 1024
-/** Video mp4/webm sekecil ini dipakai apa adanya (tanpa konversi); di atasnya diperkecil. */
-export const UKURAN_LANGSUNG = 30 * 1024 * 1024
+/**
+ * Batas praktis untuk penilaian AI (Cloud Function / Gemini).
+ * Video di atas ini sering ditolak model → kompresi menargetkan di bawah ambang ini.
+ */
+export const BATAS_AI_VIDEO = 10 * 1024 * 1024
+/**
+ * Video mp4/webm ≤ ini dipakai apa adanya (tanpa konversi).
+ * Disetel = BATAS_AI_VIDEO agar berkas yang langsung diunggah masih bisa dinilai AI.
+ */
+export const UKURAN_LANGSUNG = BATAS_AI_VIDEO
 /** Berkas asal yang masih mau dibuka (dibaca sebagai aliran, tidak dimuat ke memori). */
 const BATAS_FILE_ASAL = 2 * 1024 * 1024 * 1024
-/** Perkiraan byte/detik hasil konversi (video + audio + ±12% overhead kontainer). */
-const BYTE_PER_DETIK_KONVERSI = ((700_000 + 64_000) / 8) * 1.12
-const SISI_PENDEK_MAKS = 480
-const BITRATE_VIDEO = 700_000
-const BITRATE_AUDIO = 64_000
-const FPS = 24
+/** Resolusi sisi pendek maks. (360p cukup untuk bukti tugas + hemat bitrate). */
+const SISI_PENDEK_MAKS = 360
+const BITRATE_AUDIO = 48_000
+const BITRATE_VIDEO_MIN = 180_000
+const BITRATE_VIDEO_MAKS = 450_000
+/** Target isi setelah kompres (sedikit di bawah BATAS_AI_VIDEO untuk overhead kontainer). */
+const TARGET_KOMPRES_BYTE = Math.floor(BATAS_AI_VIDEO * 0.92)
+const FPS = 20
+
+/**
+ * Bitrate video adaptif agar perkiraan ukuran ≈ TARGET_KOMPRES_BYTE untuk durasi `detik`.
+ * Clamp ke [BITRATE_VIDEO_MIN, BITRATE_VIDEO_MAKS].
+ */
+export function bitrateVideoUntukDurasi(detik: number): number {
+  const d = Math.max(1, detik)
+  const bitsTotal = (TARGET_KOMPRES_BYTE * 8) / d
+  const video = Math.floor(bitsTotal - BITRATE_AUDIO)
+  return Math.max(BITRATE_VIDEO_MIN, Math.min(BITRATE_VIDEO_MAKS, video))
+}
+
+/** Perkiraan byte/detik hasil konversi (adaptif di tengah rentang + overhead). */
+function bytePerDetikKonversi(detik: number): number {
+  const br = bitrateVideoUntukDurasi(detik)
+  return ((br + BITRATE_AUDIO) / 8) * 1.15
+}
 /** Unggahan video dianggap macet bila tak ada kemajuan selama ini. */
 const BATAS_MACET_UNGGAH_MS = 90_000
 /** Batas tunggu metadata video (OPPO/Android kadang lambat membuka berkas galeri). */
@@ -56,7 +83,7 @@ export function formatDurasi(detik: number): string {
 
 /** Perkiraan ukuran hasil konversi untuk video berdurasi `detik`. */
 export function perkiraanUkuranKonversi(detik: number): number {
-  return Math.round(detik * BYTE_PER_DETIK_KONVERSI)
+  return Math.round(detik * bytePerDetikKonversi(detik))
 }
 
 function pesanTerlaluBesar(detik: number): string {
@@ -263,9 +290,10 @@ function genap(n: number): number {
 }
 
 /**
- * Perkecil video di perangkat: putar video asal (kecepatan normal) ke kanvas ±480p lalu rekam ulang
- * dengan MediaRecorder (webm VP9/VP8 + Opus). Lamanya ≈ durasi video. Gagal bila halaman
- * ditinggalkan (tab/aplikasi lain) agar tidak menghasilkan video beku.
+ * Perkecil video di perangkat: putar video asal ke kanvas ±360p lalu rekam ulang
+ * dengan MediaRecorder (webm VP9/VP8 + Opus), bitrate adaptif agar ≈ ≤ BATAS_AI_VIDEO (10 MB).
+ * Lamanya ≈ durasi video. Gagal bila halaman ditinggalkan (tab/aplikasi lain).
+ * ANTIREGRESI §Tugas.Video.AiUkuran.
  */
 export async function kompresVideo(
   file: File,
@@ -313,7 +341,10 @@ export async function kompresVideo(
     if (!Number.isFinite(durasi) || durasi <= 0) throw new Error(pesanGagal)
     if (perkiraanUkuranKonversi(durasi) > BATAS_UKURAN_VIDEO) throw new Error(pesanTerlaluBesar(durasi))
 
-    const skala = Math.min(1, SISI_PENDEK_MAKS / Math.min(video.videoWidth, video.videoHeight))
+    const bitrateVideo = bitrateVideoUntukDurasi(durasi)
+    // Sisi pendek ≤ 360; jika sumber sudah lebih kecil, jangan diperbesar.
+    const sisiPendek = Math.min(video.videoWidth, video.videoHeight) || SISI_PENDEK_MAKS
+    const skala = Math.min(1, SISI_PENDEK_MAKS / sisiPendek)
     const lebar = genap(video.videoWidth * skala)
     const tinggi = genap(video.videoHeight * skala)
     const kanvas = document.createElement('canvas')
@@ -335,7 +366,7 @@ export async function kompresVideo(
     ])
     rec = new MediaRecorder(stream, {
       mimeType: mime,
-      videoBitsPerSecond: BITRATE_VIDEO,
+      videoBitsPerSecond: bitrateVideo,
       audioBitsPerSecond: BITRATE_AUDIO,
     })
     const potongan: Blob[] = []
@@ -402,10 +433,19 @@ export async function kompresVideo(
       })
     })
 
-    if (hasil.size > BATAS_UKURAN_VIDEO) {
-      throw new Error(`Video masih ${formatUkuran(hasil.size)} setelah diperkecil, lebih dari batas ${formatUkuran(BATAS_UKURAN_VIDEO)}. Rekam bagian yang lebih singkat ya.`)
-    }
     if (hasil.size < 1000) throw new Error('Video gagal diperkecil. Coba lagi atau kumpulkan dengan foto.')
+    // Utamakan batas AI (10 MB): model penilaian menolak video lebih besar.
+    if (hasil.size > BATAS_AI_VIDEO) {
+      throw new Error(
+        `Video masih ${formatUkuran(hasil.size)} setelah diperkecil (batas penilaian AI ${formatUkuran(BATAS_AI_VIDEO)}). ` +
+          `Rekam bagian yang lebih singkat (sekitar ${formatDurasi(Math.max(30, Math.floor((TARGET_KOMPRES_BYTE * 8) / (BITRATE_VIDEO_MIN + BITRATE_AUDIO))))} atau kurang) lalu coba lagi.`,
+      )
+    }
+    if (hasil.size > BATAS_UKURAN_VIDEO) {
+      throw new Error(
+        `Video masih ${formatUkuran(hasil.size)} setelah diperkecil, lebih dari batas ${formatUkuran(BATAS_UKURAN_VIDEO)}. Rekam bagian yang lebih singkat ya.`,
+      )
+    }
     return { blob: hasil, tipe: 'video/webm', durasi, ukuran: hasil.size }
   } finally {
     bersihkan()

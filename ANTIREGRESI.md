@@ -1,3 +1,12 @@
+## §Tugas.Video.AiUkuran — kompresi video ≤ 10 MB untuk penilaian AI (2026-11-29k6)
+
+1. `BATAS_AI_VIDEO = 10 * 1024 * 1024`. Model/CF penilaian tidak andal di atas ukuran ini.
+2. `UKURAN_LANGSUNG` **=** `BATAS_AI_VIDEO`. Jangan mengembalikan 30 MB: file 15–30 MB akan lolos tanpa kompres dan gagal di AI.
+3. `kompresVideo`: sisi pendek ≤ **360**, FPS **20**, audio **48 kbps**, video bitrate dari `bitrateVideoUntukDurasi(durasi)` (clamp 180–450 kbps), target byte ≈ `BATAS_AI_VIDEO * 0.92`.
+4. Setelah kompres, jika `hasil.size > BATAS_AI_VIDEO` → **tolak** dengan pesan rekam lebih singkat (jangan diam-diam unggah > 10 MB).
+5. `BATAS_UKURAN_VIDEO` (100 MB) tetap selaras storage.rules untuk hard-limit unggah.
+6. **Tes:** (a) video 25 MB / 2 menit → dikompres < 10 MB, AI menilai; (b) video 5 MB → tanpa kompres; (c) video sangat panjang → pesan singkat setelah kompres masih besar; (d) HEVC tetap jalur kompres.
+
 ## §Soal.Audio.Kompres — kompresi audio web sebelum unggah (2026-11-29k5)
 
 1. `unggahStimulusAudio` **wajib** memanggil `kompresAudioWeb` dulu (stimulus + opsi/jodoh).
