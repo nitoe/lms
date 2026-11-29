@@ -159,7 +159,8 @@ export default function MateriHalamanEditor({
    * Panel pengaturan (judul, TP, …).
    * Buka otomatis jika materi baru atau metadata belum lengkap.
    */
-  const metaAwalLengkap = Boolean(materiAwal?.judul && (lombaId || materiAwal?.tpId || (materiAwal?.tpIds && materiAwal.tpIds.length > 0)))
+  /** Judul saja cukup; TP opsional (ANTIREGRESI §Materi.TanpaTp). */
+  const metaAwalLengkap = Boolean(materiAwal?.judul)
   const [panelMeta, setPanelMeta] = useState(!metaAwalLengkap)
   /** Panel unduh template / impor JSON halaman. */
   const [panelImpor, setPanelImpor] = useState(false)
@@ -173,7 +174,7 @@ export default function MateriHalamanEditor({
     .filter((t): t is NonNullable<typeof t> => Boolean(t))
     .sort((a, b) => a.nomorTp - b.nomorTp)
   const tpTerpilih = tpTerpilihList[0]
-  const metaLengkap = Boolean(meta.judul.trim() && (lombaId || meta.tpIds.length > 0))
+  const metaLengkap = Boolean(meta.judul.trim())
 
   const updateAktif = useCallback(
     (fn: (h: MateriHalaman) => MateriHalaman) => {
@@ -861,10 +862,7 @@ export default function MateriHalamanEditor({
       }
       const ordered = [...tpTerpilihList]
       const tp = ordered[0]
-      if (!lombaId && !tp) {
-        setPanelMeta(true)
-        throw new Error('Tujuan Pembelajaran wajib dipilih (boleh lebih dari satu).')
-      }
+      // TP opsional — materi tanpa TP diizinkan (ANTIREGRESI §Materi.TanpaTp)
 
       const payload = {
         kelas,
@@ -1139,7 +1137,7 @@ export default function MateriHalamanEditor({
             <div className="materi-tp-block materi-field--full">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-800">
-                  Tujuan Pembelajaran <span className="text-red-600">*</span>
+                  Tujuan Pembelajaran <span className="font-normal text-slate-500 text-[11px]">(opsional)</span>
                   <span className="font-normal text-slate-500"> (boleh lebih dari satu)</span>
                 </span>
                 {tpTerpilihList.length > 0 && (
@@ -1152,8 +1150,8 @@ export default function MateriHalamanEditor({
                 )}
               </div>
               {tpList.length === 0 ? (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
-                  Belum ada TP di Penilaian untuk <strong>{mapel}</strong> · {kelas}.
+                <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] text-sky-900">
+                  Belum ada TP di Penilaian untuk <strong>{mapel}</strong> · {kelas}. Materi tetap bisa disimpan tanpa TP.
                 </div>
               ) : (
                 <div

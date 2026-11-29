@@ -1,5 +1,19 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-29 — Materi & bank soal tanpa TP (guru kelas)
+
+- **Masalah:** banyak guru bidang studi belum mengisi Tujuan Pembelajaran di aplikasi Penilaian, sehingga daftar TP kosong. Tombol buat materi di LMS dinonaktifkan dan simpan menolak tanpa TP — guru kelas tidak bisa menyiapkan bahan belajar siswa.
+- **Perbaikan materi:**
+  - TP **opsional** di ruang mapel biasa (bukan hanya Lomba/TKA). Tombol + File / YouTube / Tautan / Halaman / HTML selalu aktif meski daftar TP kosong.
+  - Form simpan tidak lagi mewajibkan minimal satu TP. Label: «Tujuan Pembelajaran (opsional)».
+  - Materi tanpa `tpId` dikelompokkan di daftar sebagai **«Tanpa Tujuan Pembelajaran»**.
+  - Editor halaman (`MateriHalamanEditor`): `metaLengkap` = judul saja; simpan tanpa TP diizinkan; pesan daftar TP kosong menjelaskan materi tetap bisa disimpan.
+- **Bank soal:** sudah mendukung «Tanpa TP» (buat paket, template impor/ekspor, filter). Tidak diubah di rilis ini; tetap dipakai bila soal gabungan / belum terikat TP.
+- **Data & rules:** field `tpId` / `tpIds` tetap opsional di model; tidak ada perubahan `firestore.rules`.
+- File: `src/components/MateriPanel.tsx`, `src/components/materi/MateriHalamanEditor.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Materi.TanpaTp.
+- Deploy: hosting LMS saja.
+
 ## 2026-11-29k6 — Kompresi video tugas menarget ≤ 10 MB (agar AI bisa menilai)
 
 - **Masalah:** penilaian AI (Cloud Function) menolak / gagal pada video bukti **> 10 MB**. Kompresi lama (±480p, 0,7 Mbps → ±6 MB/menit) + `UKURAN_LANGSUNG` 30 MB membuat banyak video lolos tanpa diperkecil atau tetap terlalu besar untuk AI.

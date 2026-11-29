@@ -1,3 +1,13 @@
+## §Materi.TanpaTp — materi boleh tanpa Tujuan Pembelajaran (2026-11-29)
+
+1. **TP opsional** di ruang mapel kelas biasa. Jangan mengunci tombol buat materi (`disabled`) hanya karena `tpList.length === 0`. Jangan `throw` «TP wajib» di `MateriPanel.simpan` / `MateriHalamanEditor.simpan`.
+2. **`metaLengkap`** di editor halaman = `Boolean(meta.judul.trim())` saja (bukan `judul && tpIds.length`).
+3. **Grouping daftar:** materi tanpa `tpId`/`tpNama` memakai kunci `tanpa-tp` dengan label **«Tanpa Tujuan Pembelajaran»** (bukan «Lainnya» samar).
+4. **UI:** blok pilih TP tetap ditampilkan (non-Lomba, non-TKA) dengan label opsional; pesan daftar kosong menjelaskan materi tetap bisa disimpan tanpa TP.
+5. **Bank soal** sudah punya jalur «Tanpa TP» (`VALUE_TANPA_TP`, opsi select kosong, filter `__tanpa__`) — jangan menghapus atau mewajibkan TP di `buatPaket`.
+6. Field Firestore `tpId`/`tpIds`/`tpNomor`/`tpNama` tetap **opsional**; rules tidak boleh mewajibkan `tpId` pada create/update `lms_materi` / `lms_paket_soal`.
+7. **Tes:** (a) mapel tanpa TP di Penilaian → tombol + File/+ Halaman aktif → simpan materi tanpa centang TP → muncul di grup «Tanpa Tujuan Pembelajaran»; (b) pilih 1–2 TP seperti biasa masih berfungsi; (c) Lomba/TKA tidak berubah; (d) bank soal buat paket «Tanpa TP» tetap jalan; (e) materi lama ber-TP tidak berubah tampilan.
+
 ## §Tugas.Video.AiUkuran — kompresi video ≤ 10 MB untuk penilaian AI (2026-11-29k6)
 
 1. `BATAS_AI_VIDEO = 10 * 1024 * 1024`. Model/CF penilaian tidak andal di atas ukuran ini.

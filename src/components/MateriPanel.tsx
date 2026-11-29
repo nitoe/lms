@@ -139,11 +139,11 @@ function toneJenis(jenis: string): string {
 export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
   const { profil } = useAuth()
   /**
-   * TP wajib hanya di ruang mapel kelas biasa.
-   * Lomba (lombaId) dan mapel TKA: TP opsional / tidak ditampilkan sebagai syarat.
-   * Selaras BankSoalPanel (isTka / tanpa TP) — ANTIREGRESI §MateriHtml / §Lomba.
+   * TP selalu opsional: guru kelas dapat membuat materi meski bidang studi belum
+   * mengisi TP di Penilaian. Lomba/TKA tetap tanpa blok TP wajib.
+   * Selaras BankSoalPanel («Tanpa TP») — ANTIREGRESI §Materi.TanpaTp.
    */
-  const tanpaTpWajib = Boolean(lombaId) || adalahMapelTka(mapel)
+  const tanpaTpWajib = true
   const [list, setList] = useState<MateriLms[] | null>(null)
   const [tpList, setTpList] = useState<TpRingkas[]>([])
   const [error, setError] = useState('')
@@ -240,14 +240,14 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
           ? `tp:${m.tpId}`
           : m.bab
             ? `bab:${m.bab}`
-            : 'lain'
+            : 'tanpa-tp'
       const arr = map.get(key) ?? []
       arr.push(m)
       map.set(key, arr)
     }
     const out: { key: string; label: string; items: MateriLms[] }[] = []
     for (const [key, items] of map) {
-      let label = 'Lainnya'
+      let label = 'Tanpa Tujuan Pembelajaran'
       if (key.startsWith('tp:')) {
         const first = items[0]
         const nExtra = Array.isArray(first.tpIds) ? Math.max(0, first.tpIds.length - 1) : 0
@@ -261,8 +261,8 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
       out.push({ key, label, items })
     }
     out.sort((a, b) => {
-      if (a.key === 'lain') return 1
-      if (b.key === 'lain') return -1
+      if (a.key === 'tanpa-tp' || a.key === 'lain') return 1
+      if (b.key === 'tanpa-tp' || b.key === 'lain') return -1
       return a.label.localeCompare(b.label, 'id')
     })
     return out
@@ -291,11 +291,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
       const selectedTps = tpIds
         .map((id) => tpList.find((t) => t.id === id))
         .filter((t): t is NonNullable<typeof t> => Boolean(t))
-      if (!tanpaTpWajib && selectedTps.length === 0) {
-        throw new Error(
-          'Tujuan Pembelajaran wajib dipilih (boleh lebih dari satu). Buat TP di aplikasi Penilaian jika daftar kosong.',
-        )
-      }
+      // TP opsional — materi tanpa TP diizinkan (ANTIREGRESI §Materi.TanpaTp)
       // Primary = pertama terpilih (urut nomor TP agar stabil)
       const ordered = [...selectedTps].sort((a, b) => a.nomorTp - b.nomorTp)
       const primary = ordered[0]
@@ -629,12 +625,12 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
             )}
           </div>
 
-          {!tanpaTpWajib && (
+          {!lombaId && !adalahMapelTka(mapel) && (
           <div className="materi-tp-block">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-800">
-                Tujuan Pembelajaran <span className="text-red-600">*</span>
-                <span className="font-normal text-slate-500"> (boleh lebih dari satu)</span>
+                Tujuan Pembelajaran
+                <span className="font-normal text-slate-500"> (opsional, boleh lebih dari satu)</span>
               </span>
               {tpIds.length > 0 && (
                 <span className="text-[11px] font-medium text-muh-700">
@@ -650,9 +646,10 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
               )}
             </div>
             {tpList.length === 0 ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
-                Belum ada TP di Penilaian untuk <strong>{mapel}</strong> · {kelas}. Buat TP di
-                aplikasi Penilaian (Setup TP) sebelum menambah materi.
+              <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] text-sky-900">
+                Belum ada TP di Penilaian untuk <strong>{mapel}</strong> · {kelas}. Materi tetap
+                bisa disimpan <strong>tanpa TP</strong> (untuk guru kelas bila bidang studi belum
+                mengisi TP). Idealnya TP dibuat di aplikasi Penilaian (Setup TP).
               </div>
             ) : (
               <div
@@ -689,7 +686,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 })}
               </div>
             )}
-            <input type="hidden" value={tpIds.join(',')} required={!tanpaTpWajib} readOnly />
+            <input type="hidden" value={tpIds.join(',')} readOnly />
           </div>
           )}
 
@@ -848,7 +845,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
           <p className="mt-1">
             {tanpaTpWajib
             ? 'Buat materi halaman, unggah file, kode HTML, YouTube, atau tautan.'
-            : 'Buat materi halaman (teks + gambar), unggah file, kode HTML, YouTube, atau tautan — lalu hubungkan ke Tujuan Pembelajaran.'}
+            : 'Buat materi halaman (teks + gambar), unggah file, kode HTML, YouTube, atau tautan. TP opsional — boleh tanpa TP bila belum tersedia di Penilaian.'}
           </p>
         </div>
       )}
