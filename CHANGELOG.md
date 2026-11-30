@@ -1,5 +1,22 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30g — Input offline: input suara stabil (izin mic + anti-flicker)
+
+- **Laporan:** setelah 30f, tombol mikrofon hanya *flicker* tanpa teks dan tanpa error di console.
+- **Akar:**
+  1. Web Speech sering `onend` cepat; restart di `setTimeout` tanpa user-gesture tidak andal.
+  2. Banyak Chrome (terutama Android) baru stabil setelah **`getUserMedia` izin eksplisit**.
+  3. `continuous=true` memperparah siklus start/end kosong → flicker.
+- **Perbaikan `OfflineKuisPanel.tsx`:**
+  - `mintaIzinMikrofon()` lewat `navigator.mediaDevices.getUserMedia({ audio })` sekali per tab, track dihentikan setelah izin.
+  - `continuous = false` + restart terkontrol setelah `onend` (satu frasa per sesi).
+  - Tampilkan **interim transcript** («Mendengar: …») agar ada umpan balik visual.
+  - Batas 4 restart kosong beruntun tanpa hasil → berhenti + pesan jelas (bukan flicker abadi).
+  - Error `audio-capture` / izin / network dipisah.
+- File: `src/components/OfflineKuisPanel.tsx`.
+- Antiregresi: §Offline.InputSuara (diperluas).
+- Deploy: hosting LMS saja (`npm run deploy`).
+
 ## 2026-11-30f — Input offline: perbaikan input suara (mikrofon) isian/uraian
 
 - **Masalah:** tombol 🎤 di form input offline (isian/uraian) tampak ada tetapi sering tidak menghasilkan teks atau berhenti setelah satu frasa singkat.

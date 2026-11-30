@@ -1,15 +1,18 @@
-## §Offline.InputSuara — mikrofon isian/uraian di input offline (2026-11-30f)
+## §Offline.InputSuara — mikrofon isian/uraian di input offline (2026-11-30f, diperluas 30g)
 
-1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), `lang = id-ID`, `continuous` + `interimResults`. Hanya final transcript yang di-append ke textarea.
-2. **Wajib auto-restart di `onend`** selama user masih mendengarkan soal yang sama (`listeningTargetRef`). Jangan hanya `setDengarSoalId(null)` di `onend` — browser sering mengakhiri sesi setelah satu frasa.
-3. **Stop eksplisit** (klik mikrofon lagi, ganti siswa, unmount): null-kan target, clear timer, `stop`/`abort` instance.
-4. **Error:**
-   - `not-allowed` / `service-not-allowed` → pesan izin mikrofon.
-   - `network` → pesan butuh koneksi internet (layanan dikte peramban).
-   - `no-speech` / `aborted` → jangan matikan target; biarkan restart.
-5. **Bukan STT on-device.** Input offline = jalur guru; dikte tetap bergantung layanan peramban + jaringan.
-6. Tombol mikrofon hanya untuk tipe **isian** & **uraian**. Sembunyikan bila API tidak didukung.
-7. Jangan memblokir ketik manual; transcript hanya menambahkan teks.
+1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), `lang = id-ID`, `interimResults = true`.
+2. **`continuous = false`** (30g): satu frasa per sesi; restart terkontrol di `onend` via `listeningTargetRef`. Hindari `continuous=true` yang memicu flicker start/end kosong di Chrome Android.
+3. **Izin eksplisit `getUserMedia({ audio })`** sekali per tab sebelum `recognition.start()` (30g). Track di-stop setelah izin — jangan biarkan stream hidup.
+4. **Interim UI:** tampilkan cuplikan interim («Mendengar: …»); hanya **final** yang di-append ke textarea.
+5. **Anti-flicker:** jika ≥4 restart kosong beruntun tanpa final transcript → hentikan sesi + pesan jelas (mic/izin/senyap), jangan loop abadi.
+6. **Stop eksplisit** (klik mikrofon lagi, ganti siswa, kosongkan form, unmount): null-kan target, clear timer, `stop`/`abort`.
+7. **Error:**
+   - `not-allowed` / izin `getUserMedia` → pesan izin mikrofon.
+   - `network` → butuh internet (layanan dikte peramban).
+   - `audio-capture` → mic dipakai aplikasi lain / tidak tersedia.
+   - `no-speech` / `aborted` → jangan matikan target; biarkan restart (sampai batas kosong).
+8. **Bukan STT on-device.** Input offline = jalur guru; dikte bergantung layanan peramban + jaringan.
+9. Tombol mikrofon hanya **isian** & **uraian**. Sembunyikan bila API tidak didukung. Jangan memblokir ketik manual.
 
 ## §Offline.AiNilai — Bantu nilai AI isian/uraian di input offline (2026-11-30c)
 
