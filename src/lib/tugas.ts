@@ -322,7 +322,7 @@ export async function daftarTugas(kelas: string, mapel: string): Promise<TugasLm
       map.set(d.id, docKeTugas(d.id, d.data() as Record<string, unknown>))
     }
   } catch (e) {
-    console.warn('daftarTugas kelasList', e)
+    console.debug('daftarTugas kelasList (fallback query)', e)
   }
 
   return sortTerbaru([...map.values()])

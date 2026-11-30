@@ -15,7 +15,7 @@ import {
   skorKe100,
   type JawabanKuis,
 } from './jawabanKuis'
-import { urutanCetakSoal } from './exportKuisCetak'
+import { urutanCetakSoal } from './urutanCetakSoal'
 
 export type OpsiExportAnalisis = {
   /** Batas ketuntasan (persen). Default 70. */

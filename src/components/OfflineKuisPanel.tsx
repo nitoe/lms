@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { muatSiswaKelas, type SiswaDasar } from '../lib/siswaAuth'
 import { simpanJawabanOffline } from '../lib/offlineKuis'
-import { urutanCetakSoal } from '../lib/exportKuisCetak'
+import { urutanCetakSoal } from '../lib/urutanCetakSoal'
 import {
   daftarJawabanKuis,
   formatSkor100,
@@ -300,17 +300,42 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   }
 
   async function bantuNilaiAi() {
-    if (!lastJawabanId) {
+    // Ambil jawabanId: state lokal, atau dokumen tersimpan siswa terpilih (ringkas).
+    let jawabanId = lastJawabanId
+    if (!jawabanId && siswaId) {
+      const existing = ringkasJawaban.get(siswaId)
+      if (existing?.id) {
+        jawabanId = existing.id
+        setLastJawabanId(existing.id)
+      }
+    }
+    if (!jawabanId) {
       setError(
         'Belum ada dokumen jawaban tersimpan. Simpan dulu (atau pilih siswa yang sudah diinput), lalu bantu nilai AI.',
       )
       return
     }
+    const nIsianUraian = (kuis.soal ?? []).filter(
+      (s) => s.tipe === 'isian' || s.tipe === 'uraian',
+    ).length
+    if (nIsianUraian === 0) {
+      setError(
+        'Kuis ini tidak punya soal isian/uraian. Bantu nilai AI hanya untuk isian & uraian.',
+      )
+      return
+    }
     setBusyAi(true)
     setError('')
+    setInfo('')
     try {
-      const h = await analisisSiswaDenganAi(kuis.id, lastJawabanId)
+      const h = await analisisSiswaDenganAi(kuis.id, jawabanId)
       setHasilAi(h)
+      if (!h.penilaian?.length) {
+        setError(
+          'AI tidak mengembalikan skor butir. Pastikan isian/uraian sudah diisi lalu disimpan, lalu coba lagi.',
+        )
+        return
+      }
       const next: Record<string, number> = { ...skorOverride }
       for (const p of h.penilaian) {
         if (typeof p.skor === 'number') next[p.soalId] = p.skor
@@ -320,7 +345,21 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
         `Saran skor AI siap (${h.penilaian.length} butir). Tinjau di bawah, lalu klik «Terapkan skor AI ke nilai».`,
       )
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memanggil AI.')
+      // Firebase HttpsError / Functions error sering punya code + message
+      const any = e as { code?: string; message?: string }
+      const code = typeof any?.code === 'string' ? any.code : ''
+      const msg = e instanceof Error ? e.message : String(e ?? 'Gagal memanggil AI.')
+      if (code.includes('permission-denied') || /izin|diizinkan|permission/i.test(msg)) {
+        setError(
+          'Analisis AI hanya untuk akun yang diizinkan (UID+email AI). Pastikan Anda login dengan akun AI.',
+        )
+      } else if (code.includes('failed-precondition') || /GEMINI|API_KEY/i.test(msg)) {
+        setError('Konfigurasi AI di server belum siap (GEMINI_API_KEY). Hubungi admin deploy functions.')
+      } else if (code.includes('not-found') || /tidak ditemukan/i.test(msg)) {
+        setError('Dokumen jawaban atau kuis tidak ditemukan. Simpan ulang jawaban siswa, lalu coba lagi.')
+      } else {
+        setError(msg || 'Gagal memanggil AI.')
+      }
     } finally {
       setBusyAi(false)
     }

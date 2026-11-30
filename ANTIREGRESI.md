@@ -1,3 +1,12 @@
+## §Offline.AiNilai — Bantu nilai AI isian/uraian di input offline (2026-11-30c)
+
+1. **Prasyarat:** dokumen `lms_jawaban` harus ada (`lastJawabanId` atau entri di `ringkasJawaban` untuk siswa terpilih). Tanpa itu tombol AI menolak dengan pesan «Simpan dulu…».
+2. **Gate akun:** sama §56 / §57.3 — hanya UID+email AI (`bolehAnalisisKuisAi` / `bolehPemanggilAi` di CF). Bukan bug rules `lms_jawaban`.
+3. **Hanya isian & uraian:** CF `analisisKuisLmsAi` mode `siswa` mengabaikan PG/dll. Bila kuis tanpa isian/uraian, klien menolak sebelum callable.
+4. **Terapkan skor** lewat `nilaiManualKuisLms` per butir (bukan tulis langsung ke Firestore dari klien).
+5. **Jangan samakan** peringatan `daftarTugas kelasList` (permission query tugas + fallback) dengan kegagalan AI. Query tugas yang gagal di `kelasList` boleh fallback; log cukup `console.debug`, bukan `console.warn` yang terlihat seperti error fatal.
+6. **Urutan soal offline** tetap `urutanCetakSoal` (§Kuis.OfflineUrutanCetak); helper di `lib/urutanCetakSoal.ts`, bukan diimpor dari `exportKuisCetak.ts` (modul cetak berat).
+
 ## §Kuis.OfflineUrutanCetak — form input offline = urutan lembar cetak (2026-11-30b)
 
 1. **Satu sumber nomor:** `urutanCetakSoal(kuis.soal)` di `exportKuisCetak.ts` = objektif (pg/pgk/bs/jodoh) → isian → uraian; nomor 1…n. Sama dengan partisi cetak PDF/Word (§Kuis.CetakNomor).

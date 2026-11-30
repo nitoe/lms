@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30c — Bantu nilai AI offline: ketahanan + pesan error jelas
+
+- **Latar:** laporan «Bantu nilai AI» offline tidak jalan; konsol menampilkan `daftarTugas kelasList … permissions` (itu **bukan** jalur AI — query tugas dengan fallback, kini `console.debug`).
+- **Perbaikan OfflineKuisPanel:**
+  - Bantu AI mengambil `jawabanId` dari state **atau** dokumen tersimpan siswa terpilih (`ringkasJawaban`) bila state kosong.
+  - Tolak awal bila kuis tanpa isian/uraian, dengan pesan jelas.
+  - Pesan error membedakan permission AI (UID+email), GEMINI_API_KEY, dokumen tidak ditemukan, dan error umum.
+- **Modul `urutanCetakSoal.ts`:** helper urutan cetak dipisah dari `exportKuisCetak.ts` (hindari ketergantungan panel offline ke modul cetak besar). Dipakai ulang oleh export cetak & analisis.
+- File: `src/lib/urutanCetakSoal.ts` (baru), `src/lib/exportKuisCetak.ts`, `src/lib/exportAnalisisKuis.ts`, `src/components/OfflineKuisPanel.tsx`, `src/lib/tugas.ts`.
+- Antiregresi: §Offline.AiNilai.
+- Deploy: hosting LMS saja (CF AI tidak diubah).
+
 ## 2026-11-30b — Input offline: urutan soal = lembar cetak PDF
 
 - **Masalah:** urutan soal di form input offline mengikuti array `kuis.soal` (urutan pemilihan di Atur kuis), sementara lembar cetak PDF/Word mengelompokkan **objektif → isian → uraian** dengan nomor 1…n. Guru kesulitan mencocokkan jawaban siswa di kertas dengan form offline.

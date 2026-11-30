@@ -15,6 +15,9 @@ import type { Soal, TipeSoal } from '../types/soal'
 import { NAMA_TIPE } from '../types/soal'
 import { teksPolos } from './html'
 import { ambilGambar } from './gambar'
+import { urutanCetakSoal, type ItemSoalCetak } from './urutanCetakSoal'
+export type { ItemSoalCetak }
+export { urutanCetakSoal }
 
 export type OpsiCetakKuis = {
   /** Sertakan kunci jawaban di bagian akhir (versi guru). */
@@ -159,30 +162,8 @@ function pecahPanjang(p: string, maks = 600): string[] {
   return hasil
 }
 
-/** Soal + nomor cetak (1…n setelah partisi bentuk). */
-export type ItemSoalCetak = { no: number; s: SoalKuis }
-
 /** Alias internal — sama dengan ItemSoalCetak. */
 type ItemSoal = ItemSoalCetak
-
-/**
- * Urutan & nomor yang sama dengan lembar cetak PDF/Word:
- * objektif (pg/pgk/bs/jodoh) → isian → uraian.
- * Urutan relatif dalam tiap bentuk = urutan di `kuis.soal`.
- * Dipakai export cetak, input offline, dan analisis agar nomor cocok dengan kertas siswa.
- * ANTIREGRESI §Kuis.CetakNomor, §Kuis.OfflineUrutanCetak.
- */
-export function urutanCetakSoal(soal: SoalKuis[]): ItemSoalCetak[] {
-  const objektif: SoalKuis[] = []
-  const isian: SoalKuis[] = []
-  const uraian: SoalKuis[] = []
-  for (const s of soal) {
-    if (s.tipe === 'uraian') uraian.push(s)
-    else if (s.tipe === 'isian') isian.push(s)
-    else objektif.push(s)
-  }
-  return [...objektif, ...isian, ...uraian].map((s, i) => ({ no: i + 1, s }))
-}
 
 /**
  * Kelompokkan: objektif → isian → uraian (nomor dari urutanCetakSoal).
