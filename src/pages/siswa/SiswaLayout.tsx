@@ -14,6 +14,7 @@ const NAV: NavItem[] = [
   { to: '/siswa/materi', end: false, label: 'Materi', icon: 'book', tone: 'sky' },
   { to: '/siswa/tugas', end: false, label: 'Tugas', icon: 'pencil', tone: 'amber' },
   { to: '/siswa/kuis', end: false, label: 'Kuis', icon: 'target', tone: 'violet' },
+  { to: '/siswa/pencapaian', end: false, label: 'Pencapaian', icon: 'star', tone: 'emerald' },
 ]
 
 /** Menu TKA hanya untuk siswa kelas 6 (ANTIREGRESI §76). */

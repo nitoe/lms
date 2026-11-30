@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30k — Siswa: menu Pencapaian + riwayat nilai tugas (termasuk arsip)
+
+- **Menu sidebar siswa:** item **Pencapaian** (`/siswa/pencapaian`) — sebelumnya hanya dari kartu Beranda.
+- **Riwayat nilai tugas:** tab **Riwayat nilai** di halaman Tugas siswa.
+  - Sumber: `lms_nilai_tugas` milik siswa (bukan hanya tugas `aktif`).
+  - Meta judul/mapel dari `lms_tugas` via `getDoc` — termasuk tugas **selesai/arsip/aktif_guru**.
+  - Badge Arsip/Selesai; nilai + predikat + komentar; urut terbaru.
+- **Rules `lms_tugas`:** siswa kelas yang sama boleh baca dokumen bila `aktif` **atau** `selesai` **atau** `arsip` **atau** `statusTugas == aktif_guru` (bukan draf). Katalog list tetap `aktif == true`.
+- File: `src/pages/siswa/SiswaLayout.tsx`, `src/pages/siswa/SiswaTugas.tsx`, `src/lib/tugasSiswa.ts`, `firestore.rules`.
+- Antiregresi: §Siswa.PencapaianNav, §Siswa.TugasRiwayat.
+- Deploy: **rules dulu** (`npm run deploy:rules` di SDM01Penilaian), lalu hosting LMS.
+
 ## 2026-11-30j — Input offline: Perbaiki dikte AI (Fase 1, teks saja)
 
 - **Tujuan:** naikkan kualitas teks hasil Web Speech tanpa STT audio — hanya **koreksi teks** Gemini (token kecil).

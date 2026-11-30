@@ -1,5 +1,5 @@
 import { alasanTugasDitutup } from './tugasTutup'
-import { collection, getDocs, query, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
 import { db } from './firebase'
 import type { TugasLms } from '../types/tugas'
 import type { NilaiTugasDok } from './nilaiTugas'
@@ -74,6 +74,9 @@ function docKeTugas(id: string, data: Record<string, unknown>): TugasLms {
       typeof data.kelompokMaxAnggota === 'number' && data.kelompokMaxAnggota >= 2
         ? Math.min(12, Math.floor(data.kelompokMaxAnggota))
         : undefined,
+    selesai: data.selesai === true,
+    arsip: data.arsip === true,
+    tutupSetelahTenggat: data.tutupSetelahTenggat === true,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   }
@@ -157,6 +160,110 @@ export function tenggatLewat(tenggat: unknown, sekarang = Date.now()): boolean {
  * - lewat: belum dinilai dan tenggat sudah lewat
  * - belum: selain itu
  */
+
+/**
+ * Satu dokumen tugas by id (untuk riwayat nilai / deep-link).
+ * Rules siswa: boleh bila aktif, selesai, atau arsip di kelasnya (§Siswa.TugasRiwayat).
+ */
+export async function muatTugasSiswaById(id: string): Promise<TugasLms | null> {
+  if (!id) return null
+  const snap = await getDoc(doc(db, 'lms_tugas', id))
+  if (!snap.exists()) return null
+  return docKeTugas(snap.id, snap.data() as Record<string, unknown>)
+}
+
+export type RiwayatNilaiTugasSiswa = {
+  nilai: NilaiTugasDok
+  /** Meta tugas bila masih terbaca; null jika dokumen tugas hilang/ditolak rules. */
+  tugas: TugasLms | null
+  /** Judul tampilan: dari tugas atau fallback mapel. */
+  judul: string
+  mapel: string
+  arsip: boolean
+  selesai: boolean
+}
+
+/**
+ * Riwayat nilai tugas siswa — dari lms_nilai_tugas milik sendiri,
+ * dilengkapi meta tugas (termasuk yang diarsip/selesai, bukan hanya aktif).
+ */
+export async function daftarRiwayatNilaiTugasSiswa(
+  siswaId: string,
+  kelas: string,
+): Promise<RiwayatNilaiTugasSiswa[]> {
+  const k = String(kelas).toUpperCase()
+  const snap = await getDocs(
+    query(
+      collection(db, 'lms_nilai_tugas'),
+      where('siswaId', '==', siswaId),
+      where('kelas', '==', k),
+    ),
+  )
+  const rows: RiwayatNilaiTugasSiswa[] = []
+  for (const d of snap.docs) {
+    const data = d.data() as Record<string, unknown>
+    const nilai: NilaiTugasDok = {
+      id: d.id,
+      tugasId: String(data.tugasId || ''),
+      siswaId: String(data.siswaId || ''),
+      siswaNama: String(data.siswaNama || ''),
+      kelas: String(data.kelas || k),
+      mapel: String(data.mapel || ''),
+      nilai: typeof data.nilai === 'number' ? data.nilai : Number(data.nilai) || 0,
+      predikat: typeof data.predikat === 'string' ? data.predikat : undefined,
+      komentar: typeof data.komentar === 'string' ? data.komentar : undefined,
+      dinilaiOleh: String(data.dinilaiOleh || ''),
+      dinilaiOlehNama: typeof data.dinilaiOlehNama === 'string' ? data.dinilaiOlehNama : undefined,
+      updatedAt: data.updatedAt,
+      createdAt: data.createdAt,
+      nilaiPerKategori:
+        data.nilaiPerKategori && typeof data.nilaiPerKategori === 'object'
+          ? (data.nilaiPerKategori as Record<string, number>)
+          : undefined,
+      nilaiRataRata: typeof data.nilaiRataRata === 'number' ? data.nilaiRataRata : undefined,
+      percobaanDinilai: typeof data.percobaanDinilai === 'number' ? data.percobaanDinilai : undefined,
+      bukaPerbaikan: data.bukaPerbaikan === true,
+      nilaiPercobaan: typeof data.nilaiPercobaan === 'number' ? data.nilaiPercobaan : undefined,
+      predikatPercobaan:
+        typeof data.predikatPercobaan === 'string' ? data.predikatPercobaan : undefined,
+      poinPerbaikan: Array.isArray(data.poinPerbaikan)
+        ? (data.poinPerbaikan as string[])
+        : undefined,
+      riwayat: Array.isArray(data.riwayat) ? (data.riwayat as NilaiTugasDok['riwayat']) : undefined,
+    }
+    if (!nilai.tugasId || typeof nilai.nilai !== 'number') continue
+    let tugas: TugasLms | null = null
+    try {
+      tugas = await muatTugasSiswaById(nilai.tugasId)
+    } catch {
+      tugas = null
+    }
+    rows.push({
+      nilai,
+      tugas,
+      judul: tugas?.judul || `Tugas ${nilai.mapel || ''}`.trim() || 'Tugas',
+      mapel: tugas?.mapel || nilai.mapel || '—',
+      arsip: tugas?.arsip === true,
+      selesai: tugas?.selesai === true,
+    })
+  }
+  // Terbaru dulu
+  const ms = (v: unknown) => {
+    if (!v) return 0
+    if (typeof v === 'object' && v !== null && 'seconds' in v)
+      return Number((v as { seconds: number }).seconds) * 1000
+    if (typeof v === 'object' && v !== null && 'toMillis' in v)
+      try {
+        return Number((v as { toMillis: () => number }).toMillis())
+      } catch {
+        return 0
+      }
+    return 0
+  }
+  rows.sort((a, b) => ms(b.nilai.updatedAt) - ms(a.nilai.updatedAt) || ms(b.nilai.createdAt) - ms(a.nilai.createdAt))
+  return rows
+}
+
 export function statusTugasSiswa(
   tugas: Pick<TugasLms, 'tenggat' | 'selesai' | 'tutupSetelahTenggat'>,
   nilai?: Pick<NilaiTugasDok, 'nilai'> | null,

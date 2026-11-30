@@ -1,3 +1,16 @@
+## §Siswa.PencapaianNav — menu Pencapaian di sidebar (2026-11-30k)
+
+1. `SiswaLayout` NAV memuat `/siswa/pencapaian` (ikon star, tone emerald). Jangan menghapus route di `App.tsx`.
+2. Halaman hanya **baca** (`pencapaianSiswa.ts`); jangan menulis koleksi baru dari halaman Pencapaian.
+
+## §Siswa.TugasRiwayat — nilai tetap terlihat setelah arsip (2026-11-30k)
+
+1. Katalog aktif siswa tetap query `aktif == true` (+ kelas / kelasList).
+2. **Riwayat nilai** memakai `lms_nilai_tugas` `siswaId + kelas`, lalu `getDoc` tugas by id.
+3. Rules baca siswa untuk `lms_tugas`: kelas cocok **dan** (`aktif` atau `selesai` atau `arsip` atau `statusTugas == aktif_guru`). Jangan izinkan `draf`.
+4. Jangan menghitung nilai dari field lain; sumber skor adalah `lms_nilai_tugas.nilai` (nilai dipakai).
+5. UI menandai Arsip/Selesai agar siswa paham tugas tidak lagi aktif dikerjakan.
+
 ## §Offline.InputSuara — mikrofon isian/uraian di input offline (2026-11-30f, diperluas 30g)
 
 1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), `lang = id-ID`, `interimResults = true`.

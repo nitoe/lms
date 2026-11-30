@@ -1546,13 +1546,21 @@ match /g7kaih/{id} {
                   || (isGuru()
                       && 'kelasList' in resource.data
                       && lmsLihatViaKelasList(resource.data.mapel, resource.data.kelasList))
+                  // Siswa: aktif di kelasnya, ATAU selesai/arsip (riwayat nilai) — bukan draf.
+                  // List katalog tetap query aktif==true; getDoc by id untuk riwayat.
                   || (isSiswaLms()
-                      && resource.data.aktif == true
-                      && resource.data.kelas == request.auth.token.kelas)
+                      && resource.data.kelas == request.auth.token.kelas
+                      && (resource.data.aktif == true
+                          || resource.data.selesai == true
+                          || resource.data.arsip == true
+                          || resource.data.statusTugas == 'aktif_guru'))
                   || (isSiswaLms()
-                      && resource.data.aktif == true
                       && 'kelasList' in resource.data
-                      && request.auth.token.kelas in resource.data.kelasList);
+                      && request.auth.token.kelas in resource.data.kelasList
+                      && (resource.data.aktif == true
+                          || resource.data.selesai == true
+                          || resource.data.arsip == true
+                          || resource.data.statusTugas == 'aktif_guru'));
 
       allow create: if ((lombaKelasBank(request.resource.data.kelas)
                         && 'lombaId' in request.resource.data

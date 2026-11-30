@@ -118,6 +118,10 @@ export default function SiswaTugas() {
   const [error, setError] = useState('')
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua')
   const [filterMapel, setFilterMapel] = useState<string>('semua')
+  const [tabTugas, setTabTugas] = useState<'aktif' | 'riwayat'>('aktif')
+  const [riwayat, setRiwayat] = useState<RiwayatNilaiTugasSiswa[] | null>(null)
+  const [riwayatError, setRiwayatError] = useState('')
+  const [busyRiwayat, setBusyRiwayat] = useState(false)
   const [detail, setDetail] = useState<TugasLms | null>(null)
   const [kelompokDetail, setKelompokDetail] = useState<TugasKelompokDok | null>(null)
   const [loadingKelompok, setLoadingKelompok] = useState(false)
@@ -156,6 +160,26 @@ export default function SiswaTugas() {
   }, [kelas, siswaId])
 
 
+
+  const muatRiwayat = useCallback(async () => {
+    if (!kelas || !siswaId) return
+    setBusyRiwayat(true)
+    setRiwayatError('')
+    try {
+      setRiwayat(await daftarRiwayatNilaiTugasSiswa(siswaId, kelas))
+    } catch (e) {
+      console.warn('Riwayat nilai tugas gagal', e)
+      setRiwayatError(e instanceof Error ? e.message : 'Gagal memuat riwayat nilai')
+      setRiwayat([])
+    } finally {
+      setBusyRiwayat(false)
+    }
+  }, [kelas, siswaId])
+
+  useEffect(() => {
+    if (tabTugas === 'riwayat') void muatRiwayat()
+  }, [tabTugas, muatRiwayat])
+
   // Realtime nilai: «Minta perbaikan» dari guru langsung membuka kirim ulang (tanpa refresh manual).
   useEffect(() => {
     if (!kelas || !siswaId) return
@@ -188,10 +212,26 @@ export default function SiswaTugas() {
 
   useEffect(() => {
     const id = params.get('id')
-    if (!id || !list) return
-    const t = list.find((x) => x.id === id)
-    if (t) setDetail(t)
-    else setDetail(null)
+    if (!id) return
+    if (list) {
+      const found = list.find((x) => x.id === id)
+      if (found) {
+        setDetail(found)
+        return
+      }
+    }
+    let batal = false
+    void (async () => {
+      try {
+        const docT = await muatTugasSiswaById(id)
+        if (!batal && docT) setDetail(docT)
+      } catch (e) {
+        console.warn('Muat tugas by id gagal', e)
+      }
+    })()
+    return () => {
+      batal = true
+    }
   }, [params, list])
 
   // Muat kelompok siswa untuk tugas detail (modeKelompok)
@@ -622,9 +662,33 @@ export default function SiswaTugas() {
         )}
       </div>
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tugas aktif atau riwayat nilai">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tabTugas === 'aktif'}
+          className={`sw-kat-chip${tabTugas === 'aktif' ? ' sw-kat-chip--on' : ''}`}
+          onClick={() => setTabTugas('aktif')}
+        >
+          Tugas aktif
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tabTugas === 'riwayat'}
+          className={`sw-kat-chip${tabTugas === 'riwayat' ? ' sw-kat-chip--on' : ''}`}
+          onClick={() => setTabTugas('riwayat')}
+        >
+          Riwayat nilai
+          {riwayat && riwayat.length > 0 ? (
+            <span className="sw-kat-chip-n">{riwayat.length}</span>
+          ) : null}
+        </button>
+      </div>
+
       {error && <div className="text-sm text-red-600">{error}</div>}
-      {list === null && <p className="text-slate-500">Memuat…</p>}
-      {list?.length === 0 && (
+      {tabTugas === 'aktif' && list === null && <p className="text-slate-500">Memuat…</p>}
+      {tabTugas === 'aktif' && list?.length === 0 && (
         <div className="sw-kat-empty">
           <div className="sw-kat-card-icon bg-amber-50 text-amber-700" aria-hidden>
             <SiswaIcon name="pencil" size={28} />
@@ -634,7 +698,7 @@ export default function SiswaTugas() {
         </div>
       )}
 
-      {list && list.length > 0 && (
+      {tabTugas === 'aktif' && list && list.length > 0 && (
         <div className="sw-kat-filters">
           <div className="sw-kat-chip-row" role="group" aria-label="Filter status tugas">
             {(Object.keys(FILTER_STATUS_LABEL) as FilterStatus[]).map((key) => {
@@ -678,14 +742,14 @@ export default function SiswaTugas() {
         </div>
       )}
 
-      {list && list.length > 0 && terfilter.length === 0 && (
+      {tabTugas === 'aktif' && list && list.length > 0 && terfilter.length === 0 && (
         <div className="sw-kat-empty">
           <p className="sw-kat-empty-title">Tidak ada tugas untuk filter ini</p>
           <p className="sw-kat-empty-desc">Coba pilih status atau mapel lain.</p>
         </div>
       )}
 
-      {perMapel.map((grup) => {
+      {tabTugas === 'aktif' && perMapel.map((grup) => {
         const a = aksenMapel(grup.mapel)
         return (
           <section key={grup.mapel} className="sw-kat-section">
@@ -775,6 +839,86 @@ export default function SiswaTugas() {
           </section>
         )
       })}
+
+      {tabTugas === 'riwayat' && (
+        <div className="space-y-4">
+          {riwayatError ? <div className="text-sm text-red-600">{riwayatError}</div> : null}
+          {busyRiwayat && !riwayat ? <p className="text-slate-500">Memuat riwayat nilai…</p> : null}
+          {riwayat && riwayat.length === 0 ? (
+            <div className="sw-kat-empty">
+              <div className="sw-kat-card-icon bg-emerald-50 text-emerald-700" aria-hidden>
+                <SiswaIcon name="star" size={28} />
+              </div>
+              <p className="sw-kat-empty-title">Belum ada nilai tugas</p>
+              <p className="sw-kat-empty-desc">
+                Setelah guru menilai tugasmu, nilainya tetap tampil di sini — termasuk jika tugas sudah
+                diarsipkan.
+              </p>
+            </div>
+          ) : null}
+          {riwayat && riwayat.length > 0 ? (
+            <ul className="sw-kat-grid">
+              {riwayat.map((row) => {
+                const am = aksenMapel(row.mapel)
+                const n = row.nilai.nilai
+                const pred = row.nilai.predikat || ''
+                return (
+                  <li key={row.nilai.id}>
+                    <button
+                      type="button"
+                      className="sw-kat-card"
+                      onClick={() => {
+                        if (row.tugas) bukaDetail(row.tugas)
+                        else if (row.nilai.tugasId) {
+                          void muatTugasSiswaById(row.nilai.tugasId).then((tt) => {
+                            if (tt) bukaDetail(tt)
+                          })
+                        }
+                      }}
+                    >
+                      <span className="sw-kat-card-accent" style={{ background: am.bar }} aria-hidden />
+                      <div className="sw-kat-card-top">
+                        <div className="min-w-0 flex-1 text-left">
+                          <h3 className="sw-kat-card-title">{row.judul}</h3>
+                          <div className="sw-kat-card-meta">
+                            <span>{row.mapel}</span>
+                            {row.arsip ? (
+                              <>
+                                <span className="sw-kat-card-meta-dot" aria-hidden />
+                                <span>Arsip</span>
+                              </>
+                            ) : null}
+                            {!row.arsip && row.selesai ? (
+                              <>
+                                <span className="sw-kat-card-meta-dot" aria-hidden />
+                                <span>Selesai</span>
+                              </>
+                            ) : null}
+                          </div>
+                          {row.nilai.komentar ? (
+                            <p className="mt-1 line-clamp-2 text-left text-xs text-slate-600">{row.nilai.komentar}</p>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="text-lg font-bold tabular-nums text-emerald-700">
+                            {Number.isInteger(n) ? n : n.toLocaleString('id-ID', { maximumFractionDigits: 1 })}
+                          </span>
+                          {pred ? (
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                              {pred}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : null}
+        </div>
+      )}
+
     </div>
   )
 }
