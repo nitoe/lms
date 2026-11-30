@@ -8,9 +8,12 @@ import { teksPolos } from '../../lib/html'
 import { htmlInstruksiSiswa } from '../../lib/instruksiTugas'
 import { LABEL_TAHAP } from '../../types/tugas'
 import {
+  daftarRiwayatNilaiTugasSiswa,
   daftarTugasAktifKelas,
   infoBatasAkhirSiswa,
+  muatTugasSiswaById,
   statusTugasSiswa,
+  type RiwayatNilaiTugasSiswa,
   type StatusTugasSiswa,
   type TugasSiswaRingkas,
 } from '../../lib/tugasSiswa'
@@ -870,7 +873,7 @@ export default function SiswaTugas() {
                       onClick={() => {
                         if (row.tugas) bukaDetail(row.tugas)
                         else if (row.nilai.tugasId) {
-                          void muatTugasSiswaById(row.nilai.tugasId).then((tt) => {
+                          void muatTugasSiswaById(row.nilai.tugasId).then((tt: TugasLms | null) => {
                             if (tt) bukaDetail(tt)
                           })
                         }
