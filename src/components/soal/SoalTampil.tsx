@@ -3,10 +3,16 @@ import { GambarSoal } from './GambarSoal'
 import { AudioOpsiPemutar } from './AudioOpsiPicker'
 import RichView from './RichView'
 import StimulusSoal from './StimulusSoal'
+import { bersihHtml } from '../../lib/html'
 import { teksDenganRumus, useKatexSiap } from '../../lib/matematika'
 import type { HasilNilai } from '../../lib/penilaian'
 import type { JawabanSoal, OpsiSoal, Soal } from '../../types/soal'
 import { NAMA_TIPE } from '../../types/soal'
+
+/** Skrip Arab (auto dir=rtl bila opsi tanpa tag HTML). */
+const RE_ARAB = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+/** Ada tag HTML sederhana (span/strong/dll). */
+const RE_TAG_HTML = /<\/?[a-z][a-z0-9]*\b[^>]*>/i
 
 /** Pengacak deterministik (mulberry32) agar urutan stabil selama satu sesi pengerjaan. */
 function acakStabil<T>(arr: T[], seed: string): T[] {
@@ -53,17 +59,40 @@ const LABEL_STATUS: Record<string, string> = {
   manual: 'Dinilai guru',
 }
 
-/** Teks polos; bila `rumus` dan KaTeX siap, `$...$` dirender sebagai rumus. */
+/**
+ * Teks opsi / pernyataan / pasangan.
+ * - Bila berisi HTML (mis. `<span dir="rtl" lang="ar">…</span>`), dibersihkan
+ *   dengan bersihHtml lalu dirender (ANTIREGRESI §Kuis.OpsiHtmlRtl).
+ * - Bila teks polos berisi skrip Arab, otomatis `dir="rtl"` agar arah benar.
+ * - Bila `rumus`, `$...$` dirender KaTeX.
+ */
 function TeksPolos({ teks, rumus }: { teks: string; rumus?: boolean }) {
   const siap = useKatexSiap(!!rumus)
-  if (!siap) return <>{teks}</>
-  return <span dangerouslySetInnerHTML={{ __html: teksDenganRumus(teks) }} />
+  const punyaHtml = RE_TAG_HTML.test(teks)
+
+  if (punyaHtml) {
+    const bersih = bersihHtml(teks)
+    if (!bersih) return null
+    const isi = siap ? teksDenganRumus(bersih) : bersih
+    return <span className="tampil-teks-kaya" dangerouslySetInnerHTML={{ __html: isi }} />
+  }
+
+  const rtl = RE_ARAB.test(teks)
+  if (siap) {
+    return (
+      <span dir={rtl ? 'rtl' : undefined} lang={rtl ? 'ar' : undefined}
+        dangerouslySetInnerHTML={{ __html: teksDenganRumus(teks) }} />
+    )
+  }
+  return (
+    <span dir={rtl ? 'rtl' : undefined} lang={rtl ? 'ar' : undefined}>{teks}</span>
+  )
 }
 
 function KontenOpsi({ o, rumus }: { o: OpsiSoal; rumus?: boolean }) {
   return (
     <span className="tampil-opsi-isi">
-      {o.teks && <span><TeksPolos teks={o.teks} rumus={rumus} /></span>}
+      {o.teks && <TeksPolos teks={o.teks} rumus={rumus} />}
       {o.gambarId && <GambarSoal id={o.gambarId} className="soal-img--kecil" />}
       <AudioOpsiPemutar url={o.audioUrl} label="Audio pilihan" />
     </span>

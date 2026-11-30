@@ -3,12 +3,18 @@ import DOMPurify from 'dompurify'
 /**
  * Teks kaya soal disimpan sebagai HTML terbatas dan DIBERSIHKAN setiap kali ditampilkan
  * (ANTIREGRESI §9): jangan pernah memakai dangerouslySetInnerHTML tanpa bersihHtml().
+ *
+ * `span` + `dir`/`lang` diizinkan agar teks Arab/RTL (ayat, kosakata) tampil benar
+ * di soal dan pilihan jawaban (ANTIREGRESI §Kuis.OpsiHtmlRtl).
  */
-const TAG_BOLEH = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'ul', 'ol', 'li']
+const TAG_BOLEH = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'ul', 'ol', 'li', 'span']
 
 export function bersihHtml(html: string | undefined): string {
   if (!html) return ''
-  return DOMPurify.sanitize(html, { ALLOWED_TAGS: TAG_BOLEH, ALLOWED_ATTR: [] })
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: TAG_BOLEH,
+    ALLOWED_ATTR: ['dir', 'lang'],
+  })
 }
 
 /** Teks polos dari HTML (untuk ringkasan di daftar & cek kosong). */

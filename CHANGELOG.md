@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30m — Pilihan jawaban: HTML RTL Arab + auto-dir
+
+- **Masalah:** menempel HTML seperti `<span dir="rtl" lang="ar">مُدَرِّسٌ</span>` di pilihan jawaban (input teks biasa) tampil sebagai markup mentah di pratinjau/siswa; DOMPurify `bersihHtml` sebelumnya menolak `span` dan atribut `dir`/`lang`.
+- **Perbaikan:**
+  - `bersihHtml` mengizinkan tag `span` + atribut aman `dir` dan `lang` (selaras materi).
+  - `SoalTampil.TeksPolos`: bila teks opsi/pernyataan/pasangan berisi tag HTML → sanitasi + render; bila teks polos berisi skrip Arab → otomatis `dir="rtl"` + `lang="ar"`.
+  - Cetak kuis (`exportKuisCetak`): opsi memakai `teksPolos` agar markup tidak ikut ke lembar cetak (huruf Arab tetap ada).
+- File: `src/lib/html.ts`, `src/components/soal/SoalTampil.tsx`, `src/lib/exportKuisCetak.ts`.
+- Antiregresi: §Kuis.OpsiHtmlRtl.
+- Deploy: hosting LMS saja (`npm run deploy`).
+
 ## 2026-11-30l — Analisis siswa/kelas: output PDF + tata letak mengikuti template
 
 - **Masalah:** ekspor analisis berbentuk Word (.doc via HTML) sulit dijaga stabil (lebar kolom, pemotongan halaman, font berbeda per aplikasi), judul TP ganda («TP 1 TP 6. …»), capaian TP selalu sama untuk semua TP, teks jawaban/pedoman terpotong «…», jawaban menjodohkan/BS sulit dibaca, peringkat tidak adil untuk nilai sama.

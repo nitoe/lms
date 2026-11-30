@@ -1,3 +1,14 @@
+## §Kuis.OpsiHtmlRtl — HTML terbatas + RTL Arab di pilihan jawaban (2026-11-30m)
+
+1. **`bersihHtml`** wajib mengizinkan tag `span` dan atribut `dir` + `lang` (selaras `bersihHtmlMateri`). Jangan kembali ke `ALLOWED_ATTR: []` atau daftar tag tanpa `span` — teks Arab di soal/opsi akan hilang atribut arahnya.
+2. **`SoalTampil.TeksPolos`** (bukan hanya `RichView` pada teks soal):
+   - Jika `teks` mengandung tag HTML → `bersihHtml` lalu `dangerouslySetInnerHTML` (plus KaTeX bila `rumus`).
+   - Jika teks polos berisi skrip Arab → `dir="rtl"` + `lang="ar"` otomatis.
+   - Dipakai untuk opsi PG/PGK, pernyataan BS, dan sisi kiri/kanan jodoh.
+3. **Editor opsi tetap input teks biasa** (bukan RichEditor). Guru boleh menempel HTML terbatas; jangan mengubah input menjadi TipTap tanpa kebutuhan.
+4. **Cetak:** `htmlBarisOpsi` memakai `teksPolos(o.teks)` agar tag tidak ikut ke PDF/Word; karakter Arab tetap tampil.
+5. Jangan izinkan `style`/`class`/`onclick` di `bersihHtml` (tetap §9).
+
 ## §Kuis.ExportAnalisisPdf — analisis hasil kuis sebagai PDF (2026-11-30l)
 
 Menggantikan butir 1, 4 dan 9 §Kuis.ExportAnalisis (format .doc, objektif benar diringkas, font min 11pt Word). Butir lain tetap berlaku.

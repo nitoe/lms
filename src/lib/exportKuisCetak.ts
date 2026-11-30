@@ -219,10 +219,11 @@ function htmlBarisOpsi(o: { teks: string; gambarId?: string }, i: number, gambar
     o.gambarId && gambar.get(o.gambarId)
       ? `<img class="opsi-gambar" src="${gambar.get(o.gambarId)}" alt="" />`
       : ''
+  // teksPolos: strip tag HTML (mis. span dir=rtl) agar cetak tidak menampilkan markup mentah
   return (
     `<tr>` +
     `<td class="opsi-huruf">${huruf}.</td>` +
-    `<td class="opsi-teks">${esc(o.teks || '')}${img}</td>` +
+    `<td class="opsi-teks">${esc(teksPolos(o.teks) || '')}${img}</td>` +
     `</tr>`
   )
 }
