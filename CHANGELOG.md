@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30j — Input offline: Perbaiki dikte AI (Fase 1, teks saja)
+
+- **Tujuan:** naikkan kualitas teks hasil Web Speech tanpa STT audio — hanya **koreksi teks** Gemini (token kecil).
+- **Siapa:** sama gate AI lain — UID + email `arif.azwar79@gmail.com` (`bolehAnalisisKuisAi` / `bolehPemanggilAi`).
+- **Alur:** dikte/ketik isian·uraian → tombol **«Perbaiki dikte AI»** → CF `perbaikiDikteLmsAi` merapikan ejaan/istilah **tanpa mengubah makna**.
+- **Bukan** transkripsi audio; Web Speech tetap jalur mic untuk semua guru.
+- File LMS: `src/lib/perbaikiDikteAi.ts` (baru), `src/components/OfflineKuisPanel.tsx`.
+- File SDM01Penilaian: `functions/perbaikiDikteLmsAi.js` (baru), `functions/index.js` (export).
+- Antiregresi: §Offline.InputSuara / §Offline.DikteAi.
+- Deploy: **functions:perbaikiDikteLmsAi** dulu, lalu hosting LMS.
+
 ## 2026-11-30h — Input offline: buka Permissions-Policy mikrofon
 
 - **Akar (console):** `Permissions policy violation: microphone is not allowed in this document`.

@@ -15,6 +15,7 @@ import {
   bolehAnalisisKuisAi,
   type HasilAnalisisSiswaAi,
 } from '../lib/analisisKuisAi'
+import { perbaikiDikteDenganAi } from '../lib/perbaikiDikteAi'
 import { useAuth } from '../context/AuthContext'
 import type { KuisLms, SoalKuis } from '../types/kuis'
 import { bolehInputHasilKuis, normalisasiStatusKuis } from '../types/kuis'
@@ -141,6 +142,8 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   const [skorOverride, setSkorOverride] = useState<Record<string, number>>({})
   const [busy, setBusy] = useState(false)
   const [busyAi, setBusyAi] = useState(false)
+  /** Soal id yang sedang diperbaiki dikte AI. */
+  const [busyDikteAi, setBusyDikteAi] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [hasilAi, setHasilAi] = useState<HasilAnalisisSiswaAi | null>(null)
@@ -670,7 +673,38 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     mulaiRecognition(soalId, true)
   }
 
+  async function perbaikiDikteSoal(s: SoalKuis) {
+    if (!bolehAi) {
+      setError('Perbaiki dikte AI hanya untuk akun yang diizinkan.')
+      return
+    }
+    const mentah = typeof jawaban[s.id] === 'string' ? String(jawaban[s.id]).trim() : ''
+    if (!mentah) {
+      setError('Isi atau dikte jawaban dulu sebelum memperbaiki dengan AI.')
+      return
+    }
+    setBusyDikteAi(s.id)
+    setError('')
+    setInfo('Memperbaiki teks dikte dengan AI…')
+    try {
+      const hasil = await perbaikiDikteDenganAi({
+        teks: mentah,
+        pertanyaan: teksPolos(s.teks),
+        mapel: kuis.mapel,
+        tipe: s.tipe === 'uraian' ? 'uraian' : 'isian',
+      })
+      setJawab(s.id, hasil.teks)
+      setInfo('Teks dikte diperbaiki AI. Periksa lalu simpan bila sudah sesuai.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memperbaiki teks dikte.')
+      setInfo('')
+    } finally {
+      setBusyDikteAi(null)
+    }
+  }
+
   function renderInput(s: SoalKuis) {
+
 
     const val = jawaban[s.id]
     if (s.tipe === 'pg') {
@@ -895,6 +929,20 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
             Tips: klik 🎤 lalu ucapkan jawaban siswa (Bahasa Indonesia). Butuh izin mikrofon + internet
             (layanan dikte Chrome/Edge). Bisa dikoreksi manual setelahnya.
           </p>
+        ) : null}
+        {bolehAi && teksIsian.trim() ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busyDikteAi === s.id || busy || !!dengarSoalId}
+              onClick={() => void perbaikiDikteSoal(s)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-2.5 py-1.5 text-[11px] font-medium text-violet-900 hover:bg-violet-100 disabled:opacity-50"
+              title="Rapikan ejaan/istilah hasil dikte (AI, token kecil)"
+            >
+              {busyDikteAi === s.id ? 'Memperbaiki…' : '✨ Perbaiki dikte AI'}
+            </button>
+            <span className="text-[10px] text-slate-500">Hanya akun AI · tidak mengubah makna jawaban</span>
+          </div>
         ) : null}
         <label className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
           Skor (opsional, maks {s.poin}

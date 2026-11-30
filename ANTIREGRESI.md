@@ -16,6 +16,15 @@
 10. **Permissions-Policy hosting (30h):** di `firebase.json` wajib `microphone=(self)`. Jangan `microphone=()` — itu memblokir Web Speech / getUserMedia meski izin situs sudah diizinkan (gejala: console *Permissions policy violation: microphone is not allowed in this document*, UI flicker tanpa teks).
 
 
+
+## §Offline.DikteAi — perbaiki teks dikte (Fase 1, 2026-11-30j)
+
+1. **Hanya teks** hasil Web Speech / ketikan — jangan kirim blob audio di fase ini.
+2. **Gate:** `bolehAnalisisKuisAi` / `bolehPemanggilAi` (UID + `arif.azwar79@gmail.com`). User lain tidak melihat tombol atau ditolak CF.
+3. **CF** `perbaikiDikteLmsAi` (asia-southeast2, secret `GEMINI_API_KEY`): input `teks` (+ opsional `pertanyaan`/`mapel`/`tipe`) → `{ teks }`. Prompt dilarang menambah fakta atau menjawab soal.
+4. **UI** di `OfflineKuisPanel` hanya isian/uraian, teks non-kosong, akun AI.
+5. Token kecil; jangan menyamakan dengan generate soal/materi. Fase 2 (audio STT) terpisah bila dibutuhkan.
+
 ## §Offline.AiNilai — Bantu nilai AI isian/uraian di input offline (2026-11-30c)
 
 1. **Prasyarat:** dokumen `lms_jawaban` harus ada (`lastJawabanId` atau entri di `ringkasJawaban` untuk siswa terpilih). Tanpa itu tombol AI menolak dengan pesan «Simpan dulu…».
