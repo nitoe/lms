@@ -13,6 +13,8 @@
    - `no-speech` / `aborted` → jangan matikan target; biarkan restart (sampai batas kosong).
 8. **Bukan STT on-device.** Input offline = jalur guru; dikte bergantung layanan peramban + jaringan.
 9. Tombol mikrofon hanya **isian** & **uraian**. Sembunyikan bila API tidak didukung. Jangan memblokir ketik manual.
+10. **Permissions-Policy hosting (30h):** di `firebase.json` wajib `microphone=(self)`. Jangan `microphone=()` — itu memblokir Web Speech / getUserMedia meski izin situs sudah diizinkan (gejala: console *Permissions policy violation: microphone is not allowed in this document*, UI flicker tanpa teks).
+
 
 ## §Offline.AiNilai — Bantu nilai AI isian/uraian di input offline (2026-11-30c)
 

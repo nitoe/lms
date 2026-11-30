@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30h — Input offline: buka Permissions-Policy mikrofon
+
+- **Akar (console):** `Permissions policy violation: microphone is not allowed in this document`.
+- **Bukan** izin situs (toggle Microphone di UI Chrome sudah on). Header hosting memblokir fitur di tingkat dokumen:
+  - Lama: `Permissions-Policy: … microphone=() …` → mikrofon **dilarang total**.
+  - Baru: `microphone=(self)` → diizinkan untuk origin sendiri (LMS).
+- **File:** `firebase.json` (header hosting).
+- Kode panel suara (getUserMedia + continuous=false + interim) tetap dari 30g.
+- Antiregresi: §Offline.InputSuara (Permissions-Policy).
+- Deploy: hosting LMS (`npm run deploy`) — **wajib** agar header baru terkirim. Hard-refresh setelah deploy.
+
 ## 2026-11-30g — Input offline: input suara stabil (izin mic + anti-flicker)
 
 - **Laporan:** setelah 30f, tombol mikrofon hanya *flicker* tanpa teks dan tanpa error di console.
