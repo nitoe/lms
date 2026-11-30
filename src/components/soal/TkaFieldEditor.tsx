@@ -219,8 +219,12 @@ export default function TkaFieldEditor({
       open={terbuka}
       onToggle={(e) => setTerbuka((e.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary className="tka-editor-ringkas" style={{ cursor: 'pointer' }}>
-        {kepala}
+      <summary
+        className="tka-editor-ringkas"
+        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+      >
+        <span aria-hidden="true">{terbuka ? '▾' : '▸'}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>{kepala}</div>
       </summary>
       {terbuka && isi}
     </details>
