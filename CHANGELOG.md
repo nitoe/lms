@@ -1,5 +1,24 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30 — Ekspor analisis hasil kuis per siswa (template sumatif)
+
+- **Fitur:** unduh laporan analisis rinci hasil kuis (online maupun offline / input guru) dalam format Word-compatible `.doc`, meniru template analisis ujian sekolah.
+- **Isi laporan per siswa:**
+  - Kop: SD Muhammadiyah 01 Kukusan, judul asesmen (STS/SAS/SLM/Latihan + semester/tahun), mapel, kelas.
+  - Identitas: nama, NIS (siswaId bila ada), kotak paraf guru.
+  - Kartu ringkas: **Nilai** (/100), **Skor** (poin), **Peringkat** (dari siswa yang mengerjakan), **Status** (Tuntas / Belum tuntas, KKM 70), **Perlu dicek manual**.
+  - Rincian objektif (PG/PGK/BS/jodoh): No, Jawab, Kunci, Skor, Hasil, Rata-rata kelas — baris salah/kurang tepat diurutkan ke atas.
+  - Rincian isian & uraian: jawaban siswa, kunci/pedoman, skor, status, rata-rata kelas + catatan otomatis (atau dari analisis AI bila sudah dijalankan).
+  - Capaian per tujuan pembelajaran (dari `tpIds` / `tpNamaList` kuis; bila multi-TP tanpa pemetaan soal→TP, capaian memakai skor keseluruhan).
+- **UI (`HasilKuisPanel`):**
+  - Tombol **«Unduh analisis (.doc)»** di detail pengerjaan satu siswa.
+  - Tombol **«Unduh analisis kelas (.doc)»** di bilah daftar nilai (semua siswa, page-break antar siswa).
+- File baru: `src/lib/exportAnalisisKuis.ts`.
+- File diubah: `src/components/HasilKuisPanel.tsx`.
+- Tidak mengubah rules / Cloud Functions / storage.
+- Antiregresi: §Kuis.ExportAnalisis.
+- Deploy: hosting LMS saja.
+
 ## 2026-11-29 — Materi & bank soal tanpa TP (guru kelas)
 
 - **Masalah:** banyak guru bidang studi belum mengisi Tujuan Pembelajaran di aplikasi Penilaian, sehingga daftar TP kosong. Tombol buat materi di LMS dinonaktifkan dan simpan menolak tanpa TP — guru kelas tidak bisa menyiapkan bahan belajar siswa.

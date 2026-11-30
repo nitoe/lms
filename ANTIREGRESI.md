@@ -1,3 +1,14 @@
+## §Kuis.ExportAnalisis — ekspor analisis hasil kuis per siswa (2026-11-30)
+
+1. **Format:** HTML Word-compatible (`.doc`) lewat `Blob` + unduhan, pola sama `unduhLaporanDoc` / `exportKuisCetak` — **jangan** menambah library PDF di klien untuk fitur ini.
+2. **Sumber data:** `lms_jawaban` yang sudah dimuat di `HasilKuisPanel` + snapshot `kuis.soal`. Peringkat & rata-rata kelas dihitung dari `ringkasPerSiswa` + `agregatPerSoal` — jangan query ulang di tombol unduh.
+3. **Urutan baris:** salah / kurang tepat / perlu dinilai di atas (sesuai template sekolah); nomor soal tetap nomor asli di kuis, bukan diurut ulang.
+4. **PG:** kolom Jawab/Kunci menampilkan **huruf opsi** (A/B/C/…) bila bisa; isian/uraian menampilkan teks jawaban & kunci.
+5. **Catatan:** bila analisis AI siswa sudah ada, `alasan` per butir dipakai sebagai catatan; jika tidak, catatan otomatis untuk isian/uraian salah atau partial.
+6. **TP:** tanpa field `tpId` per soal di snapshot kuis, capaian multi-TP memakai skor keseluruhan (jangan mengarang pemetaan). Satu TP = skor keseluruhan dengan label TP.
+7. **KKM default 70** (sama ketuntasan umum / TKA). Status «Tuntas» / «Belum tuntas» dari nilai /100.
+8. **Jangan** menghapus atau mengganti unduhan laporan AI yang sudah ada (`unduhLaporanDoc` + `htmlLaporanSiswa`); ini jalur terpisah untuk rincian skor otomatis + kunci.
+
 ## §Materi.TanpaTp — materi boleh tanpa Tujuan Pembelajaran (2026-11-29)
 
 1. **TP opsional** di ruang mapel kelas biasa. Jangan mengunci tombol buat materi (`disabled`) hanya karena `tpList.length === 0`. Jangan `throw` «TP wajib» di `MateriPanel.simpan` / `MateriHalamanEditor.simpan`.

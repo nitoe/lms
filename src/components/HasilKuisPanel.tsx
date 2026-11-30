@@ -48,6 +48,11 @@ import { muatSiswaKelas, type SiswaDasar } from '../lib/siswaAuth'
 import { getLomba } from '../lib/lomba'
 import type { Lomba, PesertaLomba } from '../types/lomba'
 import { cetakHasilLomba } from '../lib/cetakHasilLomba'
+import {
+  bangunAnalisisSiswa,
+  unduhAnalisisSiswaDoc,
+  unduhAnalisisKelasDoc,
+} from '../lib/exportAnalisisKuis'
 
 type Props = {
   kuis: KuisLms
@@ -788,6 +793,31 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                 <div className="mt-1.5 flex justify-end">
                   <BadgeStatus perluManual={perluHeader} status={terpilih.status} />
                 </div>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    className="lms-btn-secondary text-xs"
+                    onClick={() => {
+                      if (!list) return
+                      const catatan: Record<string, string> = {}
+                      if (analisisSiswaAi?.penilaian) {
+                        for (const p of analisisSiswaAi.penilaian) {
+                          if (p.alasan) catatan[p.soalId] = p.alasan
+                        }
+                      }
+                      const data = bangunAnalisisSiswa(kuis, terpilih, list, {
+                        catatanPerSoal: Object.keys(catatan).length ? catatan : undefined,
+                        nis: terpilih.siswaId || undefined,
+                      })
+                      unduhAnalisisSiswaDoc({
+                        data,
+                        namaFile: `analisis-${terpilih.siswaNama || 'siswa'}-${kuis.kelas || ''}`,
+                      })
+                    }}
+                  >
+                    Unduh analisis (.doc)
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1411,6 +1441,22 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
             { v: 'soal', teks: 'Analisis per soal', ikon: <IkonAnalisis size={14} /> },
           ]}
         />
+        {list && list.length > 0 && (
+          <button
+            type="button"
+            className="lms-btn-secondary text-xs"
+            title="Unduh analisis rinci semua siswa (satu file .doc, ganti halaman per siswa)"
+            onClick={() => {
+              unduhAnalisisKelasDoc({
+                kuis,
+                jawabanList: list,
+                opsi: {},
+              })
+            }}
+          >
+            Unduh analisis kelas (.doc)
+          </button>
+        )}
         {!isTka && (
           <label className="kn-toggle">
             <input
