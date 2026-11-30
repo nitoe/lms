@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30b — Input offline: urutan soal = lembar cetak PDF
+
+- **Masalah:** urutan soal di form input offline mengikuti array `kuis.soal` (urutan pemilihan di Atur kuis), sementara lembar cetak PDF/Word mengelompokkan **objektif → isian → uraian** dengan nomor 1…n. Guru kesulitan mencocokkan jawaban siswa di kertas dengan form offline.
+- **Perbaikan:**
+  - `exportKuisCetak.ts`: ekspor helper `urutanCetakSoal()` (satu sumber kebenaran nomor & urutan cetak).
+  - `OfflineKuisPanel`: daftar soal + nomor badge memakai `urutanCetakSoal` (sama dengan PDF).
+  - `exportAnalisisKuis.ts`: nomor pada laporan analisis juga mengikuti nomor cetak.
+- File: `src/lib/exportKuisCetak.ts`, `src/components/OfflineKuisPanel.tsx`, `src/lib/exportAnalisisKuis.ts`.
+- Antiregresi: §Kuis.OfflineUrutanCetak (lanjutan §Kuis.CetakNomor).
+- Deploy: hosting LMS saja.
+
 ## 2026-11-30 — Ekspor analisis hasil kuis per siswa (template sumatif)
 
 - **Fitur:** unduh laporan analisis rinci hasil kuis (online maupun offline / input guru) dalam format Word-compatible `.doc`, meniru template analisis ujian sekolah.

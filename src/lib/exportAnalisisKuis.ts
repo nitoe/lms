@@ -15,6 +15,7 @@ import {
   skorKe100,
   type JawabanKuis,
 } from './jawabanKuis'
+import { urutanCetakSoal } from './exportKuisCetak'
 
 export type OpsiExportAnalisis = {
   /** Batas ketuntasan (persen). Default 70. */
@@ -280,12 +281,14 @@ export function bangunAnalisisSiswa(
   const nilai100 = skorKe100(jawaban.skorOtomatis, jawaban.totalPoin || 1)
   const statusTuntas = nilai100 >= kkm ? 'Tuntas' : 'Belum tuntas'
 
+  const soalCetak = urutanCetakSoal(soalList)
   const soalIds = soalList.map((s) => s.id)
   const agregat = agregatPerSoal(ringkas, soalIds)
   const detailById = new Map((jawaban.detail ?? []).map((d) => [d.soalId, d]))
   const catatanMap = opsi.catatanPerSoal ?? {}
 
-  const barisSemua: BarisSoalAnalisis[] = soalList.map((s, i) => {
+  // Nomor = nomor lembar cetak (objektif → isian → uraian), bukan indeks array kuis.soal.
+  const barisSemua: BarisSoalAnalisis[] = soalCetak.map(({ s, no }) => {
     const d = detailById.get(s.id)
     const jawabRaw = jawaban.jawaban?.[s.id]
     const adaJawaban =
@@ -303,7 +306,7 @@ export function bangunAnalisisSiswa(
       catatanMap[s.id]?.trim() ||
       catatanOtomatis(s, status, jawabTeks, kunciTeks, skor, skorMaks)
     return {
-      no: i + 1,
+      no,
       soalId: s.id,
       tipe: s.tipe,
       jawabTeks,

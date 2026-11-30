@@ -1,3 +1,11 @@
+## §Kuis.OfflineUrutanCetak — form input offline = urutan lembar cetak (2026-11-30b)
+
+1. **Satu sumber nomor:** `urutanCetakSoal(kuis.soal)` di `exportKuisCetak.ts` = objektif (pg/pgk/bs/jodoh) → isian → uraian; nomor 1…n. Sama dengan partisi cetak PDF/Word (§Kuis.CetakNomor).
+2. **`OfflineKuisPanel` wajib memakai `urutanCetakSoal`** untuk urutan kartu soal dan badge nomor. Jangan `kuis.soal.map((_, i) => i + 1)`.
+3. **Jawaban tetap di-key by `soal.id`**, bukan nomor. Mengubah urutan tampilan tidak mengubah payload `simpanJawabanOffline`.
+4. **Laporan analisis** (`exportAnalisisKuis`) memakai nomor yang sama agar cocok dengan kertas siswa.
+5. Relatif dalam satu bentuk tetap mengikuti urutan di `kuis.soal` (stable partition).
+
 ## §Kuis.ExportAnalisis — ekspor analisis hasil kuis per siswa (2026-11-30)
 
 1. **Format:** HTML Word-compatible (`.doc`) lewat `Blob` + unduhan, pola sama `unduhLaporanDoc` / `exportKuisCetak` — **jangan** menambah library PDF di klien untuk fitur ini.

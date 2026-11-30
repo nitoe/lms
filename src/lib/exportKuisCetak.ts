@@ -159,29 +159,42 @@ function pecahPanjang(p: string, maks = 600): string[] {
   return hasil
 }
 
-type ItemSoal = { no: number; s: SoalKuis }
+/** Soal + nomor cetak (1…n setelah partisi bentuk). */
+export type ItemSoalCetak = { no: number; s: SoalKuis }
+
+/** Alias internal — sama dengan ItemSoalCetak. */
+type ItemSoal = ItemSoalCetak
 
 /**
- * Kelompokkan: objektif → isian → uraian.
- * Urutan relatif di dalam tiap kelompok = urutan di daftar soal (`kuis.soal`).
- * Nomor global diisi SETELAH pengelompokan agar di kertas/PDF berurutan 1…n
- * (bukan loncat karena nomor diambil saat traverse campuran lalu dicetak per bagian).
+ * Urutan & nomor yang sama dengan lembar cetak PDF/Word:
+ * objektif (pg/pgk/bs/jodoh) → isian → uraian.
+ * Urutan relatif dalam tiap bentuk = urutan di `kuis.soal`.
+ * Dipakai export cetak, input offline, dan analisis agar nomor cocok dengan kertas siswa.
+ * ANTIREGRESI §Kuis.CetakNomor, §Kuis.OfflineUrutanCetak.
+ */
+export function urutanCetakSoal(soal: SoalKuis[]): ItemSoalCetak[] {
+  const objektif: SoalKuis[] = []
+  const isian: SoalKuis[] = []
+  const uraian: SoalKuis[] = []
+  for (const s of soal) {
+    if (s.tipe === 'uraian') uraian.push(s)
+    else if (s.tipe === 'isian') isian.push(s)
+    else objektif.push(s)
+  }
+  return [...objektif, ...isian, ...uraian].map((s, i) => ({ no: i + 1, s }))
+}
+
+/**
+ * Kelompokkan: objektif → isian → uraian (nomor dari urutanCetakSoal).
  * ANTIREGRESI §Kuis.CetakNomor.
  */
 function kelompokkan(soal: SoalKuis[]): { objektif: ItemSoal[]; isian: ItemSoal[]; uraian: ItemSoal[] } {
-  const objektif: ItemSoal[] = []
-  const isian: ItemSoal[] = []
-  const uraian: ItemSoal[] = []
-  for (const s of soal) {
-    if (s.tipe === 'uraian') uraian.push({ no: 0, s })
-    else if (s.tipe === 'isian') isian.push({ no: 0, s })
-    else objektif.push({ no: 0, s })
+  const semua = urutanCetakSoal(soal)
+  return {
+    objektif: semua.filter((it) => it.s.tipe !== 'isian' && it.s.tipe !== 'uraian'),
+    isian: semua.filter((it) => it.s.tipe === 'isian'),
+    uraian: semua.filter((it) => it.s.tipe === 'uraian'),
   }
-  let no = 1
-  for (const it of [...objektif, ...isian, ...uraian]) {
-    it.no = no++
-  }
-  return { objektif, isian, uraian }
 }
 
 type BagianCetak = { jenis: 'objektif' | 'isian' | 'uraian'; judul: string; items: ItemSoal[] }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { muatSiswaKelas, type SiswaDasar } from '../lib/siswaAuth'
 import { simpanJawabanOffline } from '../lib/offlineKuis'
+import { urutanCetakSoal } from '../lib/exportKuisCetak'
 import {
   daftarJawabanKuis,
   formatSkor100,
@@ -125,7 +126,10 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   const [dukungSuara, setDukungSuara] = useState(false)
   const recRef = useRef<SpeechRecLike | null>(null)
 
-  const soal = kuis.soal ?? []
+  /** Urutan & nomor sama lembar cetak (objektif → isian → uraian). ANTIREGRESI §Kuis.OfflineUrutanCetak. */
+  const soalCetak = useMemo(() => urutanCetakSoal(kuis.soal ?? []), [kuis.soal])
+  const soal = useMemo(() => soalCetak.map((it) => it.s), [soalCetak])
+
   const siswaNama = useMemo(
     () => siswaList?.find((s) => s.id === siswaId)?.nama || '',
     [siswaList, siswaId],
@@ -832,7 +836,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
           </div>
 
           <ol className="space-y-3">
-            {soal.map((s, i) => {
+            {soalCetak.map(({ s, no }) => {
               const terisi = soalTerisi(s.id)
               return (
                 <li
@@ -850,7 +854,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">
-                        {i + 1}
+                        {no}
                       </span>
                       <span className="inline-flex rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
                         {NAMA_TIPE[s.tipe as TipeSoal] ?? s.tipe}
