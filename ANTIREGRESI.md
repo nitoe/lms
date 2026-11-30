@@ -27,6 +27,8 @@
 8. **Jangan** menghapus unduhan laporan AI kelas (`unduhLaporanDoc` + `htmlLaporanSiswa`); jalur terpisah.
 
 
+9. **Tipografi cetak (30e):** body/tabel min **11pt**, judul kop **12pt**. Margin `@page` ≤ 8mm agar kolom jawaban tidak menyempit. Jangan mengembalikan font 8–9pt untuk konten siswa.
+
 ## §Materi.TanpaTp — materi boleh tanpa Tujuan Pembelajaran (2026-11-29)
 
 1. **TP opsional** di ruang mapel kelas biasa. Jangan mengunci tombol buat materi (`disabled`) hanya karena `tpList.length === 0`. Jangan `throw` «TP wajib» di `MateriPanel.simpan` / `MateriHalamanEditor.simpan`.

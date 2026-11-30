@@ -562,7 +562,10 @@ export function htmlAnalisisSiswa(d: AnalisisSiswaDokumen): string {
 ${
   objektifSalah.length
     ? `<p class="sub">Objektif yang perlu ditinjau</p>
-<table class="grid">
+<table class="grid grid-obj">
+  <colgroup>
+    <col class="c-no" /><col class="c-jawab" /><col class="c-kunci" /><col class="c-skor" /><col class="c-hasil" />
+  </colgroup>
   <thead><tr><th>No</th><th>Jawabanmu</th><th>Kunci</th><th>Skor</th><th>Hasil</th></tr></thead>
   <tbody>${barisObjHtml}</tbody>
 </table>`
@@ -581,6 +584,9 @@ ${
   d.barisIsianUraian.length
     ? `<p class="sub">Isian &amp; uraian${isianPerlu.length ? ' — fokus pada yang belum penuh skor' : ''}</p>
 <table class="grid">
+  <colgroup>
+    <col class="c-no" /><col class="c-tipe" /><col class="c-jawab" /><col class="c-kunci" /><col class="c-skor" /><col class="c-hasil" />
+  </colgroup>
   <thead><tr><th>No</th><th>Tipe</th><th>Jawabanmu</th><th>Kunci / pedoman</th><th>Skor</th><th>Hasil</th></tr></thead>
   <tbody>${barisIsianHtml}</tbody>
 </table>`
@@ -591,6 +597,9 @@ ${
   d.capaianTp.length
     ? `<p class="sub">Capaian tujuan pembelajaran</p>
 <table class="grid grid-tp">
+  <colgroup>
+    <col class="c-tp" /><col class="c-desc" /><col class="c-pct" /><col class="c-pct" />
+  </colgroup>
   <thead><tr><th>TP</th><th>Deskripsi</th><th>Siswa</th><th>Kelas</th></tr></thead>
   <tbody>${tpHtml}</tbody>
 </table>`
@@ -625,23 +634,35 @@ function potongTampil(s: string, maks: number): string {
 }
 
 const CSS_ANALISIS = `
-  @page { size: A4; margin: 12mm 12mm; }
-  body { font-family: Calibri, Arial, sans-serif; font-size: 9.5pt; color: #111; line-height: 1.28; margin: 8mm 10mm; }
-  .kop { text-align: center; margin-bottom: 6px; border-bottom: 1.5px solid #282768; padding-bottom: 4px; }
+  /* Margin ketat + font min 11pt (judul 12pt) agar kolom jawaban lebar & hemat kertas */
+  @page { size: A4; margin: 8mm 7mm; }
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #111; line-height: 1.25; margin: 4mm 5mm; }
+  .kop { text-align: center; margin-bottom: 4px; border-bottom: 1.5px solid #282768; padding-bottom: 3px; }
   .kop-sekolah { font-size: 12pt; font-weight: 700; color: #282768; }
-  .kop-judul { font-size: 10.5pt; font-weight: 700; margin-top: 1px; }
-  .kop-meta { font-size: 9pt; color: #475569; }
-  .meta-line { width: 100%; margin: 4px 0 2px; }
-  .meta-line td { padding: 1px 4px 1px 0; vertical-align: middle; font-size: 9.5pt; }
-  .paraf { border: 1px solid #94a3b8; width: 56px; height: 28px; color: #64748b; font-size: 8pt; text-align: center; }
-  .ringkas { margin: 2px 0 6px; font-size: 9pt; color: #334155; }
-  .sub { font-size: 9.5pt; font-weight: 700; color: #282768; margin: 8px 0 3px; }
-  .ok-line { margin: 2px 0 4px; font-size: 9pt; color: #166534; }
-  table.grid { border-collapse: collapse; width: 100%; margin: 0 0 6px; }
-  table.grid th, table.grid td { border: 1px solid #cbd5e1; padding: 2px 4px; vertical-align: top; font-size: 9pt; }
-  table.grid th { background: #eef2ff; text-align: left; font-size: 8pt; color: #312e81; }
+  .kop-judul { font-size: 12pt; font-weight: 700; margin-top: 1px; }
+  .kop-meta { font-size: 11pt; color: #475569; }
+  .meta-line { width: 100%; margin: 3px 0 2px; }
+  .meta-line td { padding: 1px 3px 1px 0; vertical-align: middle; font-size: 11pt; }
+  .paraf { border: 1px solid #94a3b8; width: 48px; height: 24px; color: #64748b; font-size: 9pt; text-align: center; }
+  .ringkas { margin: 2px 0 4px; font-size: 11pt; color: #334155; }
+  .sub { font-size: 11pt; font-weight: 700; color: #282768; margin: 6px 0 2px; }
+  .ok-line { margin: 2px 0 3px; font-size: 11pt; color: #166534; }
+  table.grid { border-collapse: collapse; width: 100%; margin: 0 0 5px; table-layout: fixed; }
+  table.grid th, table.grid td { border: 1px solid #cbd5e1; padding: 2px 3px; vertical-align: top; font-size: 11pt; word-wrap: break-word; }
+  table.grid th { background: #eef2ff; text-align: left; font-size: 11pt; color: #312e81; }
   table.grid td.c { text-align: center; white-space: nowrap; }
-  table.grid-tp td { font-size: 8.5pt; }
+  /* Kolom sempit untuk No / skor / hasil → jawaban & kunci dapat lebar */
+  table.grid col.c-no { width: 6%; }
+  table.grid col.c-tipe { width: 9%; }
+  table.grid col.c-skor { width: 9%; }
+  table.grid col.c-hasil { width: 12%; }
+  table.grid col.c-jawab { width: 40%; }
+  table.grid col.c-kunci { width: 24%; }
+  table.grid-obj col.c-jawab { width: 42%; }
+  table.grid-obj col.c-kunci { width: 31%; }
+  table.grid-tp col.c-tp { width: 10%; }
+  table.grid-tp col.c-desc { width: 62%; }
+  table.grid-tp col.c-pct { width: 14%; }
   tr.salah td, tr.kurang td { background: #fff7ed; }
   tr.benar td { background: #f0fdf4; }
   tr.manual td, tr.kosong td { background: #fffbeb; }
@@ -649,8 +670,8 @@ const CSS_ANALISIS = `
   .status-kurang { color: #c2410c; font-weight: 700; }
   .status-benar { color: #15803d; font-weight: 600; }
   .status-manual, .status-kosong { color: #a16207; font-weight: 600; }
-  .cat { font-size: 8.5pt; color: #1e293b; margin-top: 2px; padding: 2px 4px; background: #f8fafc; border-left: 2px solid #6366f1; }
-  .footer-meta { font-size: 7.5pt; color: #94a3b8; margin-top: 8px; border-top: 1px solid #e2e8f0; padding-top: 3px; }
+  .cat { font-size: 11pt; color: #1e293b; margin-top: 2px; padding: 2px 3px; background: #f8fafc; border-left: 2px solid #6366f1; }
+  .footer-meta { font-size: 9pt; color: #94a3b8; margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 2px; }
 `
 
 

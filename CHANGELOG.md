@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30e — Analisis siswa: margin ketat + font min 11pt
+
+- Margin halaman lebih sempit (`@page` 8mm×7mm, body 4–5mm) agar kolom jawaban/kunci lebih lebar.
+- Font konten **minimal 11pt**; judul kop **12pt** (sebelumnya 8–9,5pt terlalu kecil di cetak).
+- `table-layout: fixed` + `colgroup` proporsi: No/Skor/Hasil sempit, Jawaban lebar.
+- File: `src/lib/exportAnalisisKuis.ts` saja.
+- Deploy: hosting LMS (`npm run deploy`).
+
 ## 2026-11-30d — Analisis siswa: layout padat + catatan ramah siswa
 
 - **Masalah:** laporan analisis `.doc` boros kertas (semua objektif + baris catatan terpisah), jodoh menampilkan id mentah, BS terpotong jelek, catatan isian/uraian berbunyi «kunci yang menyebut…» (kurang cocok dibaca siswa).
