@@ -100,6 +100,19 @@ function buatSpeechRecognition(): SpeechRecLike | null {
   return r
 }
 
+/** Tambah teks dikte ke jawaban isian/uraian (spasi otomatis). */
+function appendTranscript(
+  prev: Record<string, unknown>,
+  soalId: string,
+  potongan: string,
+): Record<string, unknown> {
+  const t = potongan.trim()
+  if (!t) return prev
+  const cur = typeof prev[soalId] === 'string' ? String(prev[soalId]) : ''
+  const gap = cur && !/\s$/.test(cur) ? ' ' : ''
+  return { ...prev, [soalId]: cur + gap + t }
+}
+
 export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   const { user } = useAuth()
   const bolehAi = bolehAnalisisKuisAi(user?.uid)
@@ -125,6 +138,10 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   const [dengarSoalId, setDengarSoalId] = useState<string | null>(null)
   const [dukungSuara, setDukungSuara] = useState(false)
   const recRef = useRef<SpeechRecLike | null>(null)
+  /** Target soal yang user minta terus didengar (tahan restart onend). */
+  const listeningTargetRef = useRef<string | null>(null)
+  /** Cegah race restart ganda. */
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   /** Urutan & nomor sama lembar cetak (objektif → isian → uraian). ANTIREGRESI §Kuis.OfflineUrutanCetak. */
   const soalCetak = useMemo(() => urutanCetakSoal(kuis.soal ?? []), [kuis.soal])
@@ -190,6 +207,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   }, [])
 
   function kosongkanFormSaja() {
+    stopDengar()
     setJawaban({})
     setSkorOverride({})
     setHasilAi(null)
@@ -218,6 +236,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   }
 
   function pilihSiswa(id: string) {
+    stopDengar()
     setSiswaId(id)
     setHasilAi(null)
     setError('')
@@ -410,6 +429,11 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   useEffect(() => {
     setDukungSuara(!!buatSpeechRecognition())
     return () => {
+      listeningTargetRef.current = null
+      if (restartTimerRef.current) {
+        clearTimeout(restartTimerRef.current)
+        restartTimerRef.current = null
+      }
       try {
         recRef.current?.abort()
       } catch {
@@ -420,8 +444,18 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   }, [])
 
   function stopDengar() {
+    listeningTargetRef.current = null
+    if (restartTimerRef.current) {
+      clearTimeout(restartTimerRef.current)
+      restartTimerRef.current = null
+    }
     try {
       recRef.current?.stop()
+    } catch {
+      /* ignore */
+    }
+    try {
+      recRef.current?.abort()
     } catch {
       /* ignore */
     }
@@ -429,9 +463,78 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     setDengarSoalId(null)
   }
 
+  function pasangHandler(rec: SpeechRecLike, soalId: string) {
+    rec.onresult = (ev) => {
+      let potongan = ''
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const row = ev.results[i]
+        // Hanya final agar interim tidak menumpuk teks berulang
+        if (row && row.isFinal) potongan += row[0].transcript
+      }
+      if (!potongan.trim()) return
+      setJawaban((prev) => appendTranscript(prev, soalId, potongan))
+    }
+    rec.onerror = (ev) => {
+      const code = ev?.error || ''
+      // no-speech / aborted: biarkan onend yang memutuskan restart atau berhenti
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        listeningTargetRef.current = null
+        setError('Izin mikrofon ditolak. Izinkan mikrofon di pengaturan peramban, lalu coba lagi.')
+        setDengarSoalId(null)
+        recRef.current = null
+        return
+      }
+      if (code === 'network') {
+        listeningTargetRef.current = null
+        setError(
+          'Layanan dikte peramban membutuhkan koneksi internet (Chrome/Edge). Periksa jaringan, atau ketik manual.',
+        )
+        setDengarSoalId(null)
+        recRef.current = null
+        return
+      }
+      if (code && code !== 'aborted' && code !== 'no-speech') {
+        // Jangan matikan continuous untuk error sementara; biarkan onend restart bila masih target
+        setError(`Input suara gagal (${code}). Coba lagi atau ketik manual.`)
+      }
+    }
+    rec.onend = () => {
+      if (recRef.current === rec) recRef.current = null
+      // Auto-restart: browser sering memanggil onend setelah satu frasa / jeda singkat
+      // meski continuous=true. Hanya restart jika user masih ingin mendengarkan soal ini.
+      if (listeningTargetRef.current === soalId) {
+        if (restartTimerRef.current) clearTimeout(restartTimerRef.current)
+        restartTimerRef.current = setTimeout(() => {
+          restartTimerRef.current = null
+          if (listeningTargetRef.current !== soalId) return
+          const next = buatSpeechRecognition()
+          if (!next) {
+            listeningTargetRef.current = null
+            setDengarSoalId(null)
+            setError('Peramban tidak mendukung input suara. Gunakan Chrome/Edge, atau ketik manual.')
+            return
+          }
+          pasangHandler(next, soalId)
+          try {
+            next.start()
+            recRef.current = next
+            setDengarSoalId(soalId)
+          } catch {
+            listeningTargetRef.current = null
+            setDengarSoalId(null)
+            setError('Tidak bisa melanjutkan input suara. Klik mikrofon lagi atau ketik manual.')
+          }
+        }, 280)
+      } else {
+        setDengarSoalId((cur) => (cur === soalId ? null : cur))
+      }
+    }
+  }
+
   function mulaiDengar(soalId: string) {
-    if (dengarSoalId === soalId) {
+    if (dengarSoalId === soalId || listeningTargetRef.current === soalId) {
       stopDengar()
+      setInfo('')
       return
     }
     stopDengar()
@@ -440,41 +543,16 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
       setError('Peramban tidak mendukung input suara. Gunakan Chrome/Edge, atau ketik manual.')
       return
     }
-    rec.onresult = (ev) => {
-      let potongan = ''
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const row = ev.results[i]
-        if (row && row.isFinal) potongan += row[0].transcript
-      }
-      if (!potongan.trim()) return
-      setJawaban((prev) => {
-        const cur = typeof prev[soalId] === 'string' ? String(prev[soalId]) : ''
-        const gap = cur && !/\s$/.test(cur) ? ' ' : ''
-        return { ...prev, [soalId]: cur + gap + potongan.trim() }
-      })
-    }
-    rec.onerror = (ev) => {
-      const code = ev?.error || ''
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        setError('Izin mikrofon ditolak. Izinkan mikrofon di pengaturan peramban, lalu coba lagi.')
-      } else if (code && code !== 'aborted' && code !== 'no-speech') {
-        setError(`Input suara gagal (${code}). Coba lagi atau ketik manual.`)
-      }
-      setDengarSoalId(null)
-      recRef.current = null
-    }
-    rec.onend = () => {
-      // Hentikan UI bila recognition berakhir sendiri
-      setDengarSoalId((cur) => (cur === soalId ? null : cur))
-      if (recRef.current === rec) recRef.current = null
-    }
+    listeningTargetRef.current = soalId
+    pasangHandler(rec, soalId)
     try {
       rec.start()
       recRef.current = rec
       setDengarSoalId(soalId)
       setError('')
-      setInfo('Mendengarkan… ucapkan jawaban siswa. Klik lagi untuk berhenti.')
+      setInfo('Mendengarkan… ucapkan jawaban siswa. Klik mikrofon lagi untuk berhenti.')
     } catch (e) {
+      listeningTargetRef.current = null
       setError(e instanceof Error ? e.message : 'Tidak bisa memulai input suara.')
       setDengarSoalId(null)
     }
@@ -692,7 +770,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
           </p>
         ) : dukungSuara ? (
           <p className="text-[11px] text-slate-500">
-            Tips: klik 🎤 lalu ucapkan jawaban siswa (Bahasa Indonesia). Bisa dikoreksi manual setelahnya.
+            Tips: klik 🎤 lalu ucapkan jawaban siswa (Bahasa Indonesia). Dikte memakai layanan peramban (butuh internet). Bisa dikoreksi manual.
           </p>
         ) : null}
         <label className="flex flex-wrap items-center gap-2 text-xs text-slate-600">

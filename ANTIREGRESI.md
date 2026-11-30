@@ -1,3 +1,16 @@
+## §Offline.InputSuara — mikrofon isian/uraian di input offline (2026-11-30f)
+
+1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), `lang = id-ID`, `continuous` + `interimResults`. Hanya final transcript yang di-append ke textarea.
+2. **Wajib auto-restart di `onend`** selama user masih mendengarkan soal yang sama (`listeningTargetRef`). Jangan hanya `setDengarSoalId(null)` di `onend` — browser sering mengakhiri sesi setelah satu frasa.
+3. **Stop eksplisit** (klik mikrofon lagi, ganti siswa, unmount): null-kan target, clear timer, `stop`/`abort` instance.
+4. **Error:**
+   - `not-allowed` / `service-not-allowed` → pesan izin mikrofon.
+   - `network` → pesan butuh koneksi internet (layanan dikte peramban).
+   - `no-speech` / `aborted` → jangan matikan target; biarkan restart.
+5. **Bukan STT on-device.** Input offline = jalur guru; dikte tetap bergantung layanan peramban + jaringan.
+6. Tombol mikrofon hanya untuk tipe **isian** & **uraian**. Sembunyikan bila API tidak didukung.
+7. Jangan memblokir ketik manual; transcript hanya menambahkan teks.
+
 ## §Offline.AiNilai — Bantu nilai AI isian/uraian di input offline (2026-11-30c)
 
 1. **Prasyarat:** dokumen `lms_jawaban` harus ada (`lastJawabanId` atau entri di `ringkasJawaban` untuk siswa terpilih). Tanpa itu tombol AI menolak dengan pesan «Simpan dulu…».

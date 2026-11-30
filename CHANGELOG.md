@@ -1,5 +1,20 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30f — Input offline: perbaikan input suara (mikrofon) isian/uraian
+
+- **Masalah:** tombol 🎤 di form input offline (isian/uraian) tampak ada tetapi sering tidak menghasilkan teks atau berhenti setelah satu frasa singkat.
+- **Akar:** Web Speech API (Chrome/Edge) sering memanggil `onend` setelah satu utterance / jeda singkat meski `continuous=true`. Kode sebelumnya membersihkan state di `onend` tanpa restart → sesi dengar mati sendiri.
+- **Perbaikan `OfflineKuisPanel.tsx`:**
+  - Ref `listeningTargetRef` menandai soal yang user minta terus didengar.
+  - Di `onend`, bila target masih aktif → buat instance recognition baru dan `start()` lagi (delay ~280 ms).
+  - Stop eksplisit (klik mikrofon lagi / ganti siswa / unmount) membatalkan target + timer restart.
+  - Pesan error lebih jelas: izin mikrofon, **network** (diksi Chrome butuh internet), dan error lain.
+  - Tips UI: dikte memakai layanan peramban (butuh internet).
+- **Catatan:** fitur ini **bukan** STT lokal offline-device; input «offline» = guru memasukkan hasil di luar sesi siswa online. Dikte id-ID di Chrome/Edge memakai layanan Google (butuh jaringan).
+- File: `src/components/OfflineKuisPanel.tsx` saja.
+- Antiregresi: §Offline.InputSuara.
+- Deploy: hosting LMS (`npm run deploy`).
+
 ## 2026-11-30e — Analisis siswa: margin ketat + font min 11pt
 
 - Margin halaman lebih sempit (`@page` 8mm×7mm, body 4–5mm) agar kolom jawaban/kunci lebih lebar.
