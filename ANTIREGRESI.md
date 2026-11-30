@@ -15,16 +15,17 @@
 4. **Laporan analisis** (`exportAnalisisKuis`) memakai nomor yang sama agar cocok dengan kertas siswa.
 5. Relatif dalam satu bentuk tetap mengikuti urutan di `kuis.soal` (stable partition).
 
-## §Kuis.ExportAnalisis — ekspor analisis hasil kuis per siswa (2026-11-30)
+## §Kuis.ExportAnalisis — ekspor analisis hasil kuis per siswa (2026-11-30, diperluas 30d)
 
 1. **Format:** HTML Word-compatible (`.doc`) lewat `Blob` + unduhan, pola sama `unduhLaporanDoc` / `exportKuisCetak` — **jangan** menambah library PDF di klien untuk fitur ini.
 2. **Sumber data:** `lms_jawaban` yang sudah dimuat di `HasilKuisPanel` + snapshot `kuis.soal`. Peringkat & rata-rata kelas dihitung dari `ringkasPerSiswa` + `agregatPerSoal` — jangan query ulang di tombol unduh.
-3. **Urutan baris:** salah / kurang tepat / perlu dinilai di atas (sesuai template sekolah); nomor soal tetap nomor asli di kuis, bukan diurut ulang.
-4. **PG:** kolom Jawab/Kunci menampilkan **huruf opsi** (A/B/C/…) bila bisa; isian/uraian menampilkan teks jawaban & kunci.
-5. **Catatan:** bila analisis AI siswa sudah ada, `alasan` per butir dipakai sebagai catatan; jika tidak, catatan otomatis untuk isian/uraian salah atau partial.
-6. **TP:** tanpa field `tpId` per soal di snapshot kuis, capaian multi-TP memakai skor keseluruhan (jangan mengarang pemetaan). Satu TP = skor keseluruhan dengan label TP.
-7. **KKM default 70** (sama ketuntasan umum / TKA). Status «Tuntas» / «Belum tuntas» dari nilai /100.
-8. **Jangan** menghapus atau mengganti unduhan laporan AI yang sudah ada (`unduhLaporanDoc` + `htmlLaporanSiswa`); ini jalur terpisah untuk rincian skor otomatis + kunci.
+3. **Nomor soal = nomor cetak** (`urutanCetakSoal`: objektif → isian → uraian), bukan indeks mentah array.
+4. **Tampilan padat (30d):** objektif yang **benar** diringkas (daftar nomor); tabel rinci hanya salah/kurang tepat/kosong. Catatan isian/uraian hanya untuk butir belum penuh skor, menempel di sel jawaban.
+5. **Jodoh:** tampilkan teks kiri/kanan dari `pasangan`, jangan id dokumen. **BS:** nomor pernyataan + B/S (atau label kustom), bukan cuplikan panjang berulang di kunci.
+6. **Catatan:** utamakan alasan AI (`catatanPerSoal`) bila ada; fallback `catatanUntukSiswa` berbahasa siswa (jelaskan skor + yang diharapkan). Jangan mengembalikan frasa «kunci yang menyebut».
+7. **KKM default 70.** Status Tuntas/Belum tuntas dari nilai /100.
+8. **Jangan** menghapus unduhan laporan AI kelas (`unduhLaporanDoc` + `htmlLaporanSiswa`); jalur terpisah.
+
 
 ## §Materi.TanpaTp — materi boleh tanpa Tujuan Pembelajaran (2026-11-29)
 

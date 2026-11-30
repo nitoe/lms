@@ -1,5 +1,19 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30d — Analisis siswa: layout padat + catatan ramah siswa
+
+- **Masalah:** laporan analisis `.doc` boros kertas (semua objektif + baris catatan terpisah), jodoh menampilkan id mentah, BS terpotong jelek, catatan isian/uraian berbunyi «kunci yang menyebut…» (kurang cocok dibaca siswa).
+- **Perbaikan `exportAnalisisKuis.ts`:**
+  - Layout padat (margin/font lebih kecil): baris identitas + nilai satu baris; ringkas capaian; **objektif yang benar diringkas** (daftar nomor), tabel hanya untuk salah/kurang tepat/kosong.
+  - Isian/uraian: catatan menempel di sel jawaban (bukan baris ekstra); **hanya butir belum penuh skor**.
+  - Jodoh: teks kiri → kanan (bukan id); kunci pasangan ditampilkan.
+  - BS: `(1) cuplikan: B/S` dan kunci ringkas `(1) B; (2) S`.
+  - Catatan otomatis berbahasa siswa («Jawabanmu … Yang diharapkan: …»).
+- **CF `analisisKuisLmsAi`:** prompt alasan per butir diarahkan ramah siswa (bila Bantu nilai AI dipakai, alasan ikut ke laporan).
+- File: `src/lib/exportAnalisisKuis.ts`; functions: `analisisKuisLmsAi.js` (SDM01Penilaian).
+- Antiregresi: §Kuis.ExportAnalisis (diperluas).
+- Deploy: hosting LMS; opsional `functions:analisisKuisLmsAi` untuk catatan AI yang lebih baik.
+
 ## 2026-11-30c — Bantu nilai AI offline: ketahanan + pesan error jelas
 
 - **Latar:** laporan «Bantu nilai AI» offline tidak jalan; konsol menampilkan `daftarTugas kelasList … permissions` (itu **bukan** jalur AI — query tugas dengan fallback, kini `console.debug`).

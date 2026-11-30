@@ -1,10 +1,7 @@
 /**
  * Ekspor analisis hasil kuis per siswa (Word-compatible .doc via HTML).
- * Layout mengikuti template «Analisis ujian» SD Muhammadiyah 01 Kukusan:
- * kop sekolah, identitas, kartu ringkas (nilai/skor/peringkat/status/manual),
- * rincian PG + isian/uraian (salah/kurang tepat di atas), capaian per TP.
- *
- * Tidak menambah dependency. Dipakai dari HasilKuisPanel (hasil offline & online).
+ * Layout padat (target 1–2 halaman A4). Jodoh/BS terbaca manusia;
+ * catatan isian/uraian ramah siswa (AI bila ada). Dipakai HasilKuisPanel.
  */
 import type { KuisLms, SoalKuis, JenisPenilaianKuis } from '../types/kuis'
 import type { TipeSoal } from '../types/soal'
@@ -141,19 +138,27 @@ export function teksJawabanAnalisis(soal: SoalKuis, jawab: unknown): string {
   }
   if (soal.tipe === 'bs' && jawab && typeof jawab === 'object') {
     const j = jawab as Record<string, boolean>
+    const labelB = soal.labelBenar?.trim() || 'B'
+    const labelS = soal.labelSalah?.trim() || 'S'
     return (soal.pernyataan ?? [])
-      .map(
-        (p) =>
-          `${teksPolos(p.teks).slice(0, 40)}… → ${
-            j[p.id] === true ? 'B' : j[p.id] === false ? 'S' : '?'
-          }`,
-      )
-      .join(' | ')
+      .map((p, i) => {
+        const v = j[p.id]
+        const ans = v === true ? labelB : v === false ? labelS : '?'
+        const cup = potongKata(teksPolos(p.teks), 36)
+        return `(${i + 1}) ${cup}: ${ans}`
+      })
+      .join('; ')
   }
   if (soal.tipe === 'jodoh' && jawab && typeof jawab === 'object') {
-    return Object.entries(jawab as Record<string, string>)
-      .map(([a, b]) => `${a}→${b}`)
-      .join(', ')
+    const j = jawab as Record<string, string>
+    const pasangan = soal.pasangan ?? []
+    return pasangan
+      .map((p, i) => {
+        const pilih = pasangan.find((x) => x.id === j[p.id])
+        const kanan = pilih ? potongKata(teksPolos(pilih.kanan), 40) : j[p.id] ? '(tidak cocok)' : '(kosong)'
+        return `(${i + 1}) ${potongKata(teksPolos(p.kiri), 36)} → ${kanan}`
+      })
+      .join('; ')
   }
   return JSON.stringify(jawab)
 }
@@ -172,15 +177,32 @@ export function teksKunciAnalisis(soal: SoalKuis): string {
   }
   if (soal.tipe === 'uraian') {
     return soal.kunciJawaban
-      ? teksPolos(soal.kunciJawaban).slice(0, 280)
-      : '(pedoman di kunci jawaban soal)'
+      ? potongKata(teksPolos(soal.kunciJawaban), 220)
+      : '(pedoman penskoran)'
   }
   if (soal.tipe === 'bs') {
+    const labelB = soal.labelBenar?.trim() || 'B'
+    const labelS = soal.labelSalah?.trim() || 'S'
     return (soal.pernyataan ?? [])
-      .map((p) => `${teksPolos(p.teks).slice(0, 30)}… → ${p.benar ? 'B' : 'S'}`)
-      .join(' | ')
+      .map((p, i) => `(${i + 1}) ${p.benar ? labelB : labelS}`)
+      .join('; ')
+  }
+  if (soal.tipe === 'jodoh') {
+    const pasangan = soal.pasangan ?? []
+    return pasangan
+      .map((p, i) => `(${i + 1}) ${potongKata(teksPolos(p.kiri), 28)} → ${potongKata(teksPolos(p.kanan), 28)}`)
+      .join('; ')
   }
   return '—'
+}
+
+/** Cuplikan teks untuk tabel padat (bukan potong di tengah kata bila memungkinkan). */
+function potongKata(s: string, maks: number): string {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim()
+  if (t.length <= maks) return t
+  const slice = t.slice(0, maks - 1)
+  const sp = slice.lastIndexOf(' ')
+  return (sp > maks * 0.5 ? slice.slice(0, sp) : slice) + '…'
 }
 
 function hurufJawab(soal: SoalKuis, jawab: unknown): string {
@@ -200,6 +222,70 @@ function hurufKunci(soal: SoalKuis): string {
   return ''
 }
 
+/**
+ * Catatan untuk siswa (bukan jargon guru). Dipakai bila tidak ada catatan AI.
+ * Bahasa singkat, menjelaskan mengapa skor demikian + apa yang diharapkan.
+ */
+function catatanUntukSiswa(
+  soal: SoalKuis,
+  status: StatusHasilSoal,
+  jawabTeks: string,
+  kunciTeks: string,
+  skor: number,
+  skorMaks: number,
+): string {
+  if (status === 'Benar') return ''
+  if (status === 'Kosong') {
+    return 'Soal ini belum diisi. Isilah sesuai perintah soal agar mendapat skor.'
+  }
+  if (status === 'Perlu dinilai') {
+    return 'Jawaban sudah masuk dan menunggu penilaian guru.'
+  }
+  if (soal.tipe === 'isian') {
+    if (status === 'Salah') {
+      return (
+        `Jawabanmu «${potongKata(jawabTeks, 60)}» belum tepat. ` +
+        `Yang diharapkan: ${potongKata(kunciTeks, 80)}.`
+      )
+    }
+    return (
+      `Jawabanmu mendekati, tapi belum sepenuhnya sesuai. ` +
+      `Skor ${fmtSkorCatatan(skor)} dari ${fmtSkorCatatan(skorMaks)}. Yang diharapkan: ${potongKata(kunciTeks, 80)}.`
+    )
+  }
+  if (soal.tipe === 'uraian') {
+    if (status === 'Salah') {
+      return (
+        `Jawaban belum memenuhi poin penilaian. ` +
+        `Perhatikan: ${potongKata(kunciTeks, 120)}.`
+      )
+    }
+    // Kurang tepat
+    return (
+      `Sudah ada bagian yang benar (skor ${fmtSkorCatatan(skor)} dari ${fmtSkorCatatan(skorMaks)}), ` +
+      `tapi belum lengkap. Lengkapi sesuai pedoman: ${potongKata(kunciTeks, 120)}.`
+    )
+  }
+  if (soal.tipe === 'bs' || soal.tipe === 'jodoh') {
+    if (status === 'Salah') {
+      return `Beberapa pasangan/pernyataan belum tepat. Skor 0 dari ${fmtSkorCatatan(skorMaks)}. Cermati kunci.`
+    }
+    return (
+      `Sebagian sudah benar (skor ${fmtSkorCatatan(skor)} dari ${fmtSkorCatatan(skorMaks)}). ` +
+      `Periksa lagi pernyataan atau pasangan yang salah.`
+    )
+  }
+  if (status === 'Salah') {
+    return `Jawaban belum sesuai kunci (skor 0 dari ${fmtSkorCatatan(skorMaks)}).`
+  }
+  return `Skor ${fmtSkorCatatan(skor)} dari ${fmtSkorCatatan(skorMaks)} — masih ada bagian yang kurang tepat.`
+}
+
+function fmtSkorCatatan(n: number): string {
+  if (Number.isInteger(n)) return String(n)
+  return n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
+}
+
 function statusHasil(
   d: { benar?: boolean; skor?: number; butuhManual?: boolean } | undefined,
   skorMaks: number,
@@ -211,37 +297,6 @@ function statusHasil(
   if (d?.benar === true || skor >= skorMaks - 1e-9) return 'Benar'
   if (skor <= 0) return 'Salah'
   return 'Kurang tepat'
-}
-
-function catatanOtomatis(
-  soal: SoalKuis,
-  status: StatusHasilSoal,
-  jawabTeks: string,
-  kunciTeks: string,
-  skor: number,
-  skorMaks: number,
-): string {
-  if (status === 'Benar') {
-    if (soal.tipe === 'isian' || soal.tipe === 'uraian') {
-      return `Jawaban sesuai kunci${soal.tipe === 'isian' ? ` «${kunciTeks}»` : ''}.`
-    }
-    return ''
-  }
-  if (status === 'Kosong') return 'Siswa tidak menjawab.'
-  if (status === 'Perlu dinilai') return 'Belum dinilai manual.'
-  if (soal.tipe === 'isian') {
-    return `Jawaban «${jawabTeks}» tidak sesuai dengan kunci yang menyebut ${kunciTeks}.`
-  }
-  if (soal.tipe === 'uraian') {
-    if (status === 'Salah') {
-      return 'Jawaban tidak memenuhi poin penskoran pada kunci/pedoman.'
-    }
-    return `Siswa mendapat ${skor} dari ${skorMaks} poin — jawaban belum lengkap atau kurang tepat untuk semua poin.`
-  }
-  if (status === 'Salah') {
-    return `Jawaban siswa tidak sesuai kunci.`
-  }
-  return `Skor ${skor}/${skorMaks} — kurang tepat.`
 }
 
 /**
@@ -304,7 +359,7 @@ export function bangunAnalisisSiswa(
     const rataKelas = agregat[s.id]?.rataSkor ?? 0
     const catatan =
       catatanMap[s.id]?.trim() ||
-      catatanOtomatis(s, status, jawabTeks, kunciTeks, skor, skorMaks)
+      catatanUntukSiswa(s, status, jawabTeks, kunciTeks, skor, skorMaks)
     return {
       no,
       soalId: s.id,
@@ -416,62 +471,71 @@ function fmtAngka(n: number, digit = 1): string {
 }
 
 /**
- * HTML badan laporan (satu siswa) — siap disematkan ke template Word.
+ * HTML badan laporan (satu siswa) — padat agar ideal 1–2 halaman A4.
+ * Objektif yang benar diringkas; rinci hanya salah/kurang tepat/kosong.
+ * Catatan isian/uraian hanya pada butir yang belum penuh skor, bahasa untuk siswa.
  */
 export function htmlAnalisisSiswa(d: AnalisisSiswaDokumen): string {
-  const kartu = (
-    label: string,
-    value: string,
-    sub?: string,
-  ) => `<td class="kartu">
-  <div class="kartu-label">${esc(label)}</div>
-  <div class="kartu-nilai">${esc(value)}</div>
-  ${sub ? `<div class="kartu-sub">${esc(sub)}</div>` : ''}
-</td>`
+  const objektifSalah = d.barisPg.filter((b) => b.status !== 'Benar')
+  const objektifBenar = d.barisPg.filter((b) => b.status === 'Benar')
+  const isianPerlu = d.barisIsianUraian.filter((b) => b.status !== 'Benar')
+  const isianBenar = d.barisIsianUraian.filter((b) => b.status === 'Benar')
 
-  const barisPgHtml = d.barisPg
+  const ringkasObjektif =
+    d.barisPg.length === 0
+      ? ''
+      : `Objektif: benar ${objektifBenar.length}/${d.barisPg.length}` +
+        (objektifSalah.length
+          ? ` · perlu ditinjau ${objektifSalah.length}`
+          : ' · semua benar')
+
+  const ringkasIsian =
+    d.barisIsianUraian.length === 0
+      ? ''
+      : `Isian/uraian: benar ${isianBenar.length}/${d.barisIsianUraian.length}` +
+        (isianPerlu.length ? ` · perlu ditinjau ${isianPerlu.length}` : '')
+
+  const nomorBenarObj = ringkasNomor(objektifBenar.map((b) => b.no))
+
+  const barisObjHtml = objektifSalah
     .map((b) => {
-      const jawab = b.jawabHuruf || b.jawabTeks
-      const kunci = b.kunciHuruf || b.kunciTeks
+      const jawab = b.jawabHuruf || potongTampil(b.jawabTeks, 90)
+      const kunci = b.kunciHuruf || potongTampil(b.kunciTeks, 90)
+      const catatan =
+        b.catatan && b.status !== 'Benar'
+          ? `<div class="cat">${esc(b.catatan)}</div>`
+          : ''
       return `<tr class="${kelasStatus(b.status)}">
   <td class="c">${b.no}</td>
-  <td class="c">${esc(jawab)}</td>
-  <td class="c">${esc(kunci)}</td>
-  <td class="c">${fmtAngka(b.skor)} / ${fmtAngka(b.skorMaks)}</td>
+  <td>${esc(jawab)}${catatan}</td>
+  <td>${esc(kunci)}</td>
+  <td class="c">${fmtAngka(b.skor)}/${fmtAngka(b.skorMaks)}</td>
   <td class="c status-${kelasStatus(b.status)}">${esc(b.status)}</td>
-  <td class="c">${fmtAngka(b.rataKelas)}</td>
 </tr>`
     })
     .join('')
 
-  const barisIsianHtml = d.barisIsianUraian
+  const barisIsianHtml = [...isianPerlu, ...isianBenar]
     .map((b) => {
-      const catatan =
-        b.catatan && (b.status !== 'Benar' || b.tipe === 'isian' || b.tipe === 'uraian')
-          ? `<div class="catatan"><b>Catatan:</b> ${esc(b.catatan)}</div>`
-          : ''
+      const perluCatatan = b.status !== 'Benar' && !!b.catatan
+      const jawab = potongTampil(b.jawabTeks, b.tipe === 'uraian' ? 280 : 100)
+      const kunci = potongTampil(b.kunciTeks, b.tipe === 'uraian' ? 160 : 80)
       return `<tr class="${kelasStatus(b.status)}">
   <td class="c">${b.no}</td>
-  <td>${esc(b.tipe === 'isian' ? 'Isian' : 'Uraian')}</td>
-  <td>${esc(b.jawabTeks)}</td>
-  <td>${esc(b.kunciTeks)}</td>
-  <td class="c">${fmtAngka(b.skor)} / ${fmtAngka(b.skorMaks)}</td>
+  <td class="c">${b.tipe === 'isian' ? 'Isian' : 'Uraian'}</td>
+  <td>${esc(jawab)}${perluCatatan ? `<div class="cat">${esc(b.catatan)}</div>` : ''}</td>
+  <td>${esc(kunci)}</td>
+  <td class="c">${fmtAngka(b.skor)}/${fmtAngka(b.skorMaks)}</td>
   <td class="c status-${kelasStatus(b.status)}">${esc(b.status)}</td>
-  <td class="c">${fmtAngka(b.rataKelas)}</td>
-</tr>
-${
-  catatan
-    ? `<tr class="catatan-row"><td></td><td colspan="6">${catatan}</td></tr>`
-    : ''
-}`
+</tr>`
     })
     .join('')
 
   const tpHtml = d.capaianTp
     .map(
       (t) => `<tr>
-  <td>${esc(t.label)}</td>
-  <td>${esc(t.deskripsi)}</td>
+  <td class="c">${esc(t.label)}</td>
+  <td>${esc(potongTampil(t.deskripsi, 100))}</td>
   <td class="c">${t.persenSiswa == null ? '—' : fmtAngka(t.persenSiswa) + '%'}</td>
   <td class="c">${t.persenKelas == null ? '—' : fmtAngka(t.persenKelas) + '%'}</td>
 </tr>`,
@@ -482,109 +546,113 @@ ${
 <div class="kop">
   <div class="kop-sekolah">${esc(d.sekolah)}</div>
   <div class="kop-judul">${esc(d.judulAsesmen)}</div>
-  <div class="kop-meta">${esc(d.mapel)} · Kelas ${esc(d.kelas)}</div>
+  <div class="kop-meta">${esc(d.mapel)} · Kelas ${esc(d.kelas)} · ${esc(d.tahunPelajaran)}</div>
 </div>
 
-<table class="identitas" cellspacing="0" cellpadding="0">
+<table class="meta-line" cellspacing="0" cellpadding="0">
   <tr>
-    <td><b>Nama:</b> ${esc(d.siswaNama)}</td>
-    <td><b>NIS:</b> ${esc(d.nis || '—')}</td>
-    <td class="paraf">Paraf Guru</td>
+    <td><b>${esc(d.siswaNama)}</b> · NIS ${esc(d.nis || '—')}</td>
+    <td class="c"><b>Nilai ${fmtAngka(d.nilai100)}</b> · ${fmtAngka(d.skor)}/${fmtAngka(d.totalPoin)} poin · peringkat ${d.peringkat}/${d.totalSiswa} · ${esc(d.statusTuntas)}</td>
+    <td class="paraf">Paraf</td>
   </tr>
 </table>
 
-<table class="kartu-tbl" cellspacing="0" cellpadding="0">
-  <tr>
-    ${kartu('Nilai', fmtAngka(d.nilai100))}
-    ${kartu('Skor', `${fmtAngka(d.skor)} dari ${fmtAngka(d.totalPoin)}`)}
-    ${kartu('Peringkat', `${d.peringkat} dari ${d.totalSiswa}`)}
-    ${kartu('Status', d.statusTuntas)}
-    ${kartu('Perlu dicek manual', `${d.perluManual} dari ${d.totalSoal} soal`)}
-  </tr>
-</table>
-
-<p class="section-judul">Rincian per soal <span class="hint">(salah dan kurang tepat di atas)</span></p>
+<p class="ringkas">${esc(ringkasObjektif)}${ringkasObjektif && ringkasIsian ? ' · ' : ''}${esc(ringkasIsian)}${d.perluManual ? ` · manual ${d.perluManual}/${d.totalSoal}` : ''}</p>
 
 ${
-  d.barisPg.length
-    ? `<p class="sub-judul">Pilihan ganda / objektif</p>
+  objektifSalah.length
+    ? `<p class="sub">Objektif yang perlu ditinjau</p>
 <table class="grid">
-  <thead>
-    <tr>
-      <th>No</th><th>Jawab</th><th>Kunci</th><th>Skor</th><th>Hasil</th><th>Rata-rata kelas</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${barisPgHtml}
-  </tbody>
+  <thead><tr><th>No</th><th>Jawabanmu</th><th>Kunci</th><th>Skor</th><th>Hasil</th></tr></thead>
+  <tbody>${barisObjHtml}</tbody>
 </table>`
+    : d.barisPg.length
+      ? `<p class="ok-line">Semua soal objektif benar${nomorBenarObj ? ` (no. ${esc(nomorBenarObj)})` : ''}.</p>`
+      : ''
+}
+
+${
+  objektifBenar.length && objektifSalah.length
+    ? `<p class="ok-line">Objektif benar: ${esc(nomorBenarObj || String(objektifBenar.length) + ' soal')}.</p>`
     : ''
 }
 
 ${
   d.barisIsianUraian.length
-    ? `<p class="sub-judul">Isian dan uraian</p>
+    ? `<p class="sub">Isian &amp; uraian${isianPerlu.length ? ' — fokus pada yang belum penuh skor' : ''}</p>
 <table class="grid">
-  <thead>
-    <tr>
-      <th>No</th><th>Tipe</th><th>Jawaban siswa</th><th>Kunci</th><th>Skor</th><th>Status</th><th>Rata-rata kelas</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${barisIsianHtml}
-  </tbody>
+  <thead><tr><th>No</th><th>Tipe</th><th>Jawabanmu</th><th>Kunci / pedoman</th><th>Skor</th><th>Hasil</th></tr></thead>
+  <tbody>${barisIsianHtml}</tbody>
 </table>`
     : ''
 }
 
-<p class="section-judul">Capaian per tujuan pembelajaran</p>
-<table class="grid">
-  <thead>
-    <tr>
-      <th>TP</th><th>Deskripsi</th><th>Siswa</th><th>Kelas</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${tpHtml}
-  </tbody>
-</table>
+${
+  d.capaianTp.length
+    ? `<p class="sub">Capaian tujuan pembelajaran</p>
+<table class="grid grid-tp">
+  <thead><tr><th>TP</th><th>Deskripsi</th><th>Siswa</th><th>Kelas</th></tr></thead>
+  <tbody>${tpHtml}</tbody>
+</table>`
+    : ''
+}
 
-<p class="footer-meta">Percobaan #${d.percobaan}${d.sumber ? ` · sumber: ${esc(d.sumber)}` : ''} · diekspor dari LMS SDM 01 Kukusan</p>
+<p class="footer-meta">Percobaan #${d.percobaan}${d.sumber ? ` · ${esc(d.sumber)}` : ''} · LMS SDM 01 Kukusan</p>
 `
 }
 
+/** Gabung nomor berurutan: 1,2,3,5 → «1–3, 5». */
+function ringkasNomor(nums: number[]): string {
+  if (!nums.length) return ''
+  const a = [...nums].sort((x, y) => x - y)
+  const parts: string[] = []
+  let i = 0
+  while (i < a.length) {
+    let j = i
+    while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++
+    parts.push(i === j ? String(a[i]) : `${a[i]}–${a[j]}`)
+    i = j + 1
+  }
+  return parts.join(', ')
+}
+
+function potongTampil(s: string, maks: number): string {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim()
+  if (t.length <= maks) return t
+  const slice = t.slice(0, maks - 1)
+  const sp = slice.lastIndexOf(' ')
+  return (sp > maks * 0.45 ? slice.slice(0, sp) : slice) + '…'
+}
+
 const CSS_ANALISIS = `
-  body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; color: #111; line-height: 1.35; margin: 12mm 14mm; }
-  .kop { text-align: center; margin-bottom: 10px; border-bottom: 2px solid #282768; padding-bottom: 8px; }
-  .kop-sekolah { font-size: 14pt; font-weight: 700; color: #282768; }
-  .kop-judul { font-size: 12pt; font-weight: 700; margin-top: 2px; }
-  .kop-meta { font-size: 10pt; color: #475569; margin-top: 2px; }
-  .identitas { width: 100%; margin: 8px 0 10px; }
-  .identitas td { padding: 2px 6px 2px 0; vertical-align: middle; }
-  .paraf { text-align: right; border: 1px solid #94a3b8; width: 90px; height: 36px; color: #64748b; font-size: 9pt; text-align: center; }
-  .kartu-tbl { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 6px 0 12px; }
-  .kartu { border: 1px solid #c7d2fe; background: #f5f3ff; border-radius: 6px; padding: 6px 8px; text-align: center; vertical-align: top; width: 20%; }
-  .kartu-label { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em; color: #4338ca; font-weight: 600; }
-  .kartu-nilai { font-size: 13pt; font-weight: 700; color: #1e1b4b; margin-top: 2px; }
-  .kartu-sub { font-size: 8pt; color: #64748b; }
-  .section-judul { font-size: 11pt; font-weight: 700; color: #282768; margin: 14px 0 6px; }
-  .sub-judul { font-size: 10pt; font-weight: 700; margin: 10px 0 4px; }
-  .hint { font-weight: 400; color: #64748b; font-size: 9pt; }
-  table.grid { border-collapse: collapse; width: 100%; margin: 4px 0 10px; }
-  table.grid th, table.grid td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
-  table.grid th { background: #eef2ff; text-align: left; font-size: 9pt; color: #312e81; }
+  @page { size: A4; margin: 12mm 12mm; }
+  body { font-family: Calibri, Arial, sans-serif; font-size: 9.5pt; color: #111; line-height: 1.28; margin: 8mm 10mm; }
+  .kop { text-align: center; margin-bottom: 6px; border-bottom: 1.5px solid #282768; padding-bottom: 4px; }
+  .kop-sekolah { font-size: 12pt; font-weight: 700; color: #282768; }
+  .kop-judul { font-size: 10.5pt; font-weight: 700; margin-top: 1px; }
+  .kop-meta { font-size: 9pt; color: #475569; }
+  .meta-line { width: 100%; margin: 4px 0 2px; }
+  .meta-line td { padding: 1px 4px 1px 0; vertical-align: middle; font-size: 9.5pt; }
+  .paraf { border: 1px solid #94a3b8; width: 56px; height: 28px; color: #64748b; font-size: 8pt; text-align: center; }
+  .ringkas { margin: 2px 0 6px; font-size: 9pt; color: #334155; }
+  .sub { font-size: 9.5pt; font-weight: 700; color: #282768; margin: 8px 0 3px; }
+  .ok-line { margin: 2px 0 4px; font-size: 9pt; color: #166534; }
+  table.grid { border-collapse: collapse; width: 100%; margin: 0 0 6px; }
+  table.grid th, table.grid td { border: 1px solid #cbd5e1; padding: 2px 4px; vertical-align: top; font-size: 9pt; }
+  table.grid th { background: #eef2ff; text-align: left; font-size: 8pt; color: #312e81; }
   table.grid td.c { text-align: center; white-space: nowrap; }
+  table.grid-tp td { font-size: 8.5pt; }
   tr.salah td, tr.kurang td { background: #fff7ed; }
   tr.benar td { background: #f0fdf4; }
-  tr.manual td { background: #fffbeb; }
+  tr.manual td, tr.kosong td { background: #fffbeb; }
   .status-salah { color: #b91c1c; font-weight: 700; }
   .status-kurang { color: #c2410c; font-weight: 700; }
-  .status-benar { color: #15803d; font-weight: 700; }
-  .status-manual { color: #a16207; font-weight: 700; }
-  .catatan { font-size: 9pt; color: #475569; margin: 2px 0 4px; }
-  tr.catatan-row td { border-top: none; background: #f8fafc; padding-top: 0; }
-  .footer-meta { font-size: 8pt; color: #94a3b8; margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+  .status-benar { color: #15803d; font-weight: 600; }
+  .status-manual, .status-kosong { color: #a16207; font-weight: 600; }
+  .cat { font-size: 8.5pt; color: #1e293b; margin-top: 2px; padding: 2px 4px; background: #f8fafc; border-left: 2px solid #6366f1; }
+  .footer-meta { font-size: 7.5pt; color: #94a3b8; margin-top: 8px; border-top: 1px solid #e2e8f0; padding-top: 3px; }
 `
+
 
 /** Unduh satu laporan analisis siswa sebagai .doc (HTML Word). */
 export function unduhAnalisisSiswaDoc(opts: {
