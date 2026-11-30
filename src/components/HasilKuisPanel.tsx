@@ -48,11 +48,7 @@ import { muatSiswaKelas, type SiswaDasar } from '../lib/siswaAuth'
 import { getLomba } from '../lib/lomba'
 import type { Lomba, PesertaLomba } from '../types/lomba'
 import { cetakHasilLomba } from '../lib/cetakHasilLomba'
-import {
-  bangunAnalisisSiswa,
-  unduhAnalisisSiswaDoc,
-  unduhAnalisisKelasDoc,
-} from '../lib/exportAnalisisKuis'
+import { cetakAnalisisSiswaPdf, cetakAnalisisKelasPdf } from '../lib/exportAnalisisKuis'
 
 type Props = {
   kuis: KuisLms
@@ -799,23 +795,34 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                     className="lms-btn-secondary text-xs"
                     onClick={() => {
                       if (!list) return
+                      // Jendela dibuka SINKRON di klik agar tidak diblokir pop-up blocker.
+                      const win = window.open('about:blank', '_blank')
                       const catatan: Record<string, string> = {}
                       if (analisisSiswaAi?.penilaian) {
                         for (const p of analisisSiswaAi.penilaian) {
                           if (p.alasan) catatan[p.soalId] = p.alasan
                         }
                       }
-                      const data = bangunAnalisisSiswa(kuis, terpilih, list, {
-                        catatanPerSoal: Object.keys(catatan).length ? catatan : undefined,
-                        nis: terpilih.siswaId || undefined,
-                      })
-                      unduhAnalisisSiswaDoc({
-                        data,
-                        namaFile: `analisis-${terpilih.siswaNama || 'siswa'}-${kuis.kelas || ''}`,
+                      setError('')
+                      cetakAnalisisSiswaPdf(win, {
+                        kuis,
+                        jawaban: terpilih,
+                        semuaJawaban: list,
+                        opsi: {
+                          catatanPerSoal: Object.keys(catatan).length ? catatan : undefined,
+                          nis: terpilih.siswaId || undefined,
+                        },
+                      }).catch((e) => {
+                        try {
+                          win?.close()
+                        } catch {
+                          /* ignore */
+                        }
+                        setError(e instanceof Error ? e.message : 'Gagal menyiapkan analisis PDF.')
                       })
                     }}
                   >
-                    Unduh analisis (.doc)
+                    Cetak analisis (PDF)
                   </button>
                 </div>
               </div>
@@ -1445,16 +1452,29 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
           <button
             type="button"
             className="lms-btn-secondary text-xs"
-            title="Unduh analisis rinci semua siswa (satu file .doc, ganti halaman per siswa)"
+            title="Analisis rinci semua siswa dalam satu PDF (ganti halaman per siswa) — dibuka di jendela cetak"
             onClick={() => {
-              unduhAnalisisKelasDoc({
-                kuis,
-                jawabanList: list,
-                opsi: {},
-              })
+              // Jendela dibuka SINKRON di klik agar tidak diblokir pop-up blocker.
+              const win = window.open('about:blank', '_blank')
+              setError('')
+              setInfo('')
+              cetakAnalisisKelasPdf(win, { kuis, jawabanList: list })
+                .then((h) => {
+                  setInfo(
+                    `Analisis ${h.jumlahSiswa} siswa dibuka di jendela baru. Klik «Cetak / Simpan PDF».`,
+                  )
+                })
+                .catch((e) => {
+                  try {
+                    win?.close()
+                  } catch {
+                    /* ignore */
+                  }
+                  setError(e instanceof Error ? e.message : 'Gagal menyiapkan analisis PDF.')
+                })
             }}
           >
-            Unduh analisis kelas (.doc)
+            Cetak analisis kelas (PDF)
           </button>
         )}
         {!isTka && (

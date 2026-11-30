@@ -1,3 +1,19 @@
+## §Kuis.ExportAnalisisPdf — analisis hasil kuis sebagai PDF (2026-11-30l)
+
+Menggantikan butir 1, 4 dan 9 §Kuis.ExportAnalisis (format .doc, objektif benar diringkas, font min 11pt Word). Butir lain tetap berlaku.
+
+1. **Format PDF lewat jendela cetak browser** (`cetakAnalisisSiswaPdf` / `cetakAnalisisKelasPdf`). Jangan kembali ke .doc dan jangan menambah library PDF klien (jspdf/pdfmake): font Unicode berat dan tata letak tabel lebih sulit dari mesin cetak browser.
+2. **`window.open('about:blank','_blank')` wajib dipanggil SINKRON di handler klik, sebelum `await`** (pop-up blocker). Pada error tutup jendela dan tampilkan pesan. Peta TP dimuat setelah jendela terbuka.
+3. `<title>` dokumen = nama berkas PDF bawaan; jaga tetap berisi nama siswa/kelas/mapel.
+4. **Mengikuti template:** semua butir objektif tampil di tabel dua kolom (kiri terisi dulu), salah/kurang tepat di atas; isian/uraian memakai `<tbody class="butir">` (baris + catatan) dengan `break-inside: avoid`; `thead` berulang antar halaman; satu siswa = satu `.lembar` dengan `break-before: page`.
+5. **Rata-rata kelas per butir = `agregatPerSoal.rataSkor` (skor mentah)**, dari `ringkasPerSiswa`; jangan query ulang saat cetak.
+6. **Peringkat kompetisi** (1+jumlah nilai lebih tinggi), bukan indeks urut.
+7. **Capaian TP dihitung per butir** lewat `muatPetaTpSoal` (sumberPaketId → `ambilPaket` → `tpNomor`/`tpNama`). Gunakan `pecahLabelTp` agar tidak ada «TP 1 TP 6.». Jangan menampilkan nilai keseluruhan yang sama untuk beberapa TP; bila tak bisa dipetakan pakai baris «Total» + `catatanTp`. Paket dengan banyak TP hanya memakai TP utama (keterbatasan diketahui).
+8. **BS/menjodohkan:** tabel memakai ringkasan («1S 2B», «n dari m cocok»), detail butir yang salah ada di tabel «Rincian butir objektif». Jawaban benar jodoh = `j[p.id] === p.id`.
+9. **Catatan isian/uraian selalu ada** (termasuk Benar), berbahasa siswa; kunci/pedoman tidak diulang di catatan. Catatan AI (`catatanPerSoal`) diutamakan.
+10. **Tipografi:** konten 11pt, catatan 10.5pt, pedoman/judul kolom 9,5–10pt; `@page` A4 margin 10×11mm. Jangan menurunkan jawaban siswa ke 8–9pt.
+11. `unduhAnalisisSiswaDoc/unduhAnalisisKelasDoc` sudah dihapus; `unduhLaporanDoc` untuk laporan AI tetap ada dan tidak boleh dihapus.
+
 ## §Siswa.PencapaianNav — menu Pencapaian di sidebar (2026-11-30k)
 
 1. `SiswaLayout` NAV memuat `/siswa/pencapaian` (ikon star, tone emerald). Jangan menghapus route di `App.tsx`.
@@ -56,6 +72,8 @@
 5. Relatif dalam satu bentuk tetap mengikuti urutan di `kuis.soal` (stable partition).
 
 ## §Kuis.ExportAnalisis — ekspor analisis hasil kuis per siswa (2026-11-30, diperluas 30d)
+
+> Butir 1, 4, 9 digantikan §Kuis.ExportAnalisisPdf (30l).
 
 1. **Format:** HTML Word-compatible (`.doc`) lewat `Blob` + unduhan, pola sama `unduhLaporanDoc` / `exportKuisCetak` — **jangan** menambah library PDF di klien untuk fitur ini.
 2. **Sumber data:** `lms_jawaban` yang sudah dimuat di `HasilKuisPanel` + snapshot `kuis.soal`. Peringkat & rata-rata kelas dihitung dari `ringkasPerSiswa` + `agregatPerSoal` — jangan query ulang di tombol unduh.

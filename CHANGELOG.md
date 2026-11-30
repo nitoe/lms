@@ -1,5 +1,20 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30l — Analisis siswa/kelas: output PDF + tata letak mengikuti template
+
+- **Masalah:** ekspor analisis berbentuk Word (.doc via HTML) sulit dijaga stabil (lebar kolom, pemotongan halaman, font berbeda per aplikasi), judul TP ganda («TP 1 TP 6. …»), capaian TP selalu sama untuk semua TP, teks jawaban/pedoman terpotong «…», jawaban menjodohkan/BS sulit dibaca, peringkat tidak adil untuk nilai sama.
+- **Perubahan `exportAnalisisKuis.ts` (ditulis ulang):**
+  - Output **PDF** lewat jendela cetak browser (tombol «Cetak / Simpan PDF», A4, nama berkas PDF terisi otomatis dari judul). Tanpa library PDF baru.
+  - Tata letak mengikuti «Contoh template analisis ujian»: kop + kotak Paraf Guru, kartu Nilai/Skor/Peringkat/Status/Perlu dicek manual, **pilihan ganda dua kolom** (salah/kurang tepat di atas) dengan kolom **Rata-rata kelas**, isian & uraian dengan **catatan di bawah setiap butir** (juga yang benar), capaian per TP.
+  - **Capaian TP per butir:** TP tiap soal diturunkan dari paket asal (`sumberPaketId`, pola kisi-kisi); persen siswa dan kelas dihitung dari skor butir TP itu. Label «TP n» tidak lagi ganda. Bila butir tak bisa dipetakan dan TP >1, tampil satu baris «Total» + catatan (bukan angka sama untuk tiap TP).
+  - Peringkat **kompetisi** (nilai sama = peringkat sama).
+  - BS & menjodohkan: ringkas «1S 2B 3B» / «2 dari 3 cocok» di tabel + rincian pernyataan/pasangan yang belum tepat dengan teksnya.
+  - Jawaban uraian dan pedoman tidak lagi dipotong pendek (batas 700 / 280 karakter, sel membungkus).
+- **`HasilKuisPanel.tsx`:** tombol «Cetak analisis (PDF)» (per siswa) dan «Cetak analisis kelas (PDF)»; jendela dibuka sinkron saat klik. Tombol .doc dihapus (laporan AI `.doc` tidak berubah).
+- File: `src/lib/exportAnalisisKuis.ts`, `src/components/HasilKuisPanel.tsx`.
+- Antiregresi: §Kuis.ExportAnalisisPdf (baru, 30l; menggantikan butir 1, 4, 9 §Kuis.ExportAnalisis).
+- Deploy: hosting LMS saja (`npm run deploy`). Izinkan pop-up untuk situs LMS.
+
 ## 2026-11-30k — Siswa: menu Pencapaian + riwayat nilai tugas (termasuk arsip)
 
 - **Menu sidebar siswa:** item **Pencapaian** (`/siswa/pencapaian`) — sebelumnya hanya dari kartu Beranda.
