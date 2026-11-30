@@ -14,7 +14,7 @@ import { auth, db } from './firebase'
 import { htmlKosong, teksPolos } from './html'
 import type { KompleksitasSoal, OpsiSoal, PaketSoal, Soal, TipeSoal } from '../types/soal'
 import { BATAS_SOAL_PER_PAKET, normalisasiKompleksitas } from '../types/soal'
-import { adalahMapelTka, KELAS_TKA_BANK } from './tkaAkses'
+import { adalahMapelTka, KELAS_TKA_BANK, rumusAktifBawaan } from './tkaAkses'
 
 export function idAcak(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 12)
@@ -330,6 +330,9 @@ export async function buatPaket(input: {
   const judul = input.judul.trim()
   if (!judul) throw new Error('Judul paket wajib diisi.')
   const awal = soalBaru('pg')
+  if (rumusAktifBawaan(input.mapel)) {
+    ;(awal as { rumus?: boolean }).rumus = true
+  }
   if (input.tipeMateri) {
     ;(awal as { tipeMateri?: string }).tipeMateri = input.tipeMateri
   }

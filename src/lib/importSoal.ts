@@ -2,6 +2,7 @@ import type { Soal, TipeSoal, OpsiSoal, PasanganJodoh, PernyataanBs } from '../t
 import { normalisasiKompleksitas } from '../types/soal'
 import { soalBaru, idAcak } from './soal'
 import { teksPolos } from './html'
+import { soalMemuatRumus } from './matematika'
 import type { TpRingkas } from '../types/materi'
 
 /** Metadata wajib pada setiap import bank soal. */
@@ -428,6 +429,13 @@ export function normalisasiSoalDariImport(raw: Record<string, unknown>, index: n
     if (kunci) (soal as any).kunciJawaban = kunci
   }
 
+  // Rumus `$...$`: aktif bila file menyatakan `rumus: true` ATAU teks memuat pola rumus.
+  // Berlaku untuk semua mapel (bukan hanya ekspor tka2026) — ANTIREGRESI §Soal.MapelSeperti TKA.
+  const rumusEksplisit = raw.rumus === true || String(raw.rumus ?? '').toLowerCase() === 'true'
+  if (rumusEksplisit || soalMemuatRumus(soal as Parameters<typeof soalMemuatRumus>[0])) {
+    ;(soal as any).rumus = true
+  }
+
   return { soal }
 }
 
@@ -767,6 +775,7 @@ function contohSoalMapel(): Record<string, unknown>[] {
   return [
     {
       tipe: 'pg',
+      stimulus: 'Bahan bacaan / data (opsional). Boleh HTML sederhana atau tabel. Rumus: $\\frac{3}{4}$.',
       teks: 'Contoh soal pilihan ganda.',
       kompleksitas: 'L1',
       poin: 1,
@@ -852,7 +861,7 @@ export function buatTemplateJson(mapel: string, tp: TpRingkas | TpRingkas[]): st
       : {}),
     catatan: multi
       ? `Template multi-TP (${list.map((t) => 'TP ' + t.nomorTp).join(', ')}). Jangan ubah mapel/tpIds. Saat impor, pilih TP yang sama di form. Setiap tipe memiliki field wajib yang berbeda.`
-      : 'Isi array soal. Jangan ubah mapel/tpId. Satu file = satu TP. Setiap tipe memiliki field wajib yang berbeda.',
+      : 'Isi array soal. Jangan ubah mapel/tpId. Satu file = satu TP. Setiap tipe memiliki field wajib yang berbeda. Field stimulus (bahan bacaan/tabel) dan rumus $...$ bersifat opsional.',
     soal: contohSoalMapel(),
   }
   return JSON.stringify(contoh, null, 2)
@@ -878,7 +887,7 @@ export function buatTemplateJsonTanpaTp(mapel: string): string {
     mapel,
     tanpaTp: true,
     catatan:
-      'Template TANPA TP: soal boleh gabungan beberapa TP. Jangan menambahkan tpId/tpNomor/tpNama dan jangan ubah mapel. Pilih «Tanpa TP» saat import. Setiap tipe memiliki field wajib yang berbeda.',
+      'Template TANPA TP: soal boleh gabungan beberapa TP. Jangan menambahkan tpId/tpNomor/tpNama dan jangan ubah mapel. Pilih «Tanpa TP» saat import. Setiap tipe memiliki field wajib yang berbeda. Field stimulus (bahan bacaan/tabel) dan rumus $...$ bersifat opsional.',
     soal: contohSoalMapel(),
   }
   return JSON.stringify(contoh, null, 2)

@@ -1,5 +1,24 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-11-30n — Kuis mapel mengikuti mekanisme TKA: pembuatan soal (bacaan, rumus, AI) + pengerjaan siswa
+
+- **Tujuan:** kuis mata pelajaran memakai mekanisme yang sama dengan TKA pada pembuatan soal dan tampilan siswa. Pipeline bank soal → kuis tidak diubah; hanya cabang `adalahMapelTka` yang dibuka untuk mapel biasa.
+- **Pembuatan soal (semua mapel):**
+  - **Bahan bacaan & format lanjutan:** panel lipat di editor soal (kotak bacaan HTML + tabel, pratinjau, tombol rumus, label kolom B/S). Terbuka otomatis bila soal sudah berisi. Materi tetap dan domain penilaian tetap khusus TKA (mapel biasa tetap memakai TP).
+  - **Rumus `$…$` (KaTeX):** aktif bawaan untuk soal baru di mapel **Matematika** (dan semua TKA seperti sebelumnya); mapel lain lewat centang di editor. **Impor** dan **AI** kini menyalakan `rumus` otomatis bila teks memuat pola rumus, atau bila file berisi `rumus: true` — berlaku untuk semua format (sebelumnya hanya ekspor tka2026, sehingga JSON TKA berformat LMS menampilkan `$…$` mentah).
+  - **AI penulis soal (akun admin):** narasi/bacaan panjang masuk kotak bacaan, `teks` hanya pertanyaan singkat — untuk mapel biasa pada level stimulus **sedang/kaya** (level «ringan» tetap di teks soal). Prompt server memakai `stimulus` untuk semua mapel dan meminta notasi LaTeX di mapel Matematika.
+  - Template impor JSON mapel memuat contoh `stimulus` dan catatan rumus.
+- **Pengerjaan siswa (`/siswa/kuis`) disamakan dengan TKA:**
+  - **Layout:** dua kolom (bacaan/gambar di kiri, soal di kanan) bila soal punya bacaan atau gambar.
+  - **Alat bantu:** ragu-ragu, status «sebagian» (B/S dan menjodohkan), zoom huruf A−/A+, bar progres, navigasi panah keyboard.
+  - **Mengirim:** dialog **Tinjau & Kirim** (ringkasan terjawab/sebagian/kosong/ragu, ketuk nomor untuk kembali); penilaian SLM/STS/SAS diberi catatan tidak bisa diulang.
+  - **Timer:** berbasis tenggat (mulai + durasi); **tetap berjalan** saat siswa keluar; kirim otomatis sekali saat habis. Draf lama (hanya `sisaDetik`) dimigrasi tanpa kehilangan sisa waktu. Draf kedaluwarsa tanpa jawaban tidak dikirim (tidak membuat percobaan kosong bernilai 0).
+- **Tidak berubah:** jadwal/token tidak ditegakkan di kuis mapel (hanya TKA); batas percobaan; halaman TKA; skor di server.
+- File LMS: `src/components/soal/TkaFieldEditor.tsx`, `src/components/soal/AiSoalPanel.tsx`, `src/lib/importSoal.ts`, `src/lib/matematika.ts`, `src/lib/tkaAkses.ts`, `src/lib/soal.ts`, `src/pages/SoalEditor.tsx`, `src/pages/siswa/SiswaKuis.tsx`.
+- File SDM01Penilaian: `functions/generateSoalLmsAi.js`.
+- Antiregresi: §Soal.MapelSeperti TKA, §Siswa.KuisMapelSeperti TKA.
+- Deploy: **functions:generateSoalLmsAi** dulu (`firebase deploy --only functions:generateSoalLmsAi` di SDM01Penilaian), lalu hosting LMS (`npm run deploy`). Tanpa deploy function, AI mapel tetap berjalan tetapi bacaan belum dipisah ke kotak bacaan.
+
 ## 2026-11-30m — Pilihan jawaban: HTML RTL Arab + auto-dir
 
 - **Masalah:** menempel HTML seperti `<span dir="rtl" lang="ar">مُدَرِّسٌ</span>` di pilihan jawaban (input teks biasa) tampil sebagai markup mentah di pratinjau/siswa; DOMPurify `bersihHtml` sebelumnya menolak `span` dan atribut `dir`/`lang`.

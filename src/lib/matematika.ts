@@ -74,6 +74,29 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;')
 }
 
+/** true bila teks memuat pola rumus `$...$` (sebaris, satu baris) atau `$$...$$`. */
+export function punyaPolaRumus(...teks: (string | undefined | null)[]): boolean {
+  const pola = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/
+  return teks.some((t) => typeof t === 'string' && t.includes('$') && pola.test(t))
+}
+
+/** true bila bagian teks soal (teks, bacaan, pembahasan, opsi, pernyataan) memuat pola rumus. */
+export function soalMemuatRumus(s: {
+  teks?: string
+  stimulus?: string
+  pembahasan?: string
+  opsi?: { teks?: string }[]
+  pernyataan?: { teks?: string }[]
+}): boolean {
+  return punyaPolaRumus(
+    s.teks,
+    s.stimulus,
+    s.pembahasan,
+    ...(Array.isArray(s.opsi) ? s.opsi.map((o) => o?.teks) : []),
+    ...(Array.isArray(s.pernyataan) ? s.pernyataan.map((p) => p?.teks) : []),
+  )
+}
+
 /** Ganti rumus pada HTML yang SUDAH bersih. Bila KaTeX belum siap, kembalikan apa adanya. */
 export function htmlDenganRumus(html: string): string {
   if (!katex || !html.includes('$')) return html

@@ -1,3 +1,24 @@
+## §Soal.MapelSeperti TKA — bacaan, rumus, dan AI penulis soal untuk semua mapel (2026-11-30n)
+
+1. **Satu mesin, bukan dua.** Mapel biasa dan TKA memakai editor/bank soal/wizard kuis yang sama. Jangan membuat editor terpisah untuk mapel; perbedaan hanya lewat `adalahMapelTka` (materi tetap, domain, tipe soal PG/PGK/BS, tahap try out).
+2. `perluEditorTka(soal, mapel)` bernilai true untuk mapel mana pun yang terisi. Pada mapel biasa `TkaFieldEditor` tampil sebagai **panel lipat** (`<details>`), tanpa isian Materi (kecuali soal lama sudah bermateri) dan tanpa efek otomatis yang mengubah soal saat dibuka. Jangan menambahkan efek yang menyetel `rumus`/`tipeMateri` otomatis untuk mapel biasa: membuka soal tidak boleh mengubah isi paket.
+3. **Rumus `$…$`:** `rumusAktifBawaan(mapel)` (TKA atau nama mapel memuat «matematika») hanya menentukan nilai awal soal BARU (`SoalEditor.tambahSoal`, `buatPaket`). Soal lama tidak disentuh. `soal.rumus` tetap satu-satunya penentu render KaTeX di `SoalTampil`/`StimulusSoal`; mapel lain tidak merender `$` kecuali bertanda.
+4. **Deteksi otomatis:** `normalisasiSoalDariImport` dan `AiSoalPanel` memanggil `soalMemuatRumus` dan menyalakan `rumus: true` bila ada pola `$…$` / `$$…$$` pada teks, bacaan, opsi, pernyataan, atau pembahasan, atau bila file berisi `rumus: true`. Jangan dibatasi lagi hanya ke format tka2026. Catatan: dua tanda `$` terpisah pada satu baris (mis. harga) dapat terbaca sebagai rumus; guru dapat mematikan centang di editor, dan teks uang ditulis «Rp».
+5. **AI penulis soal (UID admin):** pemindahan narasi ke `stimulus` — TKA: semua level kecuali «tanpa»; mapel biasa: hanya level «sedang»/«kaya». Server (`generateSoalLmsAi.js`) dan klien (`AiSoalPanel`) harus tetap sejalan: kondisi `pisahStimulus` di server = `pindahkan` di klien. Prompt notasi LaTeX hanya untuk mapel memuat «matematika». Gambar lama dilepas saat soal ditulis ulang (tidak berubah).
+6. **Impor:** parser sudah menerima `stimulus`/`labelBenar`/`indikator` untuk semua mapel; template JSON mapel kini memuat contoh `stimulus`. Template CSV mapel belum memiliki kolom stimulus (sengaja tidak diubah).
+7. Cetak soal (`exportKuisCetak.ts`) menampilkan stimulus untuk semua mapel tetapi **tidak** merender KaTeX (`$…$` tampil mentah) — keterbatasan lama yang sama dengan TKA.
+
+## §Siswa.KuisMapelSeperti TKA — halaman pengerjaan kuis mapel (2026-11-30n)
+
+1. `KerjakanKuis` di `SiswaKuis.tsx` mengikuti struktur `KerjakanTka` (kelas `tka-*` dari `tka.css`, di-import eksplisit). Salinan helper (`statusJawab`, kunci zoom `tka_zoom_v1`) sengaja terpisah dari `SiswaTka.tsx`; bila salah satu halaman diperbaiki (mis. aturan status «sebagian»), periksa dan samakan yang lain.
+2. **Timer berbasis tenggat:** `mulaiMs + durasiMenit`. `waktuSelesai` **tidak** dipakai di kuis mapel — jadwal/token tidak ditegakkan di sisi siswa untuk mapel, sehingga memakainya akan mengirim otomatis jawaban kosong pada kuis yang `waktuSelesai`-nya sudah lewat. Jangan menyamakan dengan `hitungBerakhir` milik TKA tanpa lebih dulu menambahkan penegakan jadwal di daftar kuis.
+3. **Migrasi draf lama:** draf `lms_kuis_progress_v2_*` tanpa `mulaiMs` tetapi dengan `sisaDetik` dikonversi (`tentukanMulai`) agar sisa waktu tidak hilang/bertambah. Field `sisaDetik` tidak ditulis lagi; kartu daftar menghitung sisa dari `mulaiMs` (`sisaDrafDetik`). Format kunci progress (`lms_kuis_progress_v2_`) jangan diganti.
+4. **Kirim otomatis sekali** (`autoRef`). Bila belum ada jawaban sama sekali saat waktu habis, **tidak mengirim** (dialog «Waktu habis», draf dihapus) agar tidak membuat percobaan kosong bernilai 0. Bila kirim otomatis gagal, dialog Tinjau terbuka dengan tombol «Kirim jawaban» untuk mencoba lagi (jangan mengandalkan `alert`).
+5. `flush()` tidak boleh menulis draf setelah kirim berhasil (`selesaiRef`); sebelumnya cleanup unmount menulis ulang draf yang baru dihapus.
+6. Mengirim lewat dialog **Tinjau & Kirim** (tombol di soal terakhir dan tautan «Tinjau semua jawaban»); jangan mengembalikan tombol kirim langsung. Penjaga kirim ganda: `kirimRef`.
+7. Batas percobaan tetap seperti sebelumnya: latihan boleh diulang; SLM/STS/SAS satu kali hanya dibatasi UI (server belum menegakkan untuk mapel). Skor tetap dari `nilaiKuisLms`.
+8. Layout dua kolom memakai `punyaStimulus(soal)` (bacaan, media bacaan, atau gambar). `SoalTampil` harus diberi `tanpaStimulus={pisah}` agar bacaan tidak tampil ganda.
+
 ## §Kuis.OpsiHtmlRtl — HTML terbatas + RTL Arab di pilihan jawaban (2026-11-30m)
 
 1. **`bersihHtml`** wajib mengizinkan tag `span` dan atribut `dir` + `lang` (selaras `bersihHtmlMateri`). Jangan kembali ke `ALLOWED_ATTR: []` atau daftar tag tanpa `span` — teks Arab di soal/opsi akan hilang atribut arahnya.

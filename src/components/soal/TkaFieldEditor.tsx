@@ -1,12 +1,16 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import StimulusSoal from './StimulusSoal'
 import { adalahMapelTka, materiTkaUntuk } from '../../lib/tkaAkses'
 import type { Soal, DomainTka } from '../../types/soal'
 import { normalisasiDomainTka, URUTAN_DOMAIN_TKA, NAMA_DOMAIN_TKA, DESKRIPSI_DOMAIN_TKA } from '../../types/soal'
 
-/** Editor field khusus TKA hanya untuk ruang TKA atau soal yang sudah memuat field TKA. */
+/**
+ * Editor bahan bacaan/rumus/label B-S tampil untuk SEMUA mapel (bukan hanya TKA) — soal mata pelajaran
+ * memakai mekanisme yang sama dengan TKA (ANTIREGRESI §Soal.MapelSeperti TKA). Pada mapel biasa bagian ini
+ * berupa panel lipat; materi tetap dan domain penilaian tetap khusus TKA.
+ */
 export function perluEditorTka(soal: Soal, mapel?: string): boolean {
-  return adalahMapelTka(mapel) || !!soal.stimulus || !!soal.rumus || !!soal.tipeMateri
+  return !!mapel || adalahMapelTka(mapel) || !!soal.stimulus || !!soal.rumus || !!soal.tipeMateri
 }
 
 /**
@@ -32,6 +36,13 @@ export default function TkaFieldEditor({
   const tka = adalahMapelTka(mapel)
   const saran = materiTkaUntuk(mapel)
   const materiTerkunci = !!paketMateri
+  // Mapel biasa: panel lipat, terbuka otomatis bila soal sudah punya bacaan/rumus/label.
+  const [terbuka, setTerbuka] = useState(
+    () =>
+      !!soal.stimulus?.trim() || !!soal.rumus || (soal.tipe === 'bs' && (!!soal.labelBenar || !!soal.labelSalah)),
+  )
+  // Materi tetap hanya untuk TKA; mapel biasa memakai TP (kecuali soal lama sudah bermateri).
+  const tampilMateri = tka || !!soal.tipeMateri
   const set = (patch: Partial<Soal>) => onChange({ ...soal, ...patch } as Soal)
 
   // Samakan materi soal dengan paket bila paket sudah menetapkan materi.
@@ -48,13 +59,16 @@ export default function TkaFieldEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tka, soal.id])
 
-  return (
-    <section className="tka-editor" aria-label="Pengaturan TKA">
-      <div className="soal-blok-kepala">
-        <h4 className="soal-blok-judul">Bahan bacaan &amp; pengaturan TKA</h4>
-        <span className="soal-sekat" />
-        <span className="tka-editor-bantu">Opsional</span>
-      </div>
+  const kepala = (
+    <div className="soal-blok-kepala">
+      <h4 className="soal-blok-judul">{tka ? 'Bahan bacaan & pengaturan TKA' : 'Bahan bacaan, rumus & format lanjutan'}</h4>
+      <span className="soal-sekat" />
+      <span className="tka-editor-bantu">Opsional</span>
+    </div>
+  )
+
+  const isi = (
+    <>
 
       <label className="tka-editor-kolom">
         <span>Bahan bacaan / stimulus</span>
@@ -79,6 +93,7 @@ export default function TkaFieldEditor({
       )}
 
       <div className="tka-editor-baris">
+        {tampilMateri && (
         <label className="tka-editor-kolom">
           <span>Materi</span>
           {saran.length > 0 ? (
@@ -118,6 +133,7 @@ export default function TkaFieldEditor({
             </datalist>
           )}
         </label>
+        )}
 
         <label className="tka-editor-cek">
           <input type="checkbox" checked={!!soal.rumus} onChange={(e) => set({ rumus: e.target.checked || undefined })} />
@@ -185,6 +201,28 @@ export default function TkaFieldEditor({
           </label>
         </div>
       )}
-    </section>
+    </>
+  )
+
+  if (tka) {
+    return (
+      <section className="tka-editor" aria-label="Pengaturan TKA">
+        {kepala}
+        {isi}
+      </section>
+    )
+  }
+
+  return (
+    <details
+      className="tka-editor tka-editor--mapel"
+      open={terbuka}
+      onToggle={(e) => setTerbuka((e.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary className="tka-editor-ringkas" style={{ cursor: 'pointer' }}>
+        {kepala}
+      </summary>
+      {terbuka && isi}
+    </details>
   )
 }

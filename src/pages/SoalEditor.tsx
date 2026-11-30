@@ -23,7 +23,7 @@ import { getTpMapelKelas } from '../lib/tpData'
 import type { TpRingkas } from '../types/materi'
 import type { PaketSoal, Soal, TipeSoal } from '../types/soal'
 import { BATAS_SOAL_PER_PAKET, NAMA_TIPE, URUTAN_TIPE, normalisasiKompleksitas } from '../types/soal'
-import { adalahMapelTka, materiTkaUntuk, TIPE_SOAL_TKA } from '../lib/tkaAkses'
+import { adalahMapelTka, materiTkaUntuk, rumusAktifBawaan, TIPE_SOAL_TKA } from '../lib/tkaAkses'
 import '../styles/soal.css'
 
 type StatusSimpan = 'tersimpan' | 'menunggu' | 'menyimpan' | 'gagal'
@@ -188,7 +188,7 @@ export default function SoalEditor() {
     if (paket.tipeMateri) {
       ;(s as { tipeMateri?: string }).tipeMateri = paket.tipeMateri
     }
-    if (adalahMapelTka(paket.mapel)) {
+    if (rumusAktifBawaan(paket.mapel)) {
       ;(s as { rumus?: boolean }).rumus = true
     }
     const idx = soalList.length ? aktifIdx + 1 : 0

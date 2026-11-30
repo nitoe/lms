@@ -5,7 +5,8 @@ import {
   type LevelStimulusAi,
 } from '../../lib/generateSoalAi'
 import type { KompleksitasSoal, Soal } from '../../types/soal'
-import { adalahMapelTka } from '../../lib/tkaAkses'
+import { adalahMapelTka, rumusAktifBawaan } from '../../lib/tkaAkses'
+import { soalMemuatRumus } from '../../lib/matematika'
 import { NAMA_KOMPLEKSITAS, NAMA_TIPE, normalisasiKompleksitas } from '../../types/soal'
 
 const OPSI_STIMULUS: { id: LevelStimulusAi; label: string; deskripsi: string }[] = [
@@ -91,11 +92,13 @@ export default function AiSoalPanel({
       const { butuhGambar: _b, petunjukGambar: _p, ...isi } = draf
       const tka = adalahMapelTka(mapel)
       const level = levelStimulus
-      // TKA: teks panjang dari AI masuk ke kotak stimulus; pertanyaan singkat di teks soal.
-      // Mapel biasa: perilaku lama (semua di teks soal). ANTIREGRESI §86.
+      // Semua mapel (ANTIREGRESI §86 + §Soal.MapelSeperti TKA): teks panjang dari AI masuk ke kotak
+      // stimulus; pertanyaan singkat di teks soal. TKA: setiap level selain «tanpa». Mapel biasa: hanya
+      // level «sedang»/«kaya» — level «ringan» (konteks 1–2 kalimat) tetap di teks soal.
       let stimulus: string | undefined = (draf as { stimulus?: string }).stimulus?.trim() || undefined
       let teksHasil = teksBaru
-      if (tka && level && level !== 'tanpa') {
+      const pindahkan = tka ? !!level && level !== 'tanpa' : level === 'sedang' || level === 'kaya'
+      if (pindahkan) {
         if (!stimulus) {
           stimulus = teksBaru
           teksHasil =
@@ -106,10 +109,14 @@ export default function AiSoalPanel({
                 : 'Berdasarkan bacaan di atas, pilihlah jawaban yang tepat.'
         }
       }
+      const hasil = { ...isi, teks: teksHasil, ...(stimulus ? { stimulus } : {}) }
+      // Rumus `$...$` aktif bila mapel TKA/Matematika atau AI menulis pola rumus.
+      const rumus = rumusAktifBawaan(mapel) || soalMemuatRumus(hasil as Parameters<typeof soalMemuatRumus>[0])
       onTerapkan({
         ...isi,
         teks: teksHasil,
         ...(stimulus ? { stimulus } : {}),
+        ...(rumus ? { rumus: true } : {}),
         id: soal.id,
         // Gambar lama sering tidak cocok dengan narasi baru — lepas agar guru pilih ulang / AI ilustrasi.
         gambarId: undefined,

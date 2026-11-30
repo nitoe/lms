@@ -66,6 +66,15 @@ export function adalahKelasTka(kelas: string | null | undefined): boolean {
   return (KELAS_TKA as readonly string[]).includes(k) || k === KELAS_TKA_BANK
 }
 
+/**
+ * Soal baru memakai rumus `$...$` (KaTeX) secara bawaan: semua mapel TKA dan mapel Matematika.
+ * Mapel lain: guru mencentang sendiri di editor, atau otomatis saat impor/AI menghasilkan pola rumus
+ * (ANTIREGRESI §Soal.MapelSeperti TKA).
+ */
+export function rumusAktifBawaan(mapel: string | null | undefined): boolean {
+  return adalahMapelTka(mapel) || /matematika/i.test(String(mapel ?? ''))
+}
+
 export function materiTkaUntuk(mapel: string | null | undefined): readonly string[] {
   if (!mapel || !adalahMapelTka(mapel)) return []
   return MATERI_TKA[mapel as MapelTkaNama] ?? []

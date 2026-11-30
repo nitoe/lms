@@ -8,18 +8,27 @@ import { adalahMapelTka } from '../../lib/tkaAkses'
 import { NAMA_JENIS_PENILAIAN_SISWA } from '../../types/kuis'
 import type { JawabanSoal } from '../../types/soal'
 import SoalTampil from '../../components/soal/SoalTampil'
+import StimulusSoal, { punyaStimulus } from '../../components/soal/StimulusSoal'
 import SoalErrorBoundary from '../../components/SoalErrorBoundary'
 import SiswaIcon from './SiswaIcon'
 import SiswaLatihanMandiri from './SiswaLatihanMandiri'
 import { aksenMapel } from '../../lib/uiAksen'
 import '../../styles/soal.css'
+import '../../styles/tka.css'
 
 const PROGRESS_PREFIX = 'lms_kuis_progress_v2_'
+/** Ukuran huruf dibagi dengan halaman TKA (kunci sama) agar preferensi siswa konsisten. */
+const ZOOM_KEY = 'tka_zoom_v1'
 
 type Progress = {
   jawaban: Record<string, JawabanSoal>
   idx: number
+  /** Draf lama (sebelum timer berbasis tenggat). Hanya dibaca untuk migrasi, tidak ditulis lagi. */
   sisaDetik?: number
+  /** Penanda ragu-ragu (id soal). */
+  ragu?: string[]
+  /** Waktu mulai (ms epoch) — dasar tenggat timer. */
+  mulaiMs?: number
   updatedAt: number
 }
 
@@ -92,6 +101,45 @@ function clearProgress(siswaId: string, kuisId: string) {
   } catch {
     /* ignore */
   }
+}
+
+/** Waktu mulai pengerjaan: dari draf (mulaiMs), migrasi draf lama (sisaDetik), atau sekarang. */
+function tentukanMulai(saved: Progress | null, durasiMenit: number): number {
+  const now = Date.now()
+  if (saved && typeof saved.mulaiMs === 'number' && saved.mulaiMs > 0) return saved.mulaiMs
+  if (saved && durasiMenit > 0 && typeof saved.sisaDetik === 'number' && saved.sisaDetik >= 0) {
+    const terpakai = Math.max(0, durasiMenit * 60 - saved.sisaDetik)
+    return now - terpakai * 1000
+  }
+  return now
+}
+
+/** Sisa detik draf untuk kartu daftar (berbasis tenggat; draf lama memakai sisaDetik tersimpan). */
+function sisaDrafDetik(durasiMenit: number | undefined, saved: Progress | null): number | undefined {
+  if (!saved || !durasiMenit || durasiMenit <= 0) return undefined
+  if (typeof saved.mulaiMs === 'number' && saved.mulaiMs > 0) {
+    return Math.max(0, Math.ceil((saved.mulaiMs + durasiMenit * 60_000 - Date.now()) / 1000))
+  }
+  return typeof saved.sisaDetik === 'number' ? saved.sisaDetik : undefined
+}
+
+type StatusJawab = 'kosong' | 'sebagian' | 'lengkap'
+
+/** Kosong / sebagian (mis. tabel B/S baru terisi sebagian) / lengkap — sama dengan halaman TKA. */
+function statusJawab(soal: SoalKuis, v: JawabanSoal | undefined): StatusJawab {
+  if (v == null || v === '') return 'kosong'
+  if (Array.isArray(v)) return v.length === 0 ? 'kosong' : 'lengkap'
+  if (typeof v === 'object') {
+    const n = Object.keys(v).length
+    if (n === 0) return 'kosong'
+    if (soal.tipe === 'bs') return n < soal.pernyataan.length ? 'sebagian' : 'lengkap'
+    if (soal.tipe === 'jodoh') {
+      const terisi = Object.values(v as Record<string, string>).filter(Boolean).length
+      return terisi < soal.pasangan.length ? 'sebagian' : 'lengkap'
+    }
+    return 'lengkap'
+  }
+  return 'lengkap'
 }
 
 /**
@@ -535,7 +583,7 @@ export default function SiswaKuis() {
               {grup.items.map((k) => {
                 const saved = siswaId ? loadProgress(siswaId, k.id) : null
                 const nJawab = saved ? Object.keys(saved.jawaban ?? {}).length : 0
-                const sisa = saved?.sisaDetik
+                const sisa = sisaDrafDetik(k.durasiMenit, saved)
                 const riwayat = riwayatMap[k.id] ?? []
                 const sudahKirim = riwayat.length > 0
                 const terakhir = riwayat[0]
@@ -589,7 +637,9 @@ export default function SiswaKuis() {
                         <div className="sw-kat-card-note sw-kat-card-note--warn">
                           Draf tersimpan · {nJawab} soal terjawab
                           {typeof sisa === 'number' && k.durasiMenit
-                            ? ` · sisa ${Math.floor(sisa / 60)}:${String(sisa % 60).padStart(2, '0')}`
+                            ? sisa <= 0
+                              ? ' · waktu habis (jawaban dikirim otomatis saat dibuka)'
+                              : ` · sisa ${Math.floor(sisa / 60)}:${String(sisa % 60).padStart(2, '0')}`
                             : ''}
                         </div>
                       )}
@@ -734,42 +784,46 @@ function KerjakanKuis({
   onSelesai: () => void
   onKirimSukses: (h: HasilKirim) => void
 }) {
+  const soalList: SoalKuis[] = useMemo(() => (Array.isArray(kuis.soal) ? kuis.soal : []), [kuis.soal])
   const awalRef = useRef<Progress | null | undefined>(undefined)
   if (awalRef.current === undefined) {
     awalRef.current = dariAwal ? null : loadProgress(siswaId, kuis.id)
   }
   const saved = awalRef.current
 
-  const [idx, setIdx] = useState(() => {
-    if (saved && typeof saved.idx === 'number') {
-      return Math.min(Math.max(0, saved.idx), Math.max(0, (kuis.soal?.length ?? 1) - 1))
-    }
-    return 0
-  })
+  const durasiMenit = kuis.durasiMenit && kuis.durasiMenit > 0 ? kuis.durasiMenit : 0
+  const punyaTimer = durasiMenit > 0
+  // Timer berbasis tenggat (sama seperti TKA): mulai + durasi. Waktu tetap berjalan saat siswa keluar.
+  // `waktuSelesai` kuis mapel sengaja TIDAK dipakai (tidak pernah ditegakkan di kuis mapel) —
+  // ANTIREGRESI §Siswa.KuisMapelSeperti TKA.
+  const mulaiMs = useRef(tentukanMulai(saved, durasiMenit)).current
+  const berakhirMs = punyaTimer ? mulaiMs + durasiMenit * 60_000 : null
+
+  const [idx, setIdx] = useState(() =>
+    saved && typeof saved.idx === 'number' ? Math.min(Math.max(0, saved.idx), Math.max(0, soalList.length - 1)) : 0,
+  )
   const [jawaban, setJawaban] = useState<Record<string, JawabanSoal>>(() => saved?.jawaban ?? {})
+  const [ragu, setRagu] = useState<string[]>(() => (Array.isArray(saved?.ragu) ? (saved!.ragu as string[]) : []))
+  const [sekarang, setSekarang] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
-  const [sisaDetik, setSisaDetik] = useState(() => {
-    if (saved && typeof saved.sisaDetik === 'number' && saved.sisaDetik >= 0) return saved.sisaDetik
-    return (kuis.durasiMenit ?? 0) * 60
-  })
-  const [confirmKeluar, setConfirmKeluar] = useState(false)
-
-  // Tutup tab / refresh: minta konfirmasi browser (ANTIREGRESI §100)
-  useEffect(() => {
-    const pesan = 'Kamu masih mengerjakan kuis. Progress draf tersimpan di perangkat ini.'
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = pesan
-      return pesan
+  const [galat, setGalat] = useState('')
+  const [tinjau, setTinjau] = useState(false)
+  const [habisKosong, setHabisKosong] = useState(false)
+  const [konfirmKeluar, setKonfirmKeluar] = useState(false)
+  const [zoom, setZoom] = useState(() => {
+    try {
+      const z = Number(localStorage.getItem(ZOOM_KEY))
+      return z >= 0.9 && z <= 1.5 ? z : 1
+    } catch {
+      return 1
     }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [])
+  })
+  const kirimRef = useRef(false)
+  const selesaiRef = useRef(false)
+  const autoRef = useRef(false)
+  const stateRef = useRef({ jawaban, ragu, idx })
+  stateRef.current = { jawaban, ragu, idx }
 
-  const stateRef = useRef({ jawaban, idx, sisaDetik })
-  stateRef.current = { jawaban, idx, sisaDetik }
-
-  const soalList: SoalKuis[] = Array.isArray(kuis.soal) ? kuis.soal : []
   const safeIdx = soalList.length ? Math.min(Math.max(0, idx), soalList.length - 1) : 0
   const soal = soalList[safeIdx]
   // Jaga idx tetap dalam rentang (data korup / restore)
@@ -777,62 +831,43 @@ function KerjakanKuis({
     if (!soalList.length) return
     if (idx < 0 || idx >= soalList.length) setIdx(Math.min(Math.max(0, idx), soalList.length - 1))
   }, [idx, soalList.length])
-  const seed = `${siswaId}:${kuis.id}`
-  const punyaTimer = !!(kuis.durasiMenit && kuis.durasiMenit > 0)
 
-  const sudahJawab = useCallback(
-    (id: string) => {
-      const v = jawaban[id]
-      if (v == null || v === '') return false
-      if (Array.isArray(v) && v.length === 0) return false
-      if (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0) return false
-      return true
-    },
-    [jawaban],
-  )
+  const sisaDetik = berakhirMs ? Math.max(0, Math.ceil((berakhirMs - sekarang) / 1000)) : null
+  const waktuHabis = sisaDetik !== null && sisaDetik <= 0
 
-  function flushProgress() {
+  const status = useMemo(() => soalList.map((s) => statusJawab(s, jawaban[s.id])), [soalList, jawaban])
+  const nLengkap = status.filter((s) => s === 'lengkap').length
+  const nKosong = status.filter((s) => s === 'kosong').length
+  const nSebagian = status.length - nLengkap - nKosong
+  const adaJawaban = nLengkap + nSebagian > 0
+
+  const flush = useCallback(() => {
+    if (selesaiRef.current) return
     const s = stateRef.current
-    saveProgress(siswaId, kuis.id, {
-      jawaban: s.jawaban,
-      idx: s.idx,
-      sisaDetik: punyaTimer ? s.sisaDetik : undefined,
-      updatedAt: Date.now(),
-    })
-  }
+    saveProgress(siswaId, kuis.id, { jawaban: s.jawaban, ragu: s.ragu, idx: s.idx, mulaiMs, updatedAt: Date.now() })
+  }, [siswaId, kuis.id, mulaiMs])
 
   useEffect(() => {
-    saveProgress(siswaId, kuis.id, {
-      jawaban,
-      idx,
-      sisaDetik: punyaTimer ? sisaDetik : undefined,
-      updatedAt: Date.now(),
-    })
-  }, [jawaban, idx, sisaDetik, siswaId, kuis.id, punyaTimer])
+    flush()
+  }, [jawaban, ragu, idx, flush])
+
+  useEffect(() => () => flush(), [flush])
 
   useEffect(() => {
-    return () => {
-      flushProgress()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siswaId, kuis.id])
-
-  useEffect(() => {
-    if (!punyaTimer) return
-    const t = setInterval(() => setSisaDetik((s) => Math.max(0, s - 1)), 1000)
+    const t = setInterval(() => setSekarang(Date.now()), 1000)
     return () => clearInterval(t)
-  }, [punyaTimer])
+  }, [])
 
+  // Tutup tab / refresh: simpan draf dan minta konfirmasi browser (ANTIREGRESI §100).
   useEffect(() => {
-    const handler = (e: BeforeUnloadEvent) => {
-      flushProgress()
+    const h = (e: BeforeUnloadEvent) => {
+      flush()
       e.preventDefault()
       e.returnValue = ''
     }
-    window.addEventListener('beforeunload', handler)
-    return () => window.removeEventListener('beforeunload', handler)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siswaId, kuis.id])
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [flush])
 
   useEffect(() => {
     const nav = document.querySelector('.sw-nav') as HTMLElement | null
@@ -845,22 +880,37 @@ function KerjakanKuis({
     }
   }, [])
 
-  const menit = Math.floor(sisaDetik / 60)
-  const detik = sisaDetik % 60
-  const waktuHabis = punyaTimer && sisaDetik <= 0
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [idx])
 
-  async function kirim() {
-    if (waktuHabis && Object.keys(jawaban).length === 0) return
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      if (tinjau || konfirmKeluar || habisKosong) return
+      if (e.key === 'ArrowRight') setIdx((i) => Math.min(i + 1, soalList.length - 1))
+      if (e.key === 'ArrowLeft') setIdx((i) => Math.max(0, i - 1))
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [soalList.length, tinjau, konfirmKeluar, habisKosong])
+
+  const kirim = useCallback(async () => {
+    if (kirimRef.current) return
+    kirimRef.current = true
     setBusy(true)
+    setGalat('')
     try {
       const fn = httpsCallable(functions, 'nilaiKuisLms')
-      const res = await fn({ kuisId: kuis.id, jawaban })
+      const res = await fn({ kuisId: kuis.id, jawaban: stateRef.current.jawaban })
       const data = res.data as {
         skor?: number
         totalPoin?: number
         percobaan?: number
         status?: string
       }
+      selesaiRef.current = true
       clearProgress(siswaId, kuis.id)
       onKirimSukses({
         kuis,
@@ -870,22 +920,41 @@ function KerjakanKuis({
         status: data?.status ?? 'selesai',
       })
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Gagal mengirim jawaban.'
-      alert(msg)
-    } finally {
+      kirimRef.current = false
       setBusy(false)
+      setGalat(e instanceof Error ? e.message : 'Gagal mengirim jawaban. Periksa koneksi lalu coba lagi.')
+      // Pada kirim otomatis yang gagal, tampilkan dialog agar siswa bisa mengirim ulang.
+      setTinjau(true)
+    }
+  }, [kuis, siswaId, onKirimSukses])
+
+  // Waktu habis → kirim otomatis sekali. Bila belum ada jawaban sama sekali, tidak ada yang dikirim
+  // (hindari percobaan kosong bernilai 0 pada draf lama yang kedaluwarsa).
+  useEffect(() => {
+    if (!waktuHabis || autoRef.current) return
+    autoRef.current = true
+    if (adaJawaban) void kirim()
+    else setHabisKosong(true)
+  }, [waktuHabis, adaJawaban, kirim])
+
+  function keluarTanpaKirim() {
+    selesaiRef.current = true
+    clearProgress(siswaId, kuis.id)
+    onSelesai()
+  }
+
+  function setZoomSimpan(z: number) {
+    const v = Math.min(1.5, Math.max(0.9, Math.round(z * 100) / 100))
+    setZoom(v)
+    try {
+      localStorage.setItem(ZOOM_KEY, String(v))
+    } catch {
+      /* abaikan */
     }
   }
 
-  function mintaKeluar() {
-    flushProgress()
-    setConfirmKeluar(true)
-  }
-
-  function konfirmasiKeluar() {
-    flushProgress()
-    setConfirmKeluar(false)
-    onSelesai()
+  function toggleRagu(id: string) {
+    setRagu((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]))
   }
 
   if (!soal) {
@@ -901,123 +970,272 @@ function KerjakanKuis({
     )
   }
 
+  const menit = sisaDetik !== null ? Math.floor(sisaDetik / 60) : 0
+  const detik = sisaDetik !== null ? sisaDetik % 60 : 0
+  const terakhir = safeIdx === soalList.length - 1
+  const pisah = punyaStimulus(soal)
+  const persen = soalList.length ? Math.round((nLengkap / soalList.length) * 100) : 0
+  const kirimSekali = (kuis.jenisPenilaian ?? 'latihan') !== 'latihan'
+
   return (
-    <div className="sw-kuis-kerja">
-      <header className="sw-kuis-kerja-head">
+    <div className="sw-kuis-kerja tka-kerja" style={{ ['--tka-zoom' as string]: String(zoom) }}>
+      <header className="sw-kuis-kerja-head tka-kepala">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-slate-800">{kuis.judul}</div>
           <div className="text-xs text-slate-500">
-            Soal {idx + 1} dari {soalList.length}
-            <span className="ml-2 font-medium text-emerald-600">· Progres tersimpan</span>
+            Soal {safeIdx + 1} dari {soalList.length}
+            <span className="ml-2 font-medium text-emerald-600">· Tersimpan otomatis</span>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {punyaTimer ? (
-            <div
-              className={`rounded-full px-3 py-1 font-mono text-sm font-semibold ${
-                sisaDetik < 60 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'
-              }`}
-            >
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="tka-zoom" role="group" aria-label="Ukuran huruf">
+            <button type="button" onClick={() => setZoomSimpan(zoom - 0.1)} disabled={zoom <= 0.9} aria-label="Perkecil huruf">
+              A−
+            </button>
+            <button type="button" onClick={() => setZoomSimpan(zoom + 0.1)} disabled={zoom >= 1.5} aria-label="Perbesar huruf">
+              A+
+            </button>
+          </div>
+          {sisaDetik !== null && (
+            <div className={`tka-timer ${sisaDetik < 60 ? 'tka-timer--habis' : sisaDetik < 300 ? 'tka-timer--hampir' : ''}`}>
               {String(menit).padStart(2, '0')}:{String(detik).padStart(2, '0')}
             </div>
-          ) : null}
-          <button type="button" onClick={mintaKeluar} className="sw-kuis-keluar">
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              flush()
+              setKonfirmKeluar(true)
+            }}
+            className="sw-kuis-keluar"
+          >
             Keluar
           </button>
         </div>
+        <div className="tka-progres" role="progressbar" aria-valuenow={persen} aria-valuemin={0} aria-valuemax={100} aria-label="Soal terjawab">
+          <div className="tka-progres-isi" style={{ width: `${persen}%` }} />
+        </div>
       </header>
 
-      <div className="sw-kuis-kerja-body">
-        <aside className="sw-kuis-nav" aria-label="Navigasi soal">
-          <div className="mb-2 text-xs font-semibold text-slate-500">Navigasi soal</div>
+      <div className="tka-badan">
+        <aside className="sw-kuis-nav tka-nav" aria-label="Navigasi soal">
+          <div className="mb-2 text-xs font-semibold text-slate-500">
+            {nLengkap}/{soalList.length} terjawab
+          </div>
           <div className="sw-kuis-nav-grid">
-            {soalList.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setIdx(i)}
-                className={
-                  i === idx
-                    ? 'sw-kuis-nav-btn sw-kuis-nav-btn--aktif'
-                    : sudahJawab(s.id)
-                      ? 'sw-kuis-nav-btn sw-kuis-nav-btn--jawab'
-                      : 'sw-kuis-nav-btn'
-                }
-              >
-                {i + 1}
-              </button>
-            ))}
+            {soalList.map((s, i) => {
+              const st = status[i]
+              const kls = [
+                'sw-kuis-nav-btn',
+                i === safeIdx ? 'sw-kuis-nav-btn--aktif' : st === 'lengkap' ? 'sw-kuis-nav-btn--jawab' : '',
+                st === 'sebagian' && i !== safeIdx ? 'tka-nav--sebagian' : '',
+                ragu.includes(s.id) ? 'tka-nav--ragu' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={kls}
+                  onClick={() => setIdx(i)}
+                  aria-label={`Soal ${i + 1}${ragu.includes(s.id) ? ', ragu-ragu' : ''}`}
+                >
+                  {i + 1}
+                </button>
+              )
+            })}
           </div>
           <div className="sw-kuis-nav-legend">
             <span>
-              <i className="sw-kuis-dot sw-kuis-dot--aktif" /> Sedang dikerjakan
+              <i className="sw-kuis-dot sw-kuis-dot--aktif" /> Sekarang
             </span>
             <span>
-              <i className="sw-kuis-dot sw-kuis-dot--jawab" /> Sudah dijawab
+              <i className="sw-kuis-dot sw-kuis-dot--jawab" /> Terjawab
+            </span>
+            <span>
+              <i className="sw-kuis-dot tka-dot--sebagian" /> Sebagian
+            </span>
+            <span>
+              <i className="sw-kuis-dot tka-dot--ragu" /> Ragu-ragu
             </span>
           </div>
         </aside>
 
-        <div className="sw-kuis-soal min-w-0">
-          {soal && soal.id ? (
-            <SoalErrorBoundary key={soal.id}>
-              <SoalTampil
-                soal={soal}
-                nomor={idx + 1}
-                jawaban={jawaban[soal.id]}
-                onJawab={(j) => setJawaban((prev) => ({ ...prev, [soal.id]: j }))}
-                seed={seed}
-              />
-            </SoalErrorBoundary>
-          ) : (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-              Soal nomor {idx + 1} tidak tersedia. Coba nomor lain.
-            </div>
-          )}
+        <div className={`tka-isi ${pisah ? 'tka-isi--dua' : ''}`}>
+          {pisah && <StimulusSoal soal={soal} className="tka-stimulus" />}
+          <div className="tka-soal min-w-0">
+            {soal.id ? (
+              <SoalErrorBoundary key={soal.id}>
+                <SoalTampil
+                  soal={soal}
+                  nomor={safeIdx + 1}
+                  jawaban={jawaban[soal.id]}
+                  onJawab={(j) => setJawaban((prev) => ({ ...prev, [soal.id]: j }))}
+                  seed={`${siswaId}:${kuis.id}`}
+                  tanpaStimulus={pisah}
+                />
+              </SoalErrorBoundary>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                Soal nomor {safeIdx + 1} tidak tersedia. Coba nomor lain.
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <footer className="sw-kuis-kerja-foot">
-        <button
-          type="button"
-          disabled={idx === 0}
-          onClick={() => setIdx((i) => i - 1)}
-          className="lms-btn-secondary text-sm"
-        >
+      {galat && !tinjau && (
+        <div className="tka-galat" role="alert">
+          {galat}
+        </div>
+      )}
+
+      <footer className="sw-kuis-kerja-foot tka-kaki">
+        <button type="button" disabled={safeIdx === 0} onClick={() => setIdx((i) => i - 1)} className="lms-btn-secondary text-sm">
           ← Sebelumnya
         </button>
-        <div className="sw-kuis-foot-meta">
-          {idx + 1} / {soalList.length}
-        </div>
-        {idx < soalList.length - 1 ? (
-          <button type="button" onClick={() => setIdx((i) => i + 1)} className="lms-btn-primary text-sm">
-            Berikutnya →
+        <button
+          type="button"
+          onClick={() => toggleRagu(soal.id)}
+          className={`tka-ragu ${ragu.includes(soal.id) ? 'tka-ragu--aktif' : ''}`}
+          aria-pressed={ragu.includes(soal.id)}
+        >
+          ⚑ Ragu-ragu
+        </button>
+        {terakhir ? (
+          <button type="button" onClick={() => setTinjau(true)} className="lms-btn-primary text-sm" disabled={busy}>
+            Tinjau &amp; Kirim
           </button>
         ) : (
-          <button
-            type="button"
-            disabled={busy || (!!waktuHabis && Object.keys(jawaban).length === 0)}
-            onClick={() => void kirim()}
-            className="lms-btn-primary text-sm"
-          >
-            {busy ? 'Mengirim…' : waktuHabis ? 'Waktu habis · Kirim' : 'Selesai & Kirim'}
+          <button type="button" onClick={() => setIdx((i) => i + 1)} className="lms-btn-primary text-sm">
+            Berikutnya →
           </button>
         )}
       </footer>
 
-      {confirmKeluar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-xl">
-            <h2 className="text-base font-bold text-slate-800">Keluar dari kuis?</h2>
-            <p className="text-sm text-slate-600">
-              Jawaban dan sisa waktu disimpan di perangkat ini. Saat kamu kembali, pengerjaan dilanjutkan
-              dari soal dan timer terakhir (selama belum dikirim).
+      {!terakhir && (
+        <div className="tka-tinjau-link">
+          <button type="button" onClick={() => setTinjau(true)} className="text-xs font-semibold text-muh-600 hover:underline">
+            Tinjau semua jawaban
+          </button>
+        </div>
+      )}
+
+      {tinjau && (
+        <div className="tka-overlay" role="dialog" aria-modal="true" aria-label="Tinjau jawaban">
+          <div className="tka-dialog tka-dialog--lebar">
+            <h2 className="tka-dialog-judul">Tinjau sebelum kirim</h2>
+            <div className="tka-ringkas">
+              <div>
+                <b>{nLengkap}</b>
+                <span>terjawab</span>
+              </div>
+              <div>
+                <b>{nSebagian}</b>
+                <span>sebagian</span>
+              </div>
+              <div>
+                <b>{nKosong}</b>
+                <span>kosong</span>
+              </div>
+              <div>
+                <b>{ragu.length}</b>
+                <span>ragu-ragu</span>
+              </div>
+            </div>
+            {nKosong > 0 || nSebagian > 0 || ragu.length > 0 ? (
+              <div className="tka-perhatian">
+                <p className="text-xs text-slate-600">Ketuk nomor untuk kembali ke soal yang perlu diperiksa:</p>
+                <div className="tka-perhatian-grid">
+                  {soalList.map((s, i) =>
+                    status[i] !== 'lengkap' || ragu.includes(s.id) ? (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`sw-kuis-nav-btn ${
+                          status[i] === 'kosong' ? '' : status[i] === 'sebagian' ? 'tka-nav--sebagian' : 'sw-kuis-nav-btn--jawab'
+                        } ${ragu.includes(s.id) ? 'tka-nav--ragu' : ''}`}
+                        onClick={() => {
+                          setIdx(i)
+                          setTinjau(false)
+                        }}
+                      >
+                        {i + 1}
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-emerald-700">Semua soal sudah terjawab.</p>
+            )}
+            {kirimSekali && (
+              <p className="text-xs text-slate-600">Penilaian ini tidak dapat diubah atau diulang setelah dikirim.</p>
+            )}
+            {waktuHabis && <p className="text-sm font-semibold text-red-600">Waktu habis — jawaban dikirim otomatis.</p>}
+            {galat && <p className="text-sm text-red-600">{galat}</p>}
+            <div className="tka-dialog-aksi">
+              <button type="button" className="lms-btn-secondary text-sm" onClick={() => setTinjau(false)} disabled={busy || waktuHabis}>
+                Kembali mengerjakan
+              </button>
+              <button type="button" className="lms-btn-primary text-sm" onClick={() => void kirim()} disabled={busy}>
+                {busy ? 'Mengirim…' : 'Kirim jawaban'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {waktuHabis && !tinjau && busy && (
+        <div className="tka-overlay" role="alert">
+          <div className="tka-dialog">
+            <h2 className="tka-dialog-judul">Waktu habis</h2>
+            <p className="tka-dialog-isi">Jawabanmu sedang dikirim…</p>
+          </div>
+        </div>
+      )}
+
+      {habisKosong && (
+        <div className="tka-overlay" role="alertdialog" aria-modal="true">
+          <div className="tka-dialog">
+            <h2 className="tka-dialog-judul">Waktu habis</h2>
+            <p className="tka-dialog-isi">Waktu pengerjaan sudah berakhir dan belum ada jawaban yang tersimpan, jadi tidak ada yang dikirim.</p>
+            <div className="tka-dialog-aksi">
+              <button type="button" className="lms-btn-primary text-sm" onClick={keluarTanpaKirim}>
+                Kembali
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {konfirmKeluar && (
+        <div className="tka-overlay" role="dialog" aria-modal="true">
+          <div className="tka-dialog">
+            <h2 className="tka-dialog-judul">Keluar dari kuis?</h2>
+            <p className="tka-dialog-isi">
+              Jawabanmu tersimpan di perangkat ini dan bisa dilanjutkan.
+              {punyaTimer ? (
+                <>
+                  {' '}
+                  <b>Waktu tetap berjalan</b> selama kamu keluar.
+                </>
+              ) : null}
             </p>
-            <div className="flex justify-end gap-2 pt-1">
-              <button type="button" className="lms-btn-secondary text-sm" onClick={() => setConfirmKeluar(false)}>
+            <div className="tka-dialog-aksi">
+              <button type="button" className="lms-btn-secondary text-sm" onClick={() => setKonfirmKeluar(false)}>
                 Lanjut mengerjakan
               </button>
-              <button type="button" className="lms-btn-primary text-sm" onClick={konfirmasiKeluar}>
+              <button
+                type="button"
+                className="lms-btn-primary text-sm"
+                onClick={() => {
+                  flush()
+                  setKonfirmKeluar(false)
+                  onSelesai()
+                }}
+              >
                 Keluar
               </button>
             </div>
