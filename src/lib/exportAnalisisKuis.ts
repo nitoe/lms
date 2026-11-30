@@ -11,7 +11,6 @@ import type { TipeSoal } from '../types/soal'
 import { teksPolos } from './html'
 import {
   agregatPerSoal,
-  formatSkor100,
   ringkasPerSiswa,
   skorKe100,
   type JawabanKuis,
@@ -113,10 +112,13 @@ function tahunOtomatis(): string {
   return d.getMonth() >= 6 ? `${y}/${y + 1}` : `${y - 1}/${y}`
 }
 
-/** Indeks opsi → huruf A, B, C… */
+/** Indeks opsi → huruf A, B, C… (hanya PG / PGK). */
 function hurufOpsi(soal: SoalKuis, opsiId: string | undefined | null): string {
-  if (!opsiId || !soal.opsi?.length) return ''
-  const i = soal.opsi.findIndex((o) => o.id === opsiId)
+  if (!opsiId) return ''
+  if (soal.tipe !== 'pg' && soal.tipe !== 'pgk') return ''
+  const opsi = soal.opsi
+  if (!opsi?.length) return ''
+  const i = opsi.findIndex((o) => o.id === opsiId)
   return i >= 0 ? HURUF[i] ?? String(i + 1) : ''
 }
 
