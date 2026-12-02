@@ -1,5 +1,18 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-02 — Export / import template tugas (JSON)
+
+- **Tujuan:** guru dapat menyimpan penugasan lengkap (instruksi, bukti berlabel, rubrik/kategori, rentang predikat, pengaturan kesempatan/kelompok) sebagai file JSON, lalu mengimpornya ke kelas×mapel lain sebagai tugas **draf** baru.
+- **Ekspor:** tombol «Ekspor tugas (JSON)» di tab Pengaturan detail tugas (tugas yang sudah ada). File memuat metadata sumber + payload tanpa data siswa/pengumpulan/nilai.
+- **Template kosong:** tombol «Unduh template» di dashboard Tugas — contoh kaya (bukti, kategori, rentang predikat default KKM 70) + field `_panduan`.
+- **Impor:** tombol «Impor tugas» di dashboard → pilih kelas×mapel tujuan dari penugasan guru → pilih file JSON → `buatTugas` dengan `statusTugas: draf`. ID bukti & kategori digenerate ulang; mapping bukti↔kategori lewat **nama** kategori. TP dicoba dicocokkan ke master mapel target (nomor/nama).
+- **Lampiran:** hanya metadata yang ikut ekspor; berkas Storage **tidak** disalin — peringatan di UI agar guru unggah ulang di tab Isi tugas.
+- **Yang tidak berubah:** berbagi kelas paralel, status tiga tingkat, rules, pengumpulan, nilai, sinkron Penilaian.
+- File baru: `src/lib/exportImportTugas.ts`.
+- File diubah: `src/pages/TugasDetail.tsx`, `src/pages/TugasDashboard.tsx`, `src/styles/tugas.css`.
+- Antiregresi: §Tugas.ExportImport.
+- Deploy: hosting LMS saja (`npm run deploy`).
+
 ## 2026-11-30n — Kuis mapel mengikuti mekanisme TKA: pembuatan soal (bacaan, rumus, AI) + pengerjaan siswa
 
 - **Tujuan:** kuis mata pelajaran memakai mekanisme yang sama dengan TKA pada pembuatan soal dan tampilan siswa. Pipeline bank soal → kuis tidak diubah; hanya cabang `adalahMapelTka` yang dibuka untuk mapel biasa.

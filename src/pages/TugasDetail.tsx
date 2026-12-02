@@ -28,6 +28,7 @@ import BuktiTugasEditor from '../components/BuktiTugasEditor'
 import { rapikanBuktiList } from '../lib/buktiTugas'
 import { htmlInstruksiSiswa } from '../lib/instruksiTugas'
 import { labelKelasDibagikan } from '../lib/kelasLms'
+import { eksporTugasKePayload, unduhJsonTugas } from '../lib/exportImportTugas'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import {
   infoTenggat,
@@ -2162,14 +2163,33 @@ export default function TugasDetail() {
                       ? `Saat ini dibagikan ke: ${labelKelasDibagikan(tugas.kelas, tugas.kelasList)}`
                       : 'Belum dibagikan ke kelas lain. Hanya kelas yang Anda ampu untuk mapel ini.'}
                   </p>
-                  <button
-                    type="button"
-                    className="tg-btn"
-                    disabled={busy}
-                    onClick={() => setBerbagiOpen(true)}
-                  >
-                    Atur berbagi…
-                  </button>
+                  <div className="td-berbagi-aksi" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="tg-btn"
+                      disabled={busy}
+                      onClick={() => setBerbagiOpen(true)}
+                    >
+                      Atur berbagi…
+                    </button>
+                    <button
+                      type="button"
+                      className="tg-btn"
+                      disabled={busy}
+                      title="Unduh JSON lengkap (instruksi, bukti, rubrik) untuk dipakai di kelas/mapel lain"
+                      onClick={() => {
+                        try {
+                          const data = eksporTugasKePayload(tugas)
+                          unduhJsonTugas(data, `tugas-${tugas.kelas}-${tugas.judul}`)
+                          setSukses('File ekspor tugas diunduh. Impor dari daftar Tugas → Impor tugas.')
+                        } catch (e) {
+                          setError(e instanceof Error ? e.message : 'Gagal mengekspor tugas.')
+                        }
+                      }}
+                    >
+                      Ekspor tugas (JSON)
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

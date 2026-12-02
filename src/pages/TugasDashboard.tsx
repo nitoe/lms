@@ -4,8 +4,14 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import KonfirmasiHapusDialog from '../components/KonfirmasiHapusDialog'
 import { daftarRuangKelas } from '../lib/kelasLms'
+import {
+  bacaFileImporTugas,
+  buatTemplateTugasKosong,
+  payloadKeTugasInput,
+  unduhJsonTugas,
+} from '../lib/exportImportTugas'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
-import { daftarTugasGuru, hapusTugas, updateTugas } from '../lib/tugas'
+import { buatTugas, daftarTugasGuru, hapusTugas, updateTugas } from '../lib/tugas'
 import { hitungTerkumpulTugasCache, terkumpulDiCache } from '../lib/terkumpulTugas'
 import {
   BATAS_HARI_SEGERA,
@@ -151,6 +157,14 @@ export default function TugasDashboard() {
   /** Umpan balik singkat setelah aksi berhasil (hilang sendiri). */
   const [info, setInfo] = useState('')
   const infoTimer = useRef<number | undefined>(undefined)
+  /** Dialog impor tugas dari file JSON ekspor. */
+  const [imporOpen, setImporOpen] = useState(false)
+  const [imporKelas, setImporKelas] = useState('')
+  const [imporMapel, setImporMapel] = useState('')
+  const [imporBusy, setImporBusy] = useState(false)
+  const [imporGalat, setImporGalat] = useState('')
+  const [imporPeringatan, setImporPeringatan] = useState<string[]>([])
+  const imporFileRef = useRef<HTMLInputElement | null>(null)
   /**
    * Jumlah SISWA yang sudah mengumpulkan per tugas (angka «Terkumpul»). undefined = sedang dihitung,
    * null = gagal dihitung. Field `jumlahPengumpulan` di dokumen tugas tidak pernah dinaikkan → tak dipakai.
@@ -160,7 +174,75 @@ export default function TugasDashboard() {
 
   const ruang = useMemo(() => daftarRuangKelas(profil), [profil])
 
+  /** Opsi kelas×mapel unik dari penugasan guru (untuk dialog impor). */
+  const opsiImpor = useMemo(() => {
+    const seen = new Set<string>()
+    const out: { kelas: string; mapel: string; label: string }[] = []
+    for (const r of ruang) {
+      const k = String(r.kelas || '').toUpperCase()
+      const m = String(r.mapel || '').trim()
+      if (!k || !m) continue
+      const key = `${k}|${m}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({ kelas: k, mapel: m, label: `${k} · ${m}` })
+    }
+    out.sort((a, b) => a.label.localeCompare(b.label, 'id'))
+    return out
+  }, [ruang])
+
   const sebagaiAdmin = profil?.role === 'admin' || profil?.peranLms === 'admin'
+
+  const bukaImpor = () => {
+    setImporGalat('')
+    setImporPeringatan([])
+    if (!imporKelas && opsiImpor[0]) {
+      setImporKelas(opsiImpor[0].kelas)
+      setImporMapel(opsiImpor[0].mapel)
+    }
+    setImporOpen(true)
+  }
+
+  const jalankanImpor = async (file: File) => {
+    if (!imporKelas || !imporMapel) {
+      setImporGalat('Pilih kelas dan mata pelajaran tujuan terlebih dahulu.')
+      return
+    }
+    setImporBusy(true)
+    setImporGalat('')
+    setImporPeringatan([])
+    try {
+      const hasil = await bacaFileImporTugas(file)
+      if (hasil.galat.length || !hasil.payload) {
+        setImporGalat(hasil.galat.join(' ') || 'File tidak valid.')
+        setImporPeringatan(hasil.peringatan)
+        return
+      }
+      setImporPeringatan(hasil.peringatan)
+      const input = payloadKeTugasInput(hasil.payload, {
+        kelas: imporKelas,
+        mapel: imporMapel,
+        namaGuru: profil?.nama || '',
+      })
+      const idBaru = await buatTugas(input)
+      setImporOpen(false)
+      setInfo(
+        `Tugas «${input.judul}» berhasil diimpor sebagai draf.${
+          hasil.peringatan.length ? ' Periksa peringatan di detail tugas (lampiran perlu diunggah ulang).' : ''
+        }`,
+      )
+      window.clearTimeout(infoTimer.current)
+      infoTimer.current = window.setTimeout(() => setInfo(''), 6000)
+      await muat()
+      // Arahkan ke detail agar guru bisa lengkapi lampiran/TP
+      window.location.assign(`/tugas/${idBaru}`)
+    } catch (e) {
+      setImporGalat(e instanceof Error ? e.message : 'Gagal mengimpor tugas.')
+    } finally {
+      setImporBusy(false)
+      if (imporFileRef.current) imporFileRef.current.value = ''
+    }
+  }
 
   const muat = useCallback(async () => {
     setError('')
@@ -458,10 +540,34 @@ export default function TugasDashboard() {
             Katalog tugas mapel dan proyek. Tandai selesai untuk menutup penugasan (siswa masih melihat keterangan ditutup), arsipkan agar hilang dari menu siswa.
           </p>
         </div>
-        <Link to="/tugas/baru" className="tg-btn tg-btn--utama tg-btn--besar">
-          <IkonPlus />
-          Tugas baru
-        </Link>
+        <div className="tg-kepala-aksi" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="tg-btn"
+            title="Unduh template JSON kosong dengan contoh bukti & rubrik"
+            onClick={() => {
+              unduhJsonTugas(buatTemplateTugasKosong(), 'template-tugas-lms')
+              setInfo('Template tugas diunduh. Isi lalu impor lewat tombol Impor tugas.')
+              window.clearTimeout(infoTimer.current)
+              infoTimer.current = window.setTimeout(() => setInfo(''), 5000)
+            }}
+          >
+            Unduh template
+          </button>
+          <button
+            type="button"
+            className="tg-btn"
+            title="Impor tugas dari file JSON ekspor/template"
+            onClick={bukaImpor}
+            disabled={opsiImpor.length === 0 && !sebagaiAdmin}
+          >
+            Impor tugas
+          </button>
+          <Link to="/tugas/baru" className="tg-btn tg-btn--utama tg-btn--besar">
+            <IkonPlus />
+            Tugas baru
+          </Link>
+        </div>
       </header>
 
       {list !== null && list.length > 0 && (
@@ -844,6 +950,89 @@ export default function TugasDashboard() {
           onBatal={() => setHapusTarget(null)}
           onKonfirmasi={() => void onHapus(hapusTarget)}
         />
+      )}
+
+      {imporOpen && (
+        <div className="tg-dialog-latar" role="presentation" onClick={() => !imporBusy && setImporOpen(false)}>
+          <div
+            className="tg-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="impor-tugas-judul"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="impor-tugas-judul" className="tg-dialog-judul">
+              Impor tugas dari file JSON
+            </h3>
+            <p className="tg-dialog-teks">
+              Pilih kelas &amp; mapel tujuan, lalu pilih file hasil <strong>Ekspor tugas</strong> atau{' '}
+              <strong>Unduh template</strong>. Tugas baru selalu dibuat sebagai <strong>draf</strong>.
+              Lampiran berkas tidak ikut — unggah ulang di tab Isi tugas.
+            </p>
+            {opsiImpor.length === 0 ? (
+              <p className="tg-pesan tg-pesan--error">
+                Tidak ada penugasan kelas×mapel di profil Anda. Atur penugasan di aplikasi Penilaian terlebih dahulu.
+              </p>
+            ) : (
+              <label className="td-field" style={{ display: 'block', marginBottom: '0.75rem' }}>
+                <span className="td-label">Kelas × mapel tujuan</span>
+                <select
+                  className="td-input"
+                  value={`${imporKelas}|${imporMapel}`}
+                  disabled={imporBusy}
+                  onChange={(e) => {
+                    const [k, ...rest] = e.target.value.split('|')
+                    setImporKelas(k || '')
+                    setImporMapel(rest.join('|') || '')
+                  }}
+                >
+                  {opsiImpor.map((o) => (
+                    <option key={o.label} value={`${o.kelas}|${o.mapel}`}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <input
+              ref={imporFileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              disabled={imporBusy || opsiImpor.length === 0}
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) void jalankanImpor(f)
+              }}
+            />
+            {imporGalat && <p className="tg-pesan tg-pesan--error">{imporGalat}</p>}
+            {imporPeringatan.length > 0 && (
+              <ul className="tg-pesan tg-pesan--info" style={{ margin: '0.5rem 0', paddingLeft: '1.2rem' }}>
+                {imporPeringatan.map((p, i) => (
+                  <li key={i}>{p}</li>
+                ))}
+              </ul>
+            )}
+            <div className="tg-dialog-aksi" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '1rem' }}>
+              <button
+                type="button"
+                className="tg-btn tg-btn--utama"
+                disabled={imporBusy || opsiImpor.length === 0}
+                onClick={() => imporFileRef.current?.click()}
+              >
+                {imporBusy ? 'Mengimpor…' : 'Pilih file JSON…'}
+              </button>
+              <button
+                type="button"
+                className="tg-btn"
+                disabled={imporBusy}
+                onClick={() => setImporOpen(false)}
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

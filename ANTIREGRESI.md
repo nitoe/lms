@@ -1,3 +1,14 @@
+
+## §Tugas.ExportImport — export/import template tugas JSON (2026-12-02)
+
+1. **Format kanonis:** `versi: 1`, `jenis: "tugas-lms"`, objek `tugas` memuat field penugasan (bukan data siswa). Parser menolak jenis lain agar tidak tertukar dengan impor materi/soal.
+2. **Impor selalu draf baru.** Jangan mengisi `aktif`/`statusTugas` dari file; `payloadKeTugasInput` memaksa `statusTugas: 'draf'`. Kelas & mapel diambil dari pilihan UI (penugasan guru), bukan dari field `mapel` di file (field itu hanya referensi).
+3. **ID internal digenerate ulang.** Bukti (`bk-…`) dan kategori (`kat-…`) tidak boleh memakai id dari file sumber — konflik dengan tugas lain / mapping salah. Mapping bukti→kategori memakai **nama** kategori (case-insensitive).
+4. **Lampiran Storage tidak ikut.** Ekspor hanya metadata (`nama`, `jenis`, `keterangan`). Jangan mencoba menyalin `url`/`storagePath` lintas tugas — token unduhan terikat path lama. UI wajib menampilkan peringatan unggah ulang.
+5. **Sanitasi lewat jalur yang sama.** Setelah bangun `buktiList`/`pengaturanPenilaian`, panggil `sanitasiBuktiList` / alur `buatTugas` yang sudah memakai `sanitasiPengaturanPenilaian` agar batas slot, wajib, tahap, dan bobot konsisten dengan UI editor.
+6. **Jangan mengekspor** `jumlahPengumpulan`, `selesai`, `arsip`, `kelasList`, `dibuatOleh`, atau dokumen pengumpulan/nilai. File hanya template struktur penugasan.
+7. **UI tombol:** Ekspor di `TugasDetail` (tab Pengaturan, dekat berbagi); template + impor di `TugasDashboard`. Dialog impor memakai opsi dari `daftarRuangKelas(profil)` — tanpa penugasan, impor dinonaktifkan (kecuali admin yang tetap perlu punya ruang).
+
 ## §Soal.MapelSeperti TKA — bacaan, rumus, dan AI penulis soal untuk semua mapel (2026-11-30n)
 
 1. **Satu mesin, bukan dua.** Mapel biasa dan TKA memakai editor/bank soal/wizard kuis yang sama. Jangan membuat editor terpisah untuk mapel; perbedaan hanya lewat `adalahMapelTka` (materi tetap, domain, tipe soal PG/PGK/BS, tahap try out).
