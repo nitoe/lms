@@ -72,6 +72,13 @@ export type PengumpulanDok = {
    * Dokumen lama tanpa field ini = 1 foto per bukti.slot (perilaku lama tetap valid).
    */
   buktiSlots?: Record<string, number[]>
+  /**
+   * true = bukti diunggah guru atas nama siswa (gadget tidak tersedia / terkendala).
+   * ANTIREGRESI §Tugas.GuruUnggahKumpul.
+   */
+  diunggahOlehGuru?: boolean
+  diunggahOlehUid?: string
+  diunggahOlehNama?: string
   dibuatMs: number
   diubahMs: number
 }
@@ -155,6 +162,9 @@ function keDok(id: string, x: Record<string, unknown>): PengumpulanDok {
     jumlahFoto: Number(x.jumlahFoto) || 0,
     videos: videosDariDok(x.videos),
     buktiSlots: buktiSlotsDariDok(x.buktiSlots),
+    diunggahOlehGuru: x.diunggahOlehGuru === true ? true : undefined,
+    diunggahOlehUid: typeof x.diunggahOlehUid === 'string' ? x.diunggahOlehUid : undefined,
+    diunggahOlehNama: typeof x.diunggahOlehNama === 'string' ? x.diunggahOlehNama : undefined,
     dibuatMs: tsMs(x.createdAt),
     diubahMs: tsMs(x.updatedAt),
   }
@@ -271,6 +281,11 @@ export type KirimInput = {
   catatan: string
   /** Dokumen meta yang sudah ada (kirim ulang) atau null (pertama kali). */
   ada: PengumpulanDok | null
+  /**
+   * Bila diisi: guru mengunggah atas nama siswa (rules jalur guru).
+   * Wajib UID sesi Auth guru; menandai meta `diunggahOlehGuru`.
+   */
+  olehGuru?: { uid: string; nama: string }
 }
 
 /**
@@ -403,6 +418,14 @@ export async function kirimPengumpulan(input: KirimInput): Promise<PengumpulanDo
   const buktiSlotsDok =
     buktiSlotsKirim && Object.keys(buktiSlotsKirim).length > 0 ? buktiSlotsKirim : undefined
 
+  const guruMeta = input.olehGuru
+    ? {
+        diunggahOlehGuru: true as const,
+        diunggahOlehUid: input.olehGuru.uid,
+        diunggahOlehNama: (input.olehGuru.nama || '').trim().slice(0, 120),
+      }
+    : null
+
   await langkah(ada ? 'meta-ubah' : 'meta-baru', async () => {
   if (ada) {
     await updateDoc(ref, {
@@ -414,6 +437,7 @@ export async function kirimPengumpulan(input: KirimInput): Promise<PengumpulanDo
         ? { videos: videosDok }
         : {}),
       ...(buktiSlotsDok ? { buktiSlots: buktiSlotsDok } : {}),
+      ...(guruMeta || {}),
       updatedAt: serverTimestamp(),
     })
   } else {
@@ -428,6 +452,7 @@ export async function kirimPengumpulan(input: KirimInput): Promise<PengumpulanDo
       jumlahFoto: fotoIds.length,
       ...(Object.keys(videosDok).length > 0 ? { videos: videosDok } : {}),
       ...(buktiSlotsDok ? { buktiSlots: buktiSlotsDok } : {}),
+      ...(guruMeta || {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     })
@@ -458,6 +483,7 @@ export async function kirimPengumpulan(input: KirimInput): Promise<PengumpulanDo
       jumlahFoto: fotoIds.length,
       videos: videosDok,
       ...(buktiSlotsDok ? { buktiSlots: buktiSlotsDok } : {}),
+      ...(guruMeta || {}),
       createdAt: ada ? { seconds: Math.floor(ada.dibuatMs / 1000) } : kini,
       updatedAt: kini,
     })

@@ -1,4 +1,16 @@
 
+
+## §Tugas.GuruUnggahKumpul — guru unggah bukti atas nama siswa (2026-12-02b)
+
+1. **Kenapa:** siswa sering tidak punya gadget atau perangkat bermasalah; bukti tetap harus masuk alur pengumpulan yang sama agar penilaian/AI/rekap tidak bercabang.
+2. **Satu jalur data:** guru memakai `kirimPengumpulan` dengan `olehGuru: { uid, nama }`. Jangan membuat koleksi terpisah atau field paralel di `lms_nilai_tugas`. Meta wajib `diunggahOlehGuru == true` + `diunggahOlehUid == request.auth.uid` pada create/update guru (rules).
+3. **Rules create meta:** dua jalur OR — (a) siswa sendiri via `lmsSiswaBolehKumpul` + `siswaId == token`, (b) guru via `lmsGuruBolehKumpulkan` (mapel×kelas, tugas ada, kelas di kelas/kelasList) + flag guru. Guru **tidak** mensyaratkan `aktif`/tenggat (mendukung `aktif_guru` offline).
+4. **Terkunci nilai:** `lmsSudahDinilai` tetap berlaku untuk siswa **dan** guru. Bila sudah dinilai, guru harus **Reset** dulu (alur yang sudah ada).
+5. **Foto + video:** `lms_pengumpulan_foto` create/update boleh guru dengan `lmsGuruBolehKumpulkan`. Storage `lms/pengumpulan/{tugasId}/{siswaId}_{slot}.(webm|mp4)`: guru lewat `guruStorage()` + `namaVideoPengumpulan` (bukan hanya claim siswaId).
+6. **UI:** tombol hanya di tab Pengumpulan guru; roster dari `muatSiswaKelas` untuk semua kelas di `kelas`/`kelasList`. Badge «Diunggah guru» dari field meta — jangan menduga dari UID.
+7. **Kelompok:** unggah atas nama ketua agar `siswaTercakupPengumpulan` menghitung anggota; UI memberi petunjuk, rules tidak memaksa.
+8. **Deploy berurutan:** salin `firestore.rules` + `storage.rules` utuh ke SDM01Penilaian → `npm run deploy:rules` → baru hosting LMS. Tanpa rules, tombol gagal permission-denied.
+
 ## §Tugas.ExportImport — export/import template tugas JSON (2026-12-02)
 
 1. **Format kanonis:** `versi: 1`, `jenis: "tugas-lms"`, objek `tugas` memuat field penugasan (bukan data siswa). Parser menolak jenis lain agar tidak tertukar dengan impor materi/soal.

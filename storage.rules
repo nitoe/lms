@@ -213,6 +213,11 @@ service firebase.storage {
       return fileName.matches('^' + request.auth.token.siswaId + '_(10|[1-9])\\.(webm|mp4)$');
     }
 
+    // Nama generik (guru unggah atas nama siswa): {siswaId}_{1..10}.webm|mp4
+    function namaVideoPengumpulan(fileName) {
+      return fileName.matches('^[A-Za-z0-9_-]+_(10|[1-9])\\.(webm|mp4)$');
+    }
+
     // Tugas aktif + siswa belum dinilai. Satu get + satu exists (batas Storage rules).
     function siswaBolehKelolaVideo(tugasId) {
       let t = firestore.get(/databases/(default)/documents/lms_tugas/$(tugasId)).data;
@@ -230,12 +235,19 @@ service firebase.storage {
                       && fileName.matches('^' + request.auth.token.siswaId + '_.*'))
                   || guruStorage();
 
-      allow create, update: if isSiswaLms()
-        && tugasId.size() > 0
+      allow create, update: if tugasId.size() > 0
         && tugasId.size() <= 100
-        && namaVideoSiswa(fileName)
         && videoPengumpulanSah()
-        && siswaBolehKelolaVideo(tugasId);
+        && (
+          // Siswa: miliknya, tugas aktif, belum dinilai
+          (isSiswaLms()
+           && namaVideoSiswa(fileName)
+           && siswaBolehKelolaVideo(tugasId))
+          // Guru/admin: unggah video bukti atas nama siswa (ANTIREGRESI §Tugas.GuruUnggahKumpul)
+          || ((guruStorage() || isAdmin())
+              && namaVideoPengumpulan(fileName)
+              && firestore.exists(/databases/(default)/documents/lms_tugas/$(tugasId)))
+        );
 
       // Hapus (ganti/reset): pemilik sebelum dinilai, atau guru/admin.
       allow delete: if (isSiswaLms()

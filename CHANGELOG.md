@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-02b — Guru unggah bukti pengumpulan atas nama siswa
+
+- **Tujuan:** siswa yang tidak punya gadget / terkendala perangkat tetap bisa dinilai lewat unggahan guru.
+- **UI:** tab Pengumpulan → tombol «Unggah untuk siswa» → dialog pilih siswa (roster kelas tugas), pilih foto, catatan opsional. Badge «Diunggah guru» di baris pengumpulan.
+- **Data:** meta `lms_pengumpulan` mendapat `diunggahOlehGuru`, `diunggahOlehUid`, `diunggahOlehNama`. Foto tetap di `lms_pengumpulan_foto` (data URL); video Storage diizinkan guru.
+- **Rules:** guru/admin dengan `lmsTulisMapelKelas` boleh create/update meta + foto atas nama siswa (tanpa syarat `aktif`/tenggat); tetap terkunci jika sudah dinilai (`lmsSudahDinilai`). Storage: guru boleh tulis path video pengumpulan.
+- **Tidak berubah:** alur siswa mengumpulkan sendiri, reset, nilai, AI predikat, kelompok (disarankan unggah sebagai ketua).
+- File LMS: `src/lib/pengumpulan.ts`, `src/components/GuruUnggahKumpulDialog.tsx` (baru), `src/components/PengumpulanPanel.tsx`, `src/styles/tugas.css`, `firestore.rules`, `storage.rules`.
+- Antiregresi: §Tugas.GuruUnggahKumpul.
+- Deploy: **rules dulu** (`npm run deploy:rules` di SDM01Penilaian — salin `firestore.rules` + `storage.rules` utuh), lalu hosting LMS (`npm run deploy`).
+
 ## 2026-12-02 — Export / import template tugas (JSON)
 
 - **Tujuan:** guru dapat menyimpan penugasan lengkap (instruksi, bukti berlabel, rubrik/kategori, rentang predikat, pengaturan kesempatan/kelompok) sebagai file JSON, lalu mengimpornya ke kelas×mapel lain sebagai tugas **draf** baru.

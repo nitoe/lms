@@ -717,6 +717,14 @@
   font-weight: 800;
   padding: 0.15rem 0.5rem;
 }
+.td-kumpul-guru {
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.15rem 0.5rem;
+}
 .td-kumpul-chev { margin-left: auto; font-size: 0.65rem; color: #94a3b8; }
 .td-kumpul-detail { padding: 0.25rem 0.85rem 0.85rem; border-top: 1px solid var(--color-border); }
 .td-kumpul-catatan { margin: 0.5rem 0; font-size: 0.85rem; color: #334155; white-space: pre-wrap; }

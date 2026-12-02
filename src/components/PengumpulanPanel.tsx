@@ -8,6 +8,7 @@ import {
   type PengumpulanDok,
 } from '../lib/pengumpulan'
 import { adaBukti, namaKategoriBukti } from '../lib/buktiTugas'
+import GuruUnggahKumpulDialog from './GuruUnggahKumpulDialog'
 import KelompokGuruRingkas from './KelompokGuruRingkas'
 import { LABEL_TAHAP } from '../types/tugas'
 import { formatDurasi, formatUkuran, urlVideoTugas } from '../lib/videoTugas'
@@ -72,6 +73,7 @@ export default function PengumpulanPanel({
   /** Kelompok tugas ini (dilaporkan KelompokGuruRingkas) → angka «siswa» menghitung anggota kelompok. */
   const [kelompokDimuat, setKelompokDimuat] = useState<TugasKelompokDok[]>([])
   const [aiGalat, setAiGalat] = useState('')
+  const [unggahGuruOpen, setUnggahGuruOpen] = useState(false)
 
   const muat = useCallback(async () => {
     setGalat('')
@@ -231,10 +233,18 @@ export default function PengumpulanPanel({
         <div>
           <h2 className="td-kumpul-judul">Pengumpulan siswa</h2>
           <p className="td-kumpul-sub">
-            Foto yang dikirim siswa lewat akun mereka. Penilaian tetap di tab «Input nilai».
+            Foto dari akun siswa atau unggahan guru (siswa terkendala gadget). Penilaian tetap di tab «Input nilai».
           </p>
         </div>
         <div className="td-kumpul-head-aksi">
+          <button
+            type="button"
+            className="tg-btn"
+            title="Unggah foto bukti atas nama siswa yang tidak bisa mengirim dari gadget"
+            onClick={() => setUnggahGuruOpen(true)}
+          >
+            Unggah untuk siswa
+          </button>
           {bisaAi &&
             list !== null &&
             list.length > 0 &&
@@ -316,6 +326,18 @@ export default function PengumpulanPanel({
                     <span className="td-kumpul-meta">
                       {d.kelas} · {d.jumlahFoto} foto · {waktuTeks(d.diubahMs)}
                     </span>
+                    {d.diunggahOlehGuru && (
+                      <span
+                        className="td-kumpul-guru"
+                        title={
+                          d.diunggahOlehNama
+                            ? `Diunggah guru: ${d.diunggahOlehNama}`
+                            : 'Bukti diunggah guru atas nama siswa'
+                        }
+                      >
+                        Diunggah guru
+                      </span>
+                    )}
                     {terlambat && <span className="td-kumpul-late">Terlambat</span>}
                     {kurang.length > 0 && (
                       <span className="td-kumpul-late" title={`Belum ada: ${kurang.join(', ')}`}>
@@ -438,6 +460,23 @@ export default function PengumpulanPanel({
             })}
           </ul>
         </>
+      )}
+
+      {unggahGuruOpen && (
+        <GuruUnggahKumpulDialog
+          tugas={tugas}
+          sudahKumpul={list || []}
+          onBatal={() => setUnggahGuruOpen(false)}
+          onSelesai={(dok) => {
+            setUnggahGuruOpen(false)
+            setList((prev) => {
+              const lain = (prev || []).filter((x) => x.siswaId !== dok.siswaId)
+              return [...lain, dok].sort((a, b) =>
+                (a.siswaNama || '').localeCompare(b.siswaNama || '', 'id'),
+              )
+            })
+          }}
+        />
       )}
     </div>
   )
