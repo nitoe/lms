@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-02c — Fix tombol Impor tugas nonaktif di dashboard
+
+- **Masalah:** tombol «Impor tugas» abu-abu (`disabled`) bila `daftarRuangKelas(profil)` kosong, padahal guru/admin masih bisa membuat tugas baru lewat cakupan penugasan/wali/master mapel.
+- **Perbaikan:** opsi kelas×mapel impor memakai `cakupanTugas` + `getDaftarMapel` (sama dengan form Tugas baru). Tombol header tidak lagi di-`disabled` hanya karena daftar ruang kosong.
+- File: `src/pages/TugasDashboard.tsx`.
+- Deploy: hosting LMS saja (`npm run deploy`).
+
 ## 2026-12-02b — Guru unggah bukti pengumpulan atas nama siswa
 
 - **Tujuan:** siswa yang tidak punya gadget / terkendala perangkat tetap bisa dinilai lewat unggahan guru.

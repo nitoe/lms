@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import KonfirmasiHapusDialog from '../components/KonfirmasiHapusDialog'
+import { cakupanTugas } from '../lib/cakupanTugas'
 import { daftarRuangKelas } from '../lib/kelasLms'
 import {
   bacaFileImporTugas,
@@ -10,6 +11,7 @@ import {
   payloadKeTugasInput,
   unduhJsonTugas,
 } from '../lib/exportImportTugas'
+import { getDaftarMapel } from '../lib/mapelData'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import { buatTugas, daftarTugasGuru, hapusTugas, updateTugas } from '../lib/tugas'
 import { hitungTerkumpulTugasCache, terkumpulDiCache } from '../lib/terkumpulTugas'
@@ -165,6 +167,8 @@ export default function TugasDashboard() {
   const [imporGalat, setImporGalat] = useState('')
   const [imporPeringatan, setImporPeringatan] = useState<string[]>([])
   const imporFileRef = useRef<HTMLInputElement | null>(null)
+  /** Master mapel (koleksi `mapel`) — sama sumber dengan form Tugas baru. */
+  const [masterMapel, setMasterMapel] = useState<string[]>([])
   /**
    * Jumlah SISWA yang sudah mengumpulkan per tugas (angka «Terkumpul»). undefined = sedang dihitung,
    * null = gagal dihitung. Field `jumlahPengumpulan` di dokumen tugas tidak pernah dinaikkan → tak dipakai.
@@ -174,37 +178,74 @@ export default function TugasDashboard() {
 
   const ruang = useMemo(() => daftarRuangKelas(profil), [profil])
 
-  /** Opsi kelas×mapel unik dari penugasan guru (untuk dialog impor). */
+  useEffect(() => {
+    let batal = false
+    void getDaftarMapel()
+      .then((list) => {
+        if (!batal) setMasterMapel(list)
+      })
+      .catch(() => {
+        if (!batal) setMasterMapel([])
+      })
+    return () => {
+      batal = true
+    }
+  }, [])
+
+  /**
+   * Opsi kelas×mapel untuk impor — sama cakupan dengan «Tugas baru» (cakupanTugas).
+   * Admin: semua kelas × master mapel. Guru: penugasan + (wali → semua mapel master di kelas wali).
+   * Fallback: pasangan dari daftarRuangKelas bila master belum termuat.
+   */
   const opsiImpor = useMemo(() => {
+    const cakupan = cakupanTugas(profil, masterMapel)
     const seen = new Set<string>()
     const out: { kelas: string; mapel: string; label: string }[] = []
-    for (const r of ruang) {
-      const k = String(r.kelas || '').toUpperCase()
-      const m = String(r.mapel || '').trim()
-      if (!k || !m) continue
-      const key = `${k}|${m}`
-      if (seen.has(key)) continue
+    const tambah = (k: string, m: string) => {
+      const kelas = String(k || '').toUpperCase()
+      const mapel = String(m || '').trim()
+      if (!kelas || !mapel || mapel === 'Wali kelas') return
+      const key = `${kelas}|${mapel}`
+      if (seen.has(key)) return
       seen.add(key)
-      out.push({ kelas: k, mapel: m, label: `${k} · ${m}` })
+      out.push({ kelas, mapel, label: `${kelas} · ${mapel}` })
+    }
+    for (const k of cakupan.kelas) {
+      for (const m of cakupan.mapelUntuk(k)) tambah(k, m)
+    }
+    // Cadangan bila cakupan masih kosong (profil/master belum siap)
+    if (out.length === 0) {
+      for (const r of ruang) tambah(r.kelas, r.mapel)
     }
     out.sort((a, b) => a.label.localeCompare(b.label, 'id'))
     return out
-  }, [ruang])
+  }, [profil, masterMapel, ruang])
 
   const sebagaiAdmin = profil?.role === 'admin' || profil?.peranLms === 'admin'
 
   const bukaImpor = () => {
     setImporGalat('')
     setImporPeringatan([])
-    if (!imporKelas && opsiImpor[0]) {
-      setImporKelas(opsiImpor[0].kelas)
-      setImporMapel(opsiImpor[0].mapel)
+    if (!imporKelas || !imporMapel) {
+      if (opsiImpor[0]) {
+        setImporKelas(opsiImpor[0].kelas)
+        setImporMapel(opsiImpor[0].mapel)
+      }
+    } else {
+      // Pastikan pilihan lama masih valid; jika tidak, ganti ke opsi pertama
+      const masihAda = opsiImpor.some((o) => o.kelas === imporKelas && o.mapel === imporMapel)
+      if (!masihAda && opsiImpor[0]) {
+        setImporKelas(opsiImpor[0].kelas)
+        setImporMapel(opsiImpor[0].mapel)
+      }
     }
     setImporOpen(true)
   }
 
   const jalankanImpor = async (file: File) => {
-    if (!imporKelas || !imporMapel) {
+    const kelasTujuan = imporKelas || opsiImpor[0]?.kelas || ''
+    const mapelTujuan = imporMapel || opsiImpor[0]?.mapel || ''
+    if (!kelasTujuan || !mapelTujuan) {
       setImporGalat('Pilih kelas dan mata pelajaran tujuan terlebih dahulu.')
       return
     }
@@ -220,8 +261,8 @@ export default function TugasDashboard() {
       }
       setImporPeringatan(hasil.peringatan)
       const input = payloadKeTugasInput(hasil.payload, {
-        kelas: imporKelas,
-        mapel: imporMapel,
+        kelas: kelasTujuan,
+        mapel: mapelTujuan,
         namaGuru: profil?.nama || '',
       })
       const idBaru = await buatTugas(input)
@@ -559,7 +600,6 @@ export default function TugasDashboard() {
             className="tg-btn"
             title="Impor tugas dari file JSON ekspor/template"
             onClick={bukaImpor}
-            disabled={opsiImpor.length === 0 && !sebagaiAdmin}
           >
             Impor tugas
           </button>
@@ -971,14 +1011,16 @@ export default function TugasDashboard() {
             </p>
             {opsiImpor.length === 0 ? (
               <p className="tg-pesan tg-pesan--error">
-                Tidak ada penugasan kelas×mapel di profil Anda. Atur penugasan di aplikasi Penilaian terlebih dahulu.
+                {sebagaiAdmin
+                  ? 'Daftar kelas/mapel masih kosong. Tunggu sebentar atau pastikan koleksi mapel di Firestore terisi, lalu tutup dan buka lagi dialog ini.'
+                  : 'Tidak ada kelas×mapel yang boleh Anda tulis. Atur penugasan di aplikasi Penilaian (sama seperti saat membuat Tugas baru), lalu muat ulang halaman.'}
               </p>
             ) : (
               <label className="td-field" style={{ display: 'block', marginBottom: '0.75rem' }}>
                 <span className="td-label">Kelas × mapel tujuan</span>
                 <select
                   className="td-input"
-                  value={`${imporKelas}|${imporMapel}`}
+                  value={imporKelas && imporMapel ? `${imporKelas}|${imporMapel}` : `${opsiImpor[0].kelas}|${opsiImpor[0].mapel}`}
                   disabled={imporBusy}
                   onChange={(e) => {
                     const [k, ...rest] = e.target.value.split('|')
@@ -1018,7 +1060,14 @@ export default function TugasDashboard() {
                 type="button"
                 className="tg-btn tg-btn--utama"
                 disabled={imporBusy || opsiImpor.length === 0}
-                onClick={() => imporFileRef.current?.click()}
+                onClick={() => {
+                  // Sinkronkan nilai select default bila state masih kosong
+                  if ((!imporKelas || !imporMapel) && opsiImpor[0]) {
+                    setImporKelas(opsiImpor[0].kelas)
+                    setImporMapel(opsiImpor[0].mapel)
+                  }
+                  imporFileRef.current?.click()
+                }}
               >
                 {imporBusy ? 'Mengimpor…' : 'Pilih file JSON…'}
               </button>
