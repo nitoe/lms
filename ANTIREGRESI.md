@@ -9,7 +9,8 @@
 5. **Foto + video:** `lms_pengumpulan_foto` create/update boleh guru dengan `lmsGuruBolehKumpulkan`. Storage `lms/pengumpulan/{tugasId}/{siswaId}_{slot}.(webm|mp4)`: guru lewat `guruStorage()` + `namaVideoPengumpulan` (bukan hanya claim siswaId).
 6. **UI:** tombol hanya di tab Pengumpulan guru; roster dari `muatSiswaKelas` untuk semua kelas di `kelas`/`kelasList`. Badge «Diunggah guru» dari field meta — jangan menduga dari UID.
 7. **Kelompok:** unggah atas nama ketua agar `siswaTercakupPengumpulan` menghitung anggota; UI memberi petunjuk, rules tidak memaksa.
-8. **Deploy berurutan:** salin `firestore.rules` + `storage.rules` utuh ke SDM01Penilaian → `npm run deploy:rules` → baru hosting LMS. Tanpa rules, tombol gagal permission-denied.
+9. **Per bukti berlabel (2026-12-02d):** UI guru wajib satu kartu per `buktiList` (label, jenis foto|video, wajib, petunjuk). Foto → `fotoSlot`/`buktiSlots`; video → `videoBaru` + jalur `periksaVideo`/`kompresVideo` yang sama dengan siswa. Jangan mengembalikan antrean foto tunggal tanpa mapping slot. Dokumen/PDF tidak punya tipe pengumpulan sendiri — unggah sebagai foto (scan).
+10. **Deploy berurutan:** salin `firestore.rules` + `storage.rules` utuh ke SDM01Penilaian → `npm run deploy:rules` → baru hosting LMS. Tanpa rules, tombol gagal permission-denied.
 
 ## §Tugas.ExportImport — export/import template tugas JSON (2026-12-02)
 

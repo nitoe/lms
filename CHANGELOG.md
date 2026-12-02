@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-02d — Guru unggah kumpul: per bukti berlabel + video
+
+- **Masalah:** dialog «Unggah untuk siswa» hanya satu antrean foto, tidak mengarah ke bukti berlabel; video belum didukung.
+- **Perbaikan:** satu kartu per bukti (`buktiList`) dengan jenis Foto/Video, label, wajib, petunjuk; foto multi per bukti; video lewat `periksaVideo`/`kompresVideo` → `videoBaru`. Mode tanpa label tetap foto bebas. Dokumen/PDF: petunjuk scan/foto halaman ke slot foto (model pengumpulan hanya foto+video).
+- File: `src/components/GuruUnggahKumpulDialog.tsx`.
+- Antiregresi: §Tugas.GuruUnggahKumpul (butir per-bukti).
+- Deploy: hosting LMS saja (`npm run deploy`). Rules tidak berubah.
+
 ## 2026-12-02c — Fix tombol Impor tugas nonaktif di dashboard
 
 - **Masalah:** tombol «Impor tugas» abu-abu (`disabled`) bila `daftarRuangKelas(profil)` kosong, padahal guru/admin masih bisa membuat tugas baru lewat cakupan penugasan/wali/master mapel.
