@@ -49,6 +49,7 @@ import { getLomba } from '../lib/lomba'
 import type { Lomba, PesertaLomba } from '../types/lomba'
 import { cetakHasilLomba } from '../lib/cetakHasilLomba'
 import { cetakAnalisisSiswaPdf, cetakAnalisisKelasPdf } from '../lib/exportAnalisisKuis'
+import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
 
 type Props = {
   kuis: KuisLms
@@ -903,6 +904,7 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                     ))}
                   </ul>
                 ) : null}
+                <UmpanBalikAiSiswa hasil={analisisSiswaAi} />
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full min-w-[480px] text-left text-xs">
                     <thead className="bg-slate-50 text-[10px] font-semibold uppercase text-slate-500">
@@ -921,7 +923,10 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                             {p.skor}
                             <span className="font-normal text-slate-400"> / {p.poinMaks}</span>
                           </td>
-                          <td className="px-3 py-2 text-slate-600">{p.alasan}</td>
+                          <td className="px-3 py-2 text-slate-600">
+                            {p.alasan}
+                            <CatatanPenilaianAi p={p} />
+                          </td>
                           <td className="px-3 py-2 text-right">
                             <button
                               type="button"

@@ -1,5 +1,19 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-03d — Bantu nilai AI isian/uraian (kuis offline & hasil kuis): kritis + umpan balik spesifik
+
+- **Masalah:** penilaian isian/uraian memakai model dengan penalaran minimal, tanpa pemeriksaan pedoman, skor saat ini ikut dikirim ke model (penjangkaran), dan umpan balik berupa 1–2 kalimat umum («bagus», «tingkatkan lagi»).
+- **Alur baru (`analisisKuisLmsAi`, mode siswa):** jawaban kosong dan isian yang persis sama dengan kunci dinilai server tanpa AI; sisanya diperiksa AI per **poin pedoman** (ada / sebagian / tidak + kutipan jawaban siswa) dengan model terkuat dan penalaran tinggi (`MODEL_NILAI_TUGAS`), baru memberi skor.
+- **Kalibrasi server (hanya menurunkan):** skor ≤ poinMaks × (poin pedoman terpenuhi), dibulatkan ke atas 0,5; «tidak relevan» → 0; «salah konsep» → maks. setengah poin; jenis selain «benar» tidak boleh skor penuh. Skor semula AI (`skorAi`) dan alasan (`penyesuaian`) ditampilkan ke guru. Butir yang dilewatkan model → 0 + «tinjau manual».
+- **Umpan balik siswa:** per butir = yang sudah benar + yang kurang + petunjuk; ringkasan 3–4 kalimat yang menyebut soal/topik; daftar «Sudah dikuasai» dan «Perlu diulang» (dengan cara belajar konkret); catatan orang tua + satu kegiatan di rumah; saran belajar berupa langkah konkret. Kalimat generik dibuang/diganti server (`adalahGenerik`).
+- **UI:** panel Input offline (kotak «Saran AI») dan panel Hasil kuis menampilkan poin pedoman yang diperiksa, catatan «Skor diturunkan sistem», salah paham siswa, «Sudah dikuasai» dan «Perlu diulang» (komponen baru `UmpanBalikAiSiswa`). Laporan siswa (.doc) memuat bagian baru; judul «Ringkasan untuk guru» menjadi «Umpan balik untuk siswa» (isinya memang ditujukan ke siswa).
+- **Waktu:** fungsi 120 → 300 dtk; callable siswa menunggu 295 dtk. Mode analisis kelas (`kuis`) tidak berubah.
+- File LMS: `src/lib/analisisKuisAi.ts`, `src/components/UmpanBalikAiSiswa.tsx` (baru), `src/components/OfflineKuisPanel.tsx`, `src/components/HasilKuisPanel.tsx`.
+- File SDM01Penilaian: `functions/analisisKuisLmsAi.js`, `functions/nilaiTugasLmsAi.js` (hanya menambah `export` pada `panggilGeminiMultimodal`), `functions/uji/analisisKuisLmsAi.uji.mjs` (baru).
+- Antiregresi: §Kuis.AiNilai.v2.
+- Deploy: functions dulu (`firebase deploy --only functions:analisisKuisLmsAi,functions:nilaiTugasLmsAi`), baru hosting LMS. Rules tidak berubah.
+- **Batas yang diketahui:** umpan balik belum disimpan ke `lms_jawaban` (hanya tampil di panel dan laporan; kuis offline memang tidak tampil di portal siswa); jawaban offline masih diketik/didikte guru (belum membaca foto lembar jawaban); akses AI tetap hanya akun yang diizinkan.
+
 ## 2026-12-03c — Foto bukti pengumpulan lebih tajam (terbaca guru dan AI)
 
 - **Masalah:** foto pekerjaan siswa diperkecil ke 1024 px dan ≤ 240.000 karakter, sehingga tulisan tangan/detail kecil sulit dibaca guru dan AI (AI akhirnya menandai «tidak terlihat jelas» atau menebak).

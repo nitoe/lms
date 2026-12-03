@@ -34,15 +34,30 @@ export type HasilAnalisisKuisAi = {
   }
 }
 
+/** Hasil pemeriksaan satu poin pedoman oleh AI (v2). */
+export type PoinPedomanAi = { butir: string; status: 'ada' | 'sebagian' | 'tidak'; kutipan: string }
+
 export type PenilaianButirAi = {
   soalId: string
   no: number
   tipe: string
   skor: number
   poinMaks: number
+  /** Umpan balik untuk siswa (spesifik: yang benar + yang kurang + petunjuk). */
   alasan: string
   pertanyaan?: string
   jawabanSiswa?: string
+  /** v2: poin pedoman yang diperiksa (uraian/isian yang dinilai AI). */
+  poin?: PoinPedomanAi[]
+  jenisJawaban?: 'benar' | 'sebagian' | 'kurang_lengkap' | 'salah_konsep' | 'tidak_relevan'
+  /** v2: salah paham siswa (untuk guru). */
+  miskonsepsi?: string
+  /** v2: skor semula dari AI, hanya ada bila server MENURUNKANNYA. */
+  skorAi?: number
+  penyesuaian?: string[]
+  /** v2: dinilai server tanpa AI (isian persis kunci / belum dijawab). */
+  otomatis?: 'persis' | 'kosong'
+  perluDicek?: boolean
 }
 
 export type HasilAnalisisSiswaAi = {
@@ -51,7 +66,12 @@ export type HasilAnalisisSiswaAi = {
   ringkasSiswa: string
   catatanOrangTua: string
   saranBelajar: string[]
+  /** v2: hal spesifik yang sudah dikuasai siswa. */
+  kekuatan?: { no: number; hal: string }[]
+  /** v2: materi yang perlu diulang + cara belajar konkret. */
+  perluDiulang?: { no: number; topik: string; caraBelajar: string }[]
   meta?: {
+    model?: string
     jawabanId: string
     siswaNama: string
     percobaan: number
@@ -85,7 +105,7 @@ export async function analisisSiswaDenganAi(
   const fn = httpsCallable<
     { kuisId: string; mode: 'siswa'; jawabanId: string },
     HasilAnalisisSiswaAi
-  >(functions, 'analisisKuisLmsAi')
+  >(functions, 'analisisKuisLmsAi', { timeout: 295_000 }) // penalaran tinggi: bisa 30–120 dtk (default SDK 70 dtk)
   const res = await fn({ kuisId, mode: 'siswa', jawabanId })
   return { ...res.data, mode: 'siswa' }
 }
@@ -176,8 +196,14 @@ export function htmlLaporanSiswa(h: HasilAnalisisSiswaAi): string {
 <td>${escapeHtml(p.tipe)}</td>
 <td>${escapeHtml((p.pertanyaan || '').slice(0, 120))}</td>
 <td>${escapeHtml((p.jawabanSiswa || '').slice(0, 200))}</td>
-<td>${p.skor} / ${p.poinMaks}</td>
-<td>${escapeHtml(p.alasan)}</td>
+<td>${p.skor} / ${p.poinMaks}${typeof p.skorAi === 'number' ? `<br/><small>(AI semula ${p.skorAi})</small>` : ''}</td>
+<td>${escapeHtml(p.alasan)}${
+        p.poin && p.poin.length
+          ? `<br/><small>${p.poin
+              .map((x) => `${x.status === 'ada' ? '✓' : x.status === 'sebagian' ? '◐' : '✗'} ${escapeHtml(x.butir)}`)
+              .join(' · ')}</small>`
+          : ''
+      }</td>
 </tr>`,
     )
     .join('')
@@ -185,8 +211,10 @@ export function htmlLaporanSiswa(h: HasilAnalisisSiswaAi): string {
 <h1>Laporan penilaian siswa (AI)</h1>
 <p class="meta">${escapeHtml(m?.siswaNama || '')} · percobaan #${m?.percobaan ?? '—'}<br/>
 ${escapeHtml(m?.judul || '')} · ${escapeHtml(m?.mapel || '')} · kelas ${escapeHtml(m?.kelas || '')}</p>
-<h2>Ringkasan untuk guru</h2>
+<h2>Umpan balik untuk siswa</h2>
 <p>${escapeHtml(h.ringkasSiswa)}</p>
+<h2>Sudah dikuasai</h2>${li((h.kekuatan ?? []).map((x) => (x.no > 0 ? `Soal ${x.no}: ${x.hal}` : x.hal)))}
+<h2>Perlu diulang</h2>${li((h.perluDiulang ?? []).map((x) => `${x.no > 0 ? `Soal ${x.no} — ` : ''}${x.topik}. ${x.caraBelajar}`))}
 <h2>Catatan untuk orang tua</h2>
 <p>${escapeHtml(h.catatanOrangTua)}</p>
 <h2>Saran belajar</h2>${li(h.saranBelajar)}

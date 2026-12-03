@@ -22,6 +22,7 @@ import { bolehInputHasilKuis, normalisasiStatusKuis } from '../types/kuis'
 import { NAMA_TIPE, type TipeSoal } from '../types/soal'
 import RichView from './soal/RichView'
 import { GambarSoal } from './soal/GambarSoal'
+import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
 
 type Props = {
   kuis: KuisLms
@@ -1176,10 +1177,14 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
         <div className="rounded-2xl border border-muh-100 bg-muh-50/30 p-4 text-sm">
           <p className="font-semibold text-muh-900">Saran AI</p>
           <p className="mt-1 text-slate-700">{hasilAi.ringkasSiswa}</p>
-          <ul className="mt-2 space-y-1 text-xs text-slate-600">
+          <div className="mt-2">
+            <UmpanBalikAiSiswa hasil={hasilAi} />
+          </div>
+          <ul className="mt-2 space-y-2 text-xs text-slate-600">
             {hasilAi.penilaian.map((p) => (
               <li key={p.soalId}>
                 Soal {p.no}: <strong>{p.skor}/{p.poinMaks}</strong> — {p.alasan}
+                <CatatanPenilaianAi p={p} />
               </li>
             ))}
           </ul>
