@@ -28,7 +28,7 @@ type Props = {
   nilaiSiap?: boolean
   nilaiRingkas?: Record<string, NilaiRingkasPanel>
   /** Terapkan predikat (+ skor turunan) ke DRAF nilai siswa. Mengembalikan pesan galat bila gagal. */
-  onTerapkanPredikat?: (siswaId: string, predikat: string, komentar?: string) => string | null
+  onTerapkanPredikat?: (siswaId: string, predikat: string, komentar?: string, poin?: string[]) => string | null
   /** Buka siswa itu di Input nilai → Menilai per siswa. */
   onBukaNilai?: (siswaId: string) => void
 }
@@ -156,7 +156,7 @@ export default function PengumpulanPanel({
     try {
       const u = await usulkanPredikatTugasAi(tugas.id, d.siswaId)
       setPredikatAi((p) => ({ ...p, [d.siswaId]: u }))
-      if (langsung) terapkan(d.siswaId, u.predikat, u.komentarSiswa)
+      if (langsung) terapkan(d.siswaId, u.predikat, u.komentarSiswa, u.poinPerbaikan)
       return true
     } catch (e) {
       setAiGalat(`${d.siswaNama || d.siswaId}: ${e instanceof Error ? e.message : 'Gagal menilai dengan AI.'}`)
@@ -166,13 +166,13 @@ export default function PengumpulanPanel({
     }
   }
 
-  function terapkan(siswaId: string, predikat: string, komentar?: string) {
+  function terapkan(siswaId: string, predikat: string, komentar?: string, poin?: string[]) {
     if (!onTerapkanPredikat) {
       setAiGalat('Daftar nilai belum siap.')
       return
     }
     // `null` = berhasil; teks = pesan galat. Jangan dipersingkat dengan `??` (null ikut dianggap kosong).
-    const galatTerapkan = onTerapkanPredikat(siswaId, predikat, komentar)
+    const galatTerapkan = onTerapkanPredikat(siswaId, predikat, komentar, poin)
     if (galatTerapkan) {
       setAiGalat(galatTerapkan)
       return
@@ -358,7 +358,9 @@ export default function PengumpulanPanel({
                       sibuk={aiBusyId === d.siswaId}
                       terkunci={aiBusyId !== null || aiMassal !== null}
                       onMinta={() => void mintaPredikat(d)}
-                      onTerapkan={(pred) => terapkan(d.siswaId, pred, predikatAi[d.siswaId]?.komentarSiswa)}
+                      onTerapkan={(pred) =>
+                        terapkan(d.siswaId, pred, predikatAi[d.siswaId]?.komentarSiswa, predikatAi[d.siswaId]?.poinPerbaikan)
+                      }
                       onBuka={onBukaNilai ? () => onBukaNilai(d.siswaId) : undefined}
                     />
                   )}
@@ -484,6 +486,9 @@ export default function PengumpulanPanel({
 
 const TEKS_STATUS_NILAI = { kosong: 'Belum dinilai', ubah: 'Belum disimpan', ok: 'Tersimpan' } as const
 
+/** Simbol status butir kelengkapan (✓ terpenuhi, ◐ sebagian, ? tidak terlihat jelas, ✗ tidak ada). */
+const SIMBOL_BUTIR: Record<string, string> = { terpenuhi: '✓', sebagian: '◐', tidak_terlihat: '?', tidak_ada: '✗' }
+
 /** Baris AI di bawah tiap pengumpulan: usulan predikat + alasan + terapkan ke draf nilai. */
 function PredikatAiBaris(props: {
   d: PengumpulanDok
@@ -550,6 +555,39 @@ function PredikatAiBaris(props: {
           {u.alasan}
           {u.catatanKualitas.length > 0 ? ` (${u.catatanKualitas.join('; ')})` : ''}
         </p>
+      )}
+      {u && u.penyesuaian && u.penyesuaian.length > 0 && (
+        <p className="td-pai-alasan td-pai-alasan--cek">
+          Predikat diturunkan sistem{u.predikatAi ? ` (AI semula ${u.predikatAi}, kini ${u.predikat})` : ''}: {u.penyesuaian.join(' ')}
+        </p>
+      )}
+      {u && ((u.kelengkapan && u.kelengkapan.length > 0) || (u.poinPerbaikan && u.poinPerbaikan.length > 0)) && (
+        <details className="td-pai-alasan">
+          <summary style={{ cursor: 'pointer' }}>Kelengkapan &amp; saran untuk siswa</summary>
+          {u.kelengkapan && u.kelengkapan.length > 0 && (
+            <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.1rem' }}>
+              {u.kelengkapan.map((b, i) => (
+                <li key={i}>
+                  <b>{SIMBOL_BUTIR[b.status] ?? '?'}</b> {b.butir}
+                  {!b.wajib ? ' (tidak wajib)' : ''}
+                  {b.temuan ? ` — ${b.temuan}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+          {u.poinPerbaikan && u.poinPerbaikan.length > 0 && (
+            <>
+              <p style={{ margin: '0.5rem 0 0.2rem' }}>
+                <b>Poin perbaikan</b> (ikut masuk draf nilai saat diterapkan):
+              </p>
+              <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+                {u.poinPerbaikan.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
       )}
     </div>
   )

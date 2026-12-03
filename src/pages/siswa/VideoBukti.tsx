@@ -1,4 +1,4 @@
-import { BATAS_UKURAN_VIDEO, UKURAN_LANGSUNG, formatDurasi, formatUkuran, type VideoMeta, type VideoSiap } from '../../lib/videoTugas'
+import { BATAS_AI_VIDEO, UKURAN_LANGSUNG, formatDurasi, formatUkuran, type VideoMeta, type VideoSiap } from '../../lib/videoTugas'
 
 /** Keadaan satu kartu bukti video di sisi siswa (ANTIREGRESI §Tugas.Video). */
 export type VideoUI = {
@@ -118,8 +118,9 @@ export default function VideoBukti({
             {adaVideo ? 'Ganti video' : 'Rekam / pilih video'}
           </label>
           <p className="sw-kat-hint">
-            Tidak ada batas lama video, yang dibatasi hanya ukurannya (maksimal {formatUkuran(BATAS_UKURAN_VIDEO)}). Video
-            lebih dari {formatUkuran(UKURAN_LANGSUNG)} diperkecil otomatis di HP-mu. Jika gagal dibuka, rekam ulang dengan
+            Video boleh cukup panjang, yang dibatasi hanya ukurannya (maksimal {formatUkuran(BATAS_AI_VIDEO)} setelah
+            diperkecil, sekitar 14 menit atau lebih). Video lebih dari {formatUkuran(UKURAN_LANGSUNG)} diperkecil otomatis
+            di HP-mu selama durasi videonya, jadi tunggu sampai selesai. Jika gagal dibuka, rekam ulang dengan
             kualitas standar (bukan Efisiensi Tinggi / HEVC) dan buka LMS di Chrome.
           </p>
         </>

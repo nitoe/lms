@@ -1,5 +1,18 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-03b — Penilaian AI: video panjang/besar (Files API) + poin perbaikan Predikat AI masuk draf
+
+- **Video lebih panjang bisa dinilai AI:** video > 9 MB tidak lagi dilewati. Function mengunggahnya ke Files API Gemini (resumable), menunggu status ACTIVE, menganalisis lewat `fileData`, lalu **menghapus berkas** dari Gemini segera setelah selesai (apa pun hasilnya; cadangan: kedaluwarsa otomatis 48 jam). Batas per video 100 MB (sama dengan storage.rules), total 200 MB, **total durasi 40 menit** per analisis; video kecil tetap inline seperti sebelumnya.
+- **Biaya terkendali:** bila total durasi video > 3 menit, resolusi media diturunkan ke MEDIUM (foto tetap terbaca, token video jauh lebih sedikit); ≤ 3 menit tetap HIGH. Anggaran waktu bersama antara unggah dan panggilan model (total 480 dtk).
+- **Prompt video:** AI wajib menonton SELURUH durasi, mendengarkan suara, dan menyebut menit:detik pada temuan penting.
+- **Klien:** `BATAS_AI_VIDEO` 10 → 60 MB (± 14 menit pada 450 kbps, hingga ± 30 menit pada bitrate minimum); `UKURAN_LANGSUNG` dipisah dari `BATAS_AI_VIDEO` dan menjadi 30 MB (video ≤ 30 MB diunggah tanpa konversi); penolakan dini bila perkiraan hasil konversi > batas AI (bukan menunggu konversi selesai). Teks petunjuk di halaman siswa disesuaikan.
+- **Predikat AI:** poin perbaikan hasil AI kini ikut masuk **draf** nilai saat «Terapkan ke nilai» maupun mode massal (hanya mengisi kotak poin yang masih kosong; suntingan guru tidak ditimpa). Baris Predikat AI menampilkan catatan «Predikat diturunkan sistem» serta daftar kelengkapan dan poin perbaikan.
+- File LMS: `src/lib/videoTugas.ts`, `src/pages/siswa/VideoBukti.tsx`, `src/pages/TugasDetail.tsx`, `src/components/PengumpulanPanel.tsx`.
+- File SDM01Penilaian: `functions/nilaiTugasLmsAi.js`, `functions/uji/nilaiTugasLmsAi.uji.mjs`.
+- Antiregresi: §Tugas.Video.AiUkuran.v2.
+- Deploy: functions dulu, baru hosting LMS (urutan sama dengan entri 2026-12-03). Rules tidak berubah.
+- **Batas yang diketahui:** konversi video di HP berjalan real-time sepanjang durasi (video 10 menit ≈ 10 menit menunggu di HP siswa); video di atas 30 MB dikonversi dulu. Analisis video panjang lebih lama dan lebih mahal; foto pengumpulan tetap terkompres ≤ 300.000 karakter.
+
 ## 2026-12-03 — Penilaian tugas AI v2: kritis, terkalibrasi, umpan balik spesifik
 
 - **Masalah:** AI cenderung memberi nilai bagus selama «semua syarat ada», tanpa memeriksa kelengkapan dan mutu isi foto/video; umpan balik berupa pujian generik. Penyebab: penalaran model dimatikan (`thinkingLevel: low`), skor ditulis sebelum alasan, tidak ada pemeriksaan butir, tidak ada kalibrasi, umpan balik dibatasi 2–3 kalimat tanpa syarat spesifik, foto diproses pada resolusi bawaan.

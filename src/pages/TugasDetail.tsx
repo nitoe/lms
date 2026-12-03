@@ -1081,7 +1081,7 @@ export default function TugasDetail() {
    * (generator yang sama dengan tombol generate di Daftar nilai) ke DRAF — TIDAK menyimpan.
    * Ke ketua → ikut tersebar ke anggota yang mengikuti. Mengembalikan pesan galat, atau null bila berhasil.
    */
-  function terapkanPredikatAi(siswaId: string, predikat: string, komentar?: string): string | null {
+  function terapkanPredikatAi(siswaId: string, predikat: string, komentar?: string, poin?: string[]): string | null {
     if (!bisaAi || !tugas) return 'Fitur ini tidak tersedia.'
     if (barisNilai === null) return 'Daftar nilai belum selesai dimuat. Tunggu sebentar lalu coba lagi.'
     const baris = barisNilai.find((r) => r.siswaId === siswaId)
@@ -1095,6 +1095,8 @@ export default function TugasDetail() {
       nilaiAkhir: String(hasil.nilaiAkhir),
       predikat,
       komentar: cur?.komentar?.trim() ? cur.komentar : (komentar ?? ''),
+      // Poin perbaikan dari AI hanya mengisi kotak yang masih kosong; suntingan guru tidak ditimpa.
+      ...(cur?.poin?.trim() || !poin?.length ? {} : { poin: poin.join('\n') }),
     })
     setAiTerapkan((p) => ({ ...p, [siswaId]: true }))
     return null

@@ -16,14 +16,17 @@ import { storage } from './firebase'
 export const BATAS_UKURAN_VIDEO = 100 * 1024 * 1024
 /**
  * Batas praktis untuk penilaian AI (Cloud Function / Gemini).
- * Video di atas ini sering ditolak model → kompresi menargetkan di bawah ambang ini.
+ * Sejak 2026-12-03 video > 9 MB dikirim ke Gemini lewat Files API (bukan inline), sehingga batasnya naik
+ * dari 10 MB ke 60 MB (± 14 menit pada 450 kbps, ± 30 menit pada bitrate minimum). Server membatasi total
+ * durasi 40 menit per analisis. ANTIREGRESI §Tugas.Video.AiUkuran.v2.
  */
-export const BATAS_AI_VIDEO = 10 * 1024 * 1024
+export const BATAS_AI_VIDEO = 60 * 1024 * 1024
 /**
- * Video mp4/webm ≤ ini dipakai apa adanya (tanpa konversi).
- * Disetel = BATAS_AI_VIDEO agar berkas yang langsung diunggah masih bisa dinilai AI.
+ * Video mp4/webm ≤ ini dipakai apa adanya (tanpa konversi; konversi di HP berjalan real-time sepanjang durasi).
+ * TIDAK lagi sama dengan BATAS_AI_VIDEO: server kini sanggup menilai berkas besar, jadi ambang ini hanya
+ * soal kecepatan unggah dari HP siswa.
  */
-export const UKURAN_LANGSUNG = BATAS_AI_VIDEO
+export const UKURAN_LANGSUNG = 30 * 1024 * 1024
 /** Berkas asal yang masih mau dibuka (dibaca sebagai aliran, tidak dimuat ke memori). */
 const BATAS_FILE_ASAL = 2 * 1024 * 1024 * 1024
 /** Resolusi sisi pendek maks. (360p cukup untuk bukti tugas + hemat bitrate). */
@@ -89,7 +92,7 @@ export function perkiraanUkuranKonversi(detik: number): number {
 function pesanTerlaluBesar(detik: number): string {
   return (
     `Videomu (${formatDurasi(detik)}) masih ±${formatUkuran(perkiraanUkuranKonversi(detik))} setelah diperkecil, ` +
-    `lebih dari batas ${formatUkuran(BATAS_UKURAN_VIDEO)}. Rekam bagian yang lebih singkat atau pilih video lain ya.`
+    `lebih dari batas ${formatUkuran(BATAS_AI_VIDEO)} agar bisa dinilai AI. Rekam bagian yang lebih singkat atau pilih video lain ya.`
   )
 }
 
@@ -254,7 +257,7 @@ export async function periksaVideo(file: File): Promise<HasilPeriksa> {
     // Hanya video yang HARUS dikonversi yang diperiksa perkiraan ukurannya (hemat waktu siswa:
     // tolak di awal, bukan setelah menunggu konversi sepanjang durasi video).
     const perluKonversi = file.size > UKURAN_LANGSUNG || hevc
-    if (perluKonversi && perkiraanUkuranKonversi(durasi) > BATAS_UKURAN_VIDEO) {
+    if (perluKonversi && perkiraanUkuranKonversi(durasi) > BATAS_AI_VIDEO) {
       throw new Error(pesanTerlaluBesar(durasi))
     }
     return { durasi, lebar: video.videoWidth, tinggi: video.videoHeight, hevc }
@@ -291,7 +294,7 @@ function genap(n: number): number {
 
 /**
  * Perkecil video di perangkat: putar video asal ke kanvas ±360p lalu rekam ulang
- * dengan MediaRecorder (webm VP9/VP8 + Opus), bitrate adaptif agar ≈ ≤ BATAS_AI_VIDEO (10 MB).
+ * dengan MediaRecorder (webm VP9/VP8 + Opus), bitrate adaptif agar ≈ ≤ BATAS_AI_VIDEO (60 MB).
  * Lamanya ≈ durasi video. Gagal bila halaman ditinggalkan (tab/aplikasi lain).
  * ANTIREGRESI §Tugas.Video.AiUkuran.
  */
@@ -339,7 +342,7 @@ export async function kompresVideo(
     await tungguEvent(video, 'loadedmetadata', BATAS_METADATA_MS, pesanGagal)
     const durasi = video.duration
     if (!Number.isFinite(durasi) || durasi <= 0) throw new Error(pesanGagal)
-    if (perkiraanUkuranKonversi(durasi) > BATAS_UKURAN_VIDEO) throw new Error(pesanTerlaluBesar(durasi))
+    if (perkiraanUkuranKonversi(durasi) > BATAS_AI_VIDEO) throw new Error(pesanTerlaluBesar(durasi))
 
     const bitrateVideo = bitrateVideoUntukDurasi(durasi)
     // Sisi pendek ≤ 360; jika sumber sudah lebih kecil, jangan diperbesar.
