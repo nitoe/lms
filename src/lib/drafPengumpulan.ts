@@ -6,7 +6,7 @@
  * 7 hari, dihapus saat berhasil dikirim. Semua operasi gagal-diam: tanpa IndexedDB (mode privat) fitur
  * ini sekadar tidak aktif.
  */
-import { BATAS_KARAKTER_GAMBAR } from './gambar'
+import { BATAS_KARAKTER_FOTO_BUKTI } from './gambar'
 
 const NAMA_DB = 'lms-draf-pengumpulan'
 const STORE = 'draf'
@@ -70,7 +70,7 @@ async function jalankan<T>(
 }
 
 const fotoSah = (x: unknown): x is string =>
-  typeof x === 'string' && x.startsWith('data:image/') && x.length <= BATAS_KARAKTER_GAMBAR
+  typeof x === 'string' && x.startsWith('data:image/') && x.length <= BATAS_KARAKTER_FOTO_BUKTI
 
 export async function simpanDraf(kunci: string, d: Omit<DrafPengumpulan, 'ts'>): Promise<void> {
   await jalankan('readwrite', (s) => s.put({ ...d, ts: Date.now() }, kunci))

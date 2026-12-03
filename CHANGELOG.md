@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-03c — Foto bukti pengumpulan lebih tajam (terbaca guru dan AI)
+
+- **Masalah:** foto pekerjaan siswa diperkecil ke 1024 px dan ≤ 240.000 karakter, sehingga tulisan tangan/detail kecil sulit dibaca guru dan AI (AI akhirnya menandai «tidak terlihat jelas» atau menebak).
+- **Perubahan:** foto BUKTI pengumpulan memakai profil baru: sisi terpanjang ≤ **1600 px**, target ≤ 400.000 karakter, batas keras **450.000** karakter (rules `lms_pengumpulan_foto`, create dan update). Foto lama (≤ 300.000) tetap sah dan tetap tampil. Gambar soal (`lms_gambar`) TIDAK berubah (1024 px / 300.000).
+- **Function:** batas foto yang dianalisis AI naik 400.000 → 500.000 karakter agar foto baru ikut dinilai (bukan dilewati «foto terlalu besar»).
+- **Klien:** `kompresGambar(file, opsi)` menerima profil; `siapkanFoto` (siswa dan guru unggah-kumpul) memakai `PROFIL_FOTO_BUKTI`; validator `dataUrlGambarAman` dan draf pengumpulan memakai `BATAS_KARAKTER_FOTO_BUKTI`.
+- File LMS: `src/lib/gambar.ts`, `src/lib/pengumpulan.ts`, `src/lib/drafPengumpulan.ts`.
+- File SDM01Penilaian: `firestore.rules` (LENGKAP; hanya 2 batas ukuran + 1 komentar yang berubah), `functions/nilaiTugasLmsAi.js`, `functions/uji/nilaiTugasLmsAi.uji.mjs`.
+- Antiregresi: §Tugas.Foto.ResolusiBukti.
+- Deploy: **rules dan functions DULU** (`firebase deploy --only firestore:rules,functions:nilaiTugasLmsAi,functions:predikatTugasLmsAi` di SDM01Penilaian), baru hosting LMS. Bila hosting lebih dulu, foto 300.000–450.000 karakter ditolak rules.
+- **Dampak:** foto baru ±1,5× lebih besar → unggah sedikit lebih lama di jaringan lemah dan halaman guru memuat data foto lebih banyak. Ukuran maksimal tetap jauh di bawah batas dokumen Firestore (1 MiB).
+
 ## 2026-12-03b — Penilaian AI: video panjang/besar (Files API) + poin perbaikan Predikat AI masuk draf
 
 - **Video lebih panjang bisa dinilai AI:** video > 9 MB tidak lagi dilewati. Function mengunggahnya ke Files API Gemini (resumable), menunggu status ACTIVE, menganalisis lewat `fileData`, lalu **menghapus berkas** dari Gemini segera setelah selesai (apa pun hasilnya; cadangan: kedaluwarsa otomatis 48 jam). Batas per video 100 MB (sama dengan storage.rules), total 200 MB, **total durasi 40 menit** per analisis; video kecil tetap inline seperti sebelumnya.

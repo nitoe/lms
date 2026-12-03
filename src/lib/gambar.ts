@@ -10,6 +10,20 @@ import { ringkasPerangkat } from './diagnostik'
 export const BATAS_KARAKTER_GAMBAR = 300_000
 const SASARAN_KARAKTER = 240_000
 const SISI_MAKS = 1024
+
+/**
+ * Foto BUKTI pengumpulan tugas (koleksi `lms_pengumpulan_foto`) memakai profil lebih tajam supaya tulisan
+ * tangan/detail kecil terbaca guru dan AI: sisi terpanjang ≤ 1600 px, ≤ 400.000 karakter (hard limit
+ * 450.000 = rules `lms_pengumpulan_foto`). Gambar soal (`lms_gambar`) tetap 1024 px / 300.000.
+ * Foto lama (≤ 300.000) tetap sah. ANTIREGRESI §Tugas.Foto.ResolusiBukti.
+ */
+export const BATAS_KARAKTER_FOTO_BUKTI = 450_000
+export const PROFIL_FOTO_BUKTI = { sisiMaks: 1600, sasaranKarakter: 400_000 } as const
+
+export interface OpsiKompres {
+  sisiMaks: number
+  sasaranKarakter: number
+}
 const BATAS_FILE_ASAL = 15 * 1024 * 1024
 
 export interface HasilKompres {
@@ -205,18 +219,21 @@ function pastikanFileGambar(blob: Blob, namaHint = 'gambar-tempel.png'): File {
   return new File([blob], nama, { type: tipe, lastModified: Date.now() })
 }
 
-/** Perkecil (sisi terpanjang ≤ 1024 px) dan kompres sampai muat batas dokumen. */
-export async function kompresGambar(file: Blob): Promise<HasilKompres> {
+/** Perkecil (sisi terpanjang ≤ 1024 px bawaan) dan kompres sampai muat batas dokumen. */
+export async function kompresGambar(
+  file: Blob,
+  opsi: OpsiKompres = { sisiMaks: SISI_MAKS, sasaranKarakter: SASARAN_KARAKTER },
+): Promise<HasilKompres> {
   const tipe = file.type || ''
   if (tipe && !tipe.startsWith('image/')) throw new Error('File harus berupa gambar (JPG, PNG, WebP).')
   if (file.size > BATAS_FILE_ASAL) throw new Error('Gambar terlalu besar (maks 15 MB).')
   const g = await bacaGambar(file)
   try {
-    let skala = Math.min(1, SISI_MAKS / Math.max(g.lebar, g.tinggi))
+    let skala = Math.min(1, opsi.sisiMaks / Math.max(g.lebar, g.tinggi))
     for (let putaran = 0; putaran < 6; putaran++) {
       for (const mutu of [0.85, 0.72, 0.6, 0.48]) {
         const r = gambarKeDataUrl(g, skala, mutu)
-        if (r && r.url.length <= SASARAN_KARAKTER) {
+        if (r && r.url.length <= opsi.sasaranKarakter) {
           return { dataUrl: r.url, lebar: r.w, tinggi: r.h }
         }
       }

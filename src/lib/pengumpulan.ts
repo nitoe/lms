@@ -11,7 +11,7 @@ import {
   where,
 } from 'firebase/firestore'
 import { db } from './firebase'
-import { kompresGambar, BATAS_KARAKTER_GAMBAR } from './gambar'
+import { kompresGambar, BATAS_KARAKTER_FOTO_BUKTI, PROFIL_FOTO_BUKTI } from './gambar'
 import { akhiranDiagnostik, kodeGalat, langkahGalat } from './diagnostik'
 import type { TugasLms } from '../types/tugas'
 import { adaBukti, adaBuktiVideo } from './buktiTugas'
@@ -103,7 +103,7 @@ export function slotDariFotoId(id: string): number {
 
 /** Hanya data URL gambar yang boleh dipasang di <img src>. */
 export function dataUrlGambarAman(s: unknown): s is string {
-  return typeof s === 'string' && s.startsWith('data:image/') && s.length <= BATAS_KARAKTER_GAMBAR
+  return typeof s === 'string' && s.startsWith('data:image/') && s.length <= BATAS_KARAKTER_FOTO_BUKTI
 }
 
 function tsMs(v: unknown): number {
@@ -249,7 +249,7 @@ export function slotsUntukBukti(
 }
 
 export async function siapkanFoto(file: File): Promise<string> {
-  const r = await kompresGambar(file)
+  const r = await kompresGambar(file, PROFIL_FOTO_BUKTI)
   return r.dataUrl
 }
 
