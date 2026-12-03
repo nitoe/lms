@@ -23,6 +23,8 @@ import { NAMA_TIPE, type TipeSoal } from '../types/soal'
 import RichView from './soal/RichView'
 import { GambarSoal } from './soal/GambarSoal'
 import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
+import PilihKualitasAi from './PilihKualitasAi'
+import { teksBiaya } from '../lib/kualitasAi'
 
 type Props = {
   kuis: KuisLms
@@ -1175,7 +1177,14 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
 
       {hasilAi && (
         <div className="rounded-2xl border border-muh-100 bg-muh-50/30 p-4 text-sm">
-          <p className="font-semibold text-muh-900">Saran AI</p>
+          <p className="font-semibold text-muh-900">
+            Saran AI
+            {hasilAi.biaya ? (
+              <span className="ml-2 text-[11px] font-normal text-slate-500">
+                mutu {hasilAi.kualitas} · biaya {teksBiaya(hasilAi.biaya)}
+              </span>
+            ) : null}
+          </p>
           <p className="mt-1 text-slate-700">{hasilAi.ringkasSiswa}</p>
           <div className="mt-2">
             <UmpanBalikAiSiswa hasil={hasilAi} />
@@ -1204,6 +1213,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
             >
               {busy ? 'Menyimpan & menilai…' : 'Simpan & nilai otomatis'}
             </button>
+            {bolehAi && <PilihKualitasAi />}
             {bolehAi && (
               <button
                 type="button"

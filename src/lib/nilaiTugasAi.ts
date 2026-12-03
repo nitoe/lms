@@ -7,6 +7,7 @@
  * - Hasil BUKAN nilai: guru menerapkan ke draf, memeriksa, lalu menyimpan lewat alur biasa.
  */
 import { getFunctions, httpsCallable } from 'firebase/functions'
+import { bacaKualitasAi, type BiayaAi } from './kualitasAi'
 import { app, auth } from './firebase'
 import { bolehAiTugas } from './penilaianTugas'
 
@@ -99,6 +100,9 @@ export type UsulanNilaiAi = {
   temuanBukti?: TemuanBuktiAi[]
   /** v2: kelengkapan tugas berdasarkan instruksi guru, butir demi butir. */
   kelengkapan?: ButirAi[]
+  /** Mutu analisis yang dipakai dan taksiran biayanya (dari server). */
+  kualitas?: string
+  biaya?: BiayaAi | null
 }
 
 function pesan(err: unknown): string {
@@ -182,13 +186,13 @@ export async function usulkanNilaiTugasAi(tugasId: string, siswaId: string): Pro
   if (!bolehAiTugas(auth.currentUser?.uid)) {
     throw new Error('Fitur AI tugas tidak tersedia untuk akun Anda.')
   }
-  const panggil = httpsCallable<{ tugasId: string; siswaId: string }, Omit<UsulanNilaiAi, 'dibuatMs'>>(
+  const panggil = httpsCallable<{ tugasId: string; siswaId: string; kualitas: string }, Omit<UsulanNilaiAi, 'dibuatMs'>>(
     getFunctions(app, REGION),
     'nilaiTugasLmsAi',
     { timeout: TIMEOUT_MS },
   )
   try {
-    const res = await panggil({ tugasId, siswaId })
+    const res = await panggil({ tugasId, siswaId, kualitas: bacaKualitasAi() })
     const d = res.data
     if (!d || !Array.isArray(d.kategori)) throw new Error('Jawaban AI tidak lengkap. Coba lagi.')
     const mentah = (
@@ -231,6 +235,8 @@ export type UsulanPredikatAi = {
   dibuatMs: number
   /** v2: predikat semula dari AI, hanya ada bila server MENURUNKANNYA (kalibrasi kelengkapan). */
   predikatAi?: string
+  kualitas?: string
+  biaya?: BiayaAi | null
   kekurangan?: string
   /** v2: alasan server menurunkan predikat (bila ada). */
   penyesuaian?: string[]
@@ -245,13 +251,13 @@ export async function usulkanPredikatTugasAi(tugasId: string, siswaId: string): 
   if (!bolehAiTugas(auth.currentUser?.uid)) {
     throw new Error('Fitur AI tugas tidak tersedia untuk akun Anda.')
   }
-  const panggil = httpsCallable<{ tugasId: string; siswaId: string }, Omit<UsulanPredikatAi, 'dibuatMs'>>(
+  const panggil = httpsCallable<{ tugasId: string; siswaId: string; kualitas: string }, Omit<UsulanPredikatAi, 'dibuatMs'>>(
     getFunctions(app, REGION),
     'predikatTugasLmsAi',
     { timeout: TIMEOUT_MS },
   )
   try {
-    const res = await panggil({ tugasId, siswaId })
+    const res = await panggil({ tugasId, siswaId, kualitas: bacaKualitasAi() })
     const d = res.data
     if (!d || typeof d.predikat !== 'string' || !d.predikat) throw new Error('Jawaban AI tidak lengkap. Coba lagi.')
     return { ...d, dibuatMs: Date.now() }

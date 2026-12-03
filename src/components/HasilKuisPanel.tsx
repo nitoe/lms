@@ -50,6 +50,8 @@ import type { Lomba, PesertaLomba } from '../types/lomba'
 import { cetakHasilLomba } from '../lib/cetakHasilLomba'
 import { cetakAnalisisSiswaPdf, cetakAnalisisKelasPdf } from '../lib/exportAnalisisKuis'
 import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
+import PilihKualitasAi from './PilihKualitasAi'
+import { teksBiaya } from '../lib/kualitasAi'
 
 type Props = {
   kuis: KuisLms
@@ -840,7 +842,13 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                   Nilai isian &amp; uraian (skor boleh 0,5) + catatan untuk guru &amp; orang tua
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <PilihKualitasAi />
+                {analisisSiswaAi?.biaya ? (
+                  <span className="text-[11px] text-slate-500">
+                    {analisisSiswaAi.kualitas} · biaya {teksBiaya(analisisSiswaAi.biaya)}
+                  </span>
+                ) : null}
                 {analisisSiswaAi && (
                   <button
                     type="button"

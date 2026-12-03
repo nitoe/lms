@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { muatFotoBerslot, type PengumpulanDok } from '../lib/pengumpulan'
 import { urlVideoTugas } from '../lib/videoTugas'
+import { teksBiaya } from '../lib/kualitasAi'
 import { daftarPoinPerbaikanDariUsulan, type ButirAi, type StatusButirAi, type UsulanNilaiAi } from '../lib/nilaiTugasAi'
 
 type Props = {
@@ -345,6 +346,8 @@ export default function UsulanNilaiAiDialog({
           <span className="td-hint">
             {dinilai.length} kategori diusulkan
             {perluCek > 0 ? ` · ${perluCek} perlu Anda periksa` : ''} · model {usulan.model}
+            {usulan.kualitas ? ` (${usulan.kualitas})` : ''}
+            {usulan.biaya ? ` · biaya ${teksBiaya(usulan.biaya)}` : ''}
           </span>
           <div className="td-aksi-tombol">
             <button type="button" className="tg-btn" onClick={onTutup}>

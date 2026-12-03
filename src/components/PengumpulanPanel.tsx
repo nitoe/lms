@@ -14,6 +14,7 @@ import { LABEL_TAHAP } from '../types/tugas'
 import { formatDurasi, formatUkuran, urlVideoTugas } from '../lib/videoTugas'
 import { tenggatMs } from '../lib/tugasSiswa'
 import { usulkanPredikatTugasAi, type UsulanPredikatAi } from '../lib/nilaiTugasAi'
+import PilihKualitasAi from './PilihKualitasAi'
 import { siswaTercakupPengumpulan, type TugasKelompokDok } from '../lib/tugasKelompok'
 import type { TugasLms } from '../types/tugas'
 
@@ -253,7 +254,9 @@ export default function PengumpulanPanel({
                 Menilai {aiMassal.selesai + 1}/{aiMassal.total}… Batalkan
               </button>
             ) : (
-              <button
+              <>
+                <PilihKualitasAi />
+                <button
                 type="button"
                 className="tg-btn td-btn-ai-massal"
                 disabled={!nilaiSiap || aiBusyId !== null}
@@ -262,6 +265,7 @@ export default function PengumpulanPanel({
               >
                 ✦ Predikat AI untuk semua
               </button>
+              </>
             ))}
           <button type="button" className="tg-btn" onClick={() => void muat()}>
             Muat ulang

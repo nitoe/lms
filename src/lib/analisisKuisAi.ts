@@ -2,6 +2,7 @@
  * Analisis kuis AI (kelas + per siswa / nilai isian·uraian).
  * Hanya UID + email pemilik AI.
  */
+import { bacaKualitasAi } from './kualitasAi'
 import { httpsCallable } from 'firebase/functions'
 import { auth, functions } from './firebase'
 
@@ -66,6 +67,9 @@ export type HasilAnalisisSiswaAi = {
   ringkasSiswa: string
   catatanOrangTua: string
   saranBelajar: string[]
+  /** Mutu analisis yang dipakai dan taksiran biayanya (dari server). */
+  kualitas?: string
+  biaya?: { usd: number; rp: number; masuk: number; keluar: number } | null
   /** v2: hal spesifik yang sudah dikuasai siswa. */
   kekuatan?: { no: number; hal: string }[]
   /** v2: materi yang perlu diulang + cara belajar konkret. */
@@ -103,10 +107,10 @@ export async function analisisSiswaDenganAi(
     throw new Error('Analisis AI kuis tidak tersedia untuk akun Anda.')
   }
   const fn = httpsCallable<
-    { kuisId: string; mode: 'siswa'; jawabanId: string },
+    { kuisId: string; mode: 'siswa'; jawabanId: string; kualitas: string },
     HasilAnalisisSiswaAi
   >(functions, 'analisisKuisLmsAi', { timeout: 295_000 }) // penalaran tinggi: bisa 30–120 dtk (default SDK 70 dtk)
-  const res = await fn({ kuisId, mode: 'siswa', jawabanId })
+  const res = await fn({ kuisId, mode: 'siswa', jawabanId, kualitas: bacaKualitasAi() })
   return { ...res.data, mode: 'siswa' }
 }
 

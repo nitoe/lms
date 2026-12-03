@@ -14,6 +14,7 @@ import {
 import BerbagiKelasDialog from '../components/BerbagiKelasDialog'
 import PengumpulanPanel from '../components/PengumpulanPanel'
 import UsulanNilaiAiDialog from '../components/UsulanNilaiAiDialog'
+import PilihKualitasAi from '../components/PilihKualitasAi'
 import PenilaianTerpadu from '../components/PenilaianTerpadu'
 import { daftarPoinPerbaikanDariUsulan, usulkanNilaiTugasAi, type UsulanNilaiAi } from '../lib/nilaiTugasAi'
 import { daftarPengumpulanTugas, type PengumpulanDok } from '../lib/pengumpulan'
@@ -2839,6 +2840,8 @@ export default function TugasDetail() {
                             Menilai {aiMassal.selesai + 1}/{aiMassal.total}… Batalkan
                           </button>
                         ) : (
+                          <>
+                          <PilihKualitasAi />
                           <button
                             type="button"
                             className="tg-btn td-btn-ai-massal"
@@ -2848,6 +2851,7 @@ export default function TugasDetail() {
                           >
                             ✦ Nilai bukti dengan AI
                           </button>
+                          </>
                         ))}
                     </div>
                   </div>

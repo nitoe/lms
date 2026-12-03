@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-04 — Biaya AI turun: tingkat mutu Hemat/Seimbang/Akurat + taksiran biaya per analisis
+
+- **Masalah:** analisis AI memakai Gemini 4 Argon dengan penalaran tinggi untuk semua kebutuhan; satu siswa kuis offline (isian/uraian saja) hampir Rp1.000, dan analisis foto/video lebih mahal.
+- **Tingkat mutu (dipilih guru, disimpan di peramban, default server «Seimbang»):** **Hemat** = Gemini 3.8 Flash, penalaran rendah, keluaran maks. 12K token; **Seimbang** = Flash, penalaran sedang, maks. 16K; **Akurat** = Argon, penalaran tinggi (perilaku sebelumnya). Tarif Flash ≈ 1/5 Argon per token, sehingga biaya turun ± 5× bahkan sebelum penalaran dikurangi. Klien lama tanpa pilihan otomatis memakai «Seimbang».
+- **Taksiran biaya:** server menghitung biaya tiap analisis dari token masukan/keluaran/berpikir dan mengirimnya (`biaya.rp`, `biaya.usd`); tampil di dialog usulan nilai tugas («biaya ≈ Rp …») dan panel Saran AI/Analisis AI siswa. Tarif dan kurs ada di konstanta `tarifModel` / `KURS_RP_PER_USD` (taksiran, bukan tagihan).
+- **Berlaku untuk:** Nilai bukti dengan AI (tugas), Predikat AI, dan Bantu nilai AI isian/uraian (kuis offline & hasil kuis). Pemilih «Mutu AI» ada di samping tombol pemicu masing-masing.
+- File LMS: `src/lib/kualitasAi.ts` (baru), `src/components/PilihKualitasAi.tsx` (baru), `src/lib/nilaiTugasAi.ts`, `src/lib/analisisKuisAi.ts`, `src/components/UsulanNilaiAiDialog.tsx`, `src/components/OfflineKuisPanel.tsx`, `src/components/HasilKuisPanel.tsx`, `src/components/PengumpulanPanel.tsx`, `src/pages/TugasDetail.tsx`.
+- File SDM01Penilaian: `functions/nilaiTugasLmsAi.js`, `functions/analisisKuisLmsAi.js`, `functions/uji/nilaiTugasLmsAi.uji.mjs`.
+- Antiregresi: §AI.Biaya.
+- Deploy: functions dulu (`firebase deploy --only functions:nilaiTugasLmsAi,functions:predikatTugasLmsAi,functions:analisisKuisLmsAi`), baru hosting LMS. Rules tidak berubah.
+- **Tidak dilakukan:** tingkat gratis Gemini (data dipakai Google untuk meningkatkan produk — tidak layak untuk data siswa), Flex/Batch (belum dipakai; Flex hanya terdokumentasi di Interactions API dan tertunda 1–15 menit).
+
 ## 2026-12-03d — Bantu nilai AI isian/uraian (kuis offline & hasil kuis): kritis + umpan balik spesifik
 
 - **Masalah:** penilaian isian/uraian memakai model dengan penalaran minimal, tanpa pemeriksaan pedoman, skor saat ini ikut dikirim ke model (penjangkaran), dan umpan balik berupa 1–2 kalimat umum («bagus», «tingkatkan lagi»).
