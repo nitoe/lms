@@ -1,5 +1,22 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-03 — Penilaian tugas AI v2: kritis, terkalibrasi, umpan balik spesifik
+
+- **Masalah:** AI cenderung memberi nilai bagus selama «semua syarat ada», tanpa memeriksa kelengkapan dan mutu isi foto/video; umpan balik berupa pujian generik. Penyebab: penalaran model dimatikan (`thinkingLevel: low`), skor ditulis sebelum alasan, tidak ada pemeriksaan butir, tidak ada kalibrasi, umpan balik dibatasi 2–3 kalimat tanpa syarat spesifik, foto diproses pada resolusi bawaan.
+- **Model & token:** fungsi penilaian tugas memakai daftar sendiri `MODEL_NILAI_TUGAS` = `gemini-4-argon` → `gemini-3.8-flash` → `gemini-3.7-flash` → cadangan lama (`MODEL_GEMINI` tidak diubah). Penalaran `high`, `mediaResolution: HIGH` (tulisan kecil pada foto dibaca, bukan ditebak), batas keluaran 32K token (token berpikir ikut terhitung). Model yang belum tersedia bagi kunci API (404/400) dilewati otomatis. Batas waktu fungsi 300 → 540 dtk (klien 295 → 535 dtk) dengan anggaran per permintaan agar cadangan model tetap sempat dipakai.
+- **Cara AI menilai (skor per kategori):** wajib menulis berurutan **temuan tiap bukti** (hitung jumlah, isi, kualitas, kesesuaian) → **kelengkapan** butir demi butir dari instruksi/petunjuk bukti (terpenuhi / sebagian / tidak terlihat / tidak ada) → per kategori: pengamatan, butir persyaratan, kekurangan, **level** → baru **skor** dalam rentang level. Prompt melarang skor puncak otomatis dan menuntut kekurangan spesifik.
+- **Kalibrasi server (deterministik, hanya menurunkan):** skor tidak boleh di atas rentang level pilihan AI sendiri; batas atas `100 − 50 × (1 − cakupan butir)`; bukti wajib yang belum dikirim menurunkan batas atas; butir/bukti wajib yang belum terpenuhi penuh → tidak boleh predikat tertinggi. Skor semula (`skorAi`) dan alasan (`penyesuaian`) dikirim ke guru. Butir wajib «tidak terlihat jelas» menandai kategori «perlu diperiksa».
+- **Predikat AI (tab Pengumpulan):** prompt, model, dan penalaran sama; predikat dikalibrasi oleh cakupan butir dan aturan «butir wajib kurang ≠ predikat tertinggi» (`predikatAi` + `penyesuaian` bila diturunkan). Mengembalikan kelengkapan, kekuatan, dan poin perbaikan.
+- **Umpan balik siswa:** pujian harus merujuk detail nyata pada bukti; saran = bagian yang kurang + langkah + contoh, bahasa anak SD. Kalimat generik dibuang server (`adalahGenerik`); butir wajib yang kurang dan bukti wajib yang belum dikirim otomatis menjadi poin «Lengkapi bagian …»; komentar generik diganti dari kekuatan + saran pertama.
+- **UI (dialog Usulan nilai AI):** menampilkan temuan per bukti, daftar kelengkapan dengan status, rincian per kategori (yang terlihat, butir persyaratan, kekurangan, level), catatan «Skor diturunkan sistem (AI semula X, kini Y)», dan «Hal yang sudah baik».
+- **Pemantauan biaya:** log fungsi memuat token masukan/keluaran/berpikir per analisis.
+- **Tidak berubah:** AI hanya mengusulkan (tidak menulis Firestore), otorisasi dua lapis, anti prompt-injection, batas media, alur kelompok, rules (`firestore.rules`/`storage.rules` tidak diubah).
+- **Batas yang diketahui:** foto pengumpulan tetap terkompres ≤ 300.000 karakter; hanya foto + video (dokumen/PDF belum bisa dianalisis); poin perbaikan mode Predikat belum otomatis masuk ke draf.
+- File LMS: `src/lib/nilaiTugasAi.ts`, `src/components/UsulanNilaiAiDialog.tsx`.
+- File SDM01Penilaian: `functions/nilaiTugasLmsAi.js`, `functions/uji/nilaiTugasLmsAi.uji.mjs`.
+- Antiregresi: §Tugas.NilaiAi.v2.
+- Deploy: **functions dulu** (`firebase deploy --only functions:nilaiTugasLmsAi,functions:predikatTugasLmsAi` di SDM01Penilaian), lalu hosting LMS (`npm run deploy`). Rules tidak berubah. Pastikan kunci Gemini berstatus berbayar (model Argon tidak tersedia di tier gratis); tanpa akses Argon, penilaian otomatis memakai model cadangan.
+
 ## 2026-12-02d — Guru unggah kumpul: per bukti berlabel + video
 
 - **Masalah:** dialog «Unggah untuk siswa» hanya satu antrean foto, tidak mengarah ke bukti berlabel; video belum didukung.

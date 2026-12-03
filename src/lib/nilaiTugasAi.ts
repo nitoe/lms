@@ -11,10 +11,36 @@ import { app, auth } from './firebase'
 import { bolehAiTugas } from './penilaianTugas'
 
 const REGION = 'asia-southeast2'
-/** Analisis video bisa lama; default SDK hanya 70 dtk. Server membatasi 300 dtk. */
-const TIMEOUT_MS = 295_000
+/**
+ * Analisis memakai model penalaran tinggi + bukti foto/video, bisa 1–4 menit; default SDK hanya 70 dtk.
+ * Server membatasi 540 dtk (`timeoutSeconds`); klien menunggu sedikit di bawahnya. ANTIREGRESI §Tugas.NilaiAi.v2.
+ */
+const TIMEOUT_MS = 535_000
 
 export type KeyakinanAi = 'tinggi' | 'sedang' | 'rendah'
+
+/** Status pemeriksaan satu butir persyaratan pada bukti (diperiksa AI butir demi butir). */
+export type StatusButirAi = 'terpenuhi' | 'sebagian' | 'tidak_terlihat' | 'tidak_ada'
+
+export type ButirAi = {
+  butir: string
+  wajib: boolean
+  status: StatusButirAi
+  temuan: string
+  /** Hanya pada kelengkapan global: nomor bukti yang dirujuk. */
+  bukti?: number[]
+}
+
+export type TemuanBuktiAi = {
+  nomor: number
+  label: string
+  /** Apa yang benar-benar terlihat/terdengar pada bukti (konkret). */
+  isi: string
+  kualitas: 'jelas' | 'cukup' | 'buram' | 'tidak_relevan'
+  sesuaiPermintaan: 'ya' | 'sebagian' | 'tidak'
+}
+
+export type KekuatanAi = { hal: string; bukti: number[] }
 
 export type UsulanKategoriAi = {
   id: string
@@ -29,6 +55,18 @@ export type UsulanKategoriAi = {
   perluDicek: boolean
   /** false = tidak dinilai AI sama sekali (observasi / tanpa bukti). */
   dinilaiAi: boolean
+  /** v2: skor semula dari AI, hanya ada bila server MENURUNKANNYA (kalibrasi kelengkapan). */
+  skorAi?: number
+  /** v2: level kualitas pilihan AI (sangat_baik … belum_tampak). */
+  level?: string
+  /** v2: temuan konkret AI pada bukti yang relevan untuk kategori ini. */
+  pengamatan?: string
+  /** v2: kekurangan/area pengembangan spesifik. */
+  kekurangan?: string
+  /** v2: butir persyaratan kategori beserta statusnya. */
+  persyaratan?: ButirAi[]
+  /** v2: alasan server menurunkan skor (bila ada). */
+  penyesuaian?: string[]
 }
 
 export type BuktiUsulanAi = {
@@ -55,6 +93,12 @@ export type UsulanNilaiAi = {
   model: string
   /** Waktu usulan dibuat (ms, sisi klien). */
   dibuatMs: number
+  /** v2: hal yang sudah baik (spesifik, bukan pujian umum). */
+  kekuatan?: KekuatanAi[]
+  /** v2: temuan AI per bukti. */
+  temuanBukti?: TemuanBuktiAi[]
+  /** v2: kelengkapan tugas berdasarkan instruksi guru, butir demi butir. */
+  kelengkapan?: ButirAi[]
 }
 
 function pesan(err: unknown): string {
@@ -75,6 +119,9 @@ function pesan(err: unknown): string {
   }
   if (rendah.includes('permission-denied') || rendah.includes('unauthenticated')) {
     return 'Akun ini tidak berhak memakai penilaian AI, atau sesi sudah habis. Masuk ulang.'
+  }
+  if (rendah.includes('deadline-exceeded')) {
+    return 'Analisis AI memakan waktu terlalu lama. Coba lagi; bila video panjang/besar, periksa manual.'
   }
   if (rendah.includes('resource-exhausted') || rendah.includes('429')) {
     return 'Layanan AI sedang penuh. Tunggu sebentar lalu coba lagi.'
@@ -182,6 +229,16 @@ export type UsulanPredikatAi = {
   daftarPredikat: string[]
   model: string
   dibuatMs: number
+  /** v2: predikat semula dari AI, hanya ada bila server MENURUNKANNYA (kalibrasi kelengkapan). */
+  predikatAi?: string
+  kekurangan?: string
+  /** v2: alasan server menurunkan predikat (bila ada). */
+  penyesuaian?: string[]
+  /** v2: poin perbaikan untuk siswa (bahasa SD, spesifik). */
+  poinPerbaikan?: string[]
+  kekuatan?: KekuatanAi[]
+  kelengkapan?: ButirAi[]
+  temuanBukti?: TemuanBuktiAi[]
 }
 
 export async function usulkanPredikatTugasAi(tugasId: string, siswaId: string): Promise<UsulanPredikatAi> {

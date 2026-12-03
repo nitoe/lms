@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { muatFotoBerslot, type PengumpulanDok } from '../lib/pengumpulan'
 import { urlVideoTugas } from '../lib/videoTugas'
-import { daftarPoinPerbaikanDariUsulan, type UsulanNilaiAi } from '../lib/nilaiTugasAi'
+import { daftarPoinPerbaikanDariUsulan, type ButirAi, type StatusButirAi, type UsulanNilaiAi } from '../lib/nilaiTugasAi'
 
 type Props = {
   usulan: UsulanNilaiAi
@@ -30,6 +30,45 @@ type Props = {
 }
 
 const LABEL_YAKIN = { tinggi: 'Yakin tinggi', sedang: 'Yakin sedang', rendah: 'Yakin rendah' } as const
+
+/** Status butir persyaratan: simbol + warna (tidak mengandalkan warna saja). v2 §Tugas.NilaiAi.v2. */
+const STATUS_BUTIR: Record<StatusButirAi, { label: string; simbol: string; warna: string }> = {
+  terpenuhi: { label: 'Terpenuhi', simbol: '✓', warna: '#15803d' },
+  sebagian: { label: 'Sebagian', simbol: '◐', warna: '#b45309' },
+  tidak_terlihat: { label: 'Tidak terlihat jelas', simbol: '?', warna: '#b45309' },
+  tidak_ada: { label: 'Tidak ada', simbol: '✗', warna: '#b91c1c' },
+}
+
+const LABEL_KUALITAS = { jelas: 'Jelas', cukup: 'Cukup jelas', buram: 'Buram', tidak_relevan: 'Tidak relevan' } as const
+const LABEL_SESUAI = { ya: 'Sesuai permintaan', sebagian: 'Sebagian sesuai', tidak: 'Tidak sesuai' } as const
+
+function DaftarButir({ butir }: { butir: ButirAi[] }) {
+  return (
+    <ul style={{ margin: '0.35rem 0 0', paddingLeft: 0, listStyle: 'none' }}>
+      {butir.map((b, i) => {
+        const st = STATUS_BUTIR[b.status] ?? STATUS_BUTIR.tidak_terlihat
+        return (
+          <li key={i} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.3rem', alignItems: 'baseline' }}>
+            <span
+              aria-label={st.label}
+              title={st.label}
+              style={{ color: st.warna, fontWeight: 700, minWidth: '1.1rem', textAlign: 'center' }}
+            >
+              {st.simbol}
+            </span>
+            <span>
+              <b>{b.butir}</b>
+              {!b.wajib && <span className="td-hint"> (tidak wajib)</span>}
+              <span style={{ color: st.warna }}> — {st.label}</span>
+              {b.temuan ? <span className="td-hint"> · {b.temuan}</span> : null}
+              {b.bukti && b.bukti.length > 0 ? <span className="td-hint"> · bukti {b.bukti.map((n) => `#${n}`).join(', ')}</span> : null}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 export default function UsulanNilaiAiDialog({
   usulan,
@@ -142,10 +181,28 @@ export default function UsulanNilaiAiDialog({
                     </div>
                     <figcaption>
                       <b>#{b.nomor}</b> {b.label}
+                      {(() => {
+                        const t = usulan.temuanBukti?.find((x) => x.nomor === b.nomor)
+                        if (!t) return null
+                        return (
+                          <div className="td-hint" style={{ marginTop: '0.2rem' }}>
+                            <span className="td-chip">{LABEL_KUALITAS[t.kualitas] ?? t.kualitas}</span>{' '}
+                            <span className="td-chip">{LABEL_SESUAI[t.sesuaiPermintaan] ?? t.sesuaiPermintaan}</span>
+                            {t.isi ? <p style={{ margin: '0.25rem 0 0' }}>Terlihat: {t.isi}</p> : null}
+                          </div>
+                        )
+                      })()}
                     </figcaption>
                   </figure>
                 ))}
               </div>
+            </section>
+          )}
+
+          {usulan.kelengkapan && usulan.kelengkapan.length > 0 && (
+            <section aria-label="Kelengkapan tugas">
+              <h3 className="td-ai-subjudul">Kelengkapan tugas (menurut instruksi guru)</h3>
+              <DaftarButir butir={usulan.kelengkapan} />
             </section>
           )}
 
@@ -169,6 +226,42 @@ export default function UsulanNilaiAiDialog({
                       {!k.dinilaiAi && <span className="td-chip">Nilai manual</span>}
                     </div>
                     <p>{k.alasan}</p>
+                    {k.penyesuaian && k.penyesuaian.length > 0 && (
+                      <div
+                        className="td-hint"
+                        style={{ margin: '0.3rem 0', padding: '0.4rem 0.6rem', borderLeft: '3px solid #b45309' }}
+                      >
+                        <b>
+                          Skor diturunkan sistem{typeof k.skorAi === 'number' ? ` (AI semula ${k.skorAi}, kini ${k.skor})` : ''}:
+                        </b>
+                        <ul style={{ margin: '0.2rem 0 0', paddingLeft: '1.1rem' }}>
+                          {k.penyesuaian.map((x, i) => (
+                            <li key={i}>{x}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {k.dinilaiAi && (k.pengamatan || k.kekurangan || (k.persyaratan && k.persyaratan.length > 0)) && (
+                      <details style={{ margin: '0.3rem 0' }}>
+                        <summary style={{ cursor: 'pointer' }}>Rincian penilaian</summary>
+                        {k.pengamatan ? (
+                          <p style={{ margin: '0.4rem 0 0' }}>
+                            <b>Yang terlihat:</b> {k.pengamatan}
+                          </p>
+                        ) : null}
+                        {k.persyaratan && k.persyaratan.length > 0 ? <DaftarButir butir={k.persyaratan} /> : null}
+                        {k.kekurangan ? (
+                          <p style={{ margin: '0.4rem 0 0' }}>
+                            <b>Kekurangan:</b> {k.kekurangan}
+                          </p>
+                        ) : null}
+                        {k.level ? (
+                          <p className="td-hint" style={{ margin: '0.4rem 0 0' }}>
+                            Level: {k.level.replace(/_/g, ' ')}
+                          </p>
+                        ) : null}
+                      </details>
+                    )}
                     {k.bukti.length > 0 && k.dinilaiAi && (
                       <div className="td-ai-rujuk">
                         Bukti:{' '}
@@ -190,6 +283,20 @@ export default function UsulanNilaiAiDialog({
               ))}
             </ul>
           </section>
+
+          {usulan.kekuatan && usulan.kekuatan.length > 0 && (
+            <section aria-label="Hal yang sudah baik">
+              <h3 className="td-ai-subjudul">Hal yang sudah baik</h3>
+              <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.25rem' }}>
+                {usulan.kekuatan.map((x, i) => (
+                  <li key={i} style={{ marginBottom: '0.3rem' }}>
+                    {x.hal}
+                    {x.bukti.length > 0 ? <span className="td-hint"> · bukti {x.bukti.map((n) => `#${n}`).join(', ')}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {usulan.komentarSiswa && (
             <section aria-label="Draf komentar untuk siswa">
