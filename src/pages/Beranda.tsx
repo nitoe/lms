@@ -14,13 +14,8 @@ import {
   IkonTka,
   IkonTugas,
 } from '../components/ikonRuang'
-import {
-  daftarRuangKelas,
-  kelasWaliTanpaMapel,
-  perluasDenganMapelMaster,
-  type RuangKelas,
-} from '../lib/kelasLms'
-import { getDaftarMapel } from '../lib/mapelData'
+import { daftarRuangKelas, type RuangKelas } from '../lib/kelasLms'
+import { muatRuangGuru } from '../lib/ruangGuru'
 import { adalahAdminLms } from '../lib/lombaAkses'
 import { NAMA_PERAN } from '../lib/peran'
 import { kunciRuang, urutkanAgenda, useRingkasanRuang } from '../lib/ringkasanRuang'
@@ -45,18 +40,12 @@ export default function Beranda() {
   const [q, setQ] = useState('')
 
   useEffect(() => {
-    const dasar = daftarRuangKelas(profil)
-    setRuang(dasar)
-    if (!kelasWaliTanpaMapel(profil).length) return
+    setRuang(daftarRuangKelas(profil))
     let batal = false
-    ;(async () => {
-      try {
-        const mapel = await getDaftarMapel()
-        if (!batal && mapel.length) setRuang(perluasDenganMapelMaster(profil, mapel))
-      } catch {
-        /* biarkan daftar dasar */
-      }
-    })()
+    // Wali kelas (juga yang merangkap guru bidang studi) mendapat semua mapel kelasnya.
+    void muatRuangGuru(profil).then((h) => {
+      if (!batal) setRuang(h.ruang)
+    })
     return () => {
       batal = true
     }

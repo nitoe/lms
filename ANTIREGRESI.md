@@ -2460,3 +2460,17 @@ Melengkapi §Tugas.NilaiAi.v2 dan §Kuis.AiNilai.v2. Mengganti anggapan «selalu
 6. **Flex/Batch:** diskon 50% tetapi belum dipakai. Flex hanya terdokumentasi pada Interactions API (parameter `service_tier: flex`), latensi 1–15 menit, bisa 503/429 (tanpa fallback otomatis), preview; Batch asinkron sampai 24 jam. Jangan menambahkan `service_tier` pada `generateContent` tanpa memverifikasi dukungannya.
 7. **Penghematan lain yang sudah ada:** jawaban kosong dan isian persis kunci tidak memanggil AI; video > 3 menit memakai resolusi media MEDIUM; AI hanya dipanggil untuk butir yang perlu. Foto bukan penyebab biaya utama (token berpikir/keluaran adalah penyebab terbesar).
 8. **Uji wajib:** `node functions/uji/nilaiTugasLmsAi.uji.mjs` (tingkat mutu, tarif, taksiran, model pertama per tingkat). Setelah deploy: jalankan satu analisis tiap tingkat dan bandingkan biaya yang tampil dengan tagihan Google AI Studio/Cloud untuk menyesuaikan kurs/tarif.
+
+## §Ruang.WaliSemuaMapel — guru kelas (wali) selalu mendapat semua mapel kelasnya, juga bila merangkap guru bidang studi (2026-12-04b)
+
+Melengkapi §13.1 dan §83.1.
+
+1. **Akar masalah lama — jangan dikembalikan:** perluasan «wali → semua mapel master» dulu hanya berlaku untuk kelas wali yang BELUM punya penugasan mapel (`kelasWaliTanpaMapel`). Guru kelas yang juga guru bidang studi di kelasnya sendiri kehilangan semua mapel selain mapel bidang studinya.
+2. **Aturan:** setiap kelas di `waliKelas` diperluas dengan semua mapel master (`kelasWali` + `perluasDenganMapelMaster`), apa pun isi `penugasan`. Jangan menambah syarat «kelas belum punya mapel» atau syarat lain berbasis penugasan pada perluasan wali.
+3. **Satu sumber:** `muatRuangGuru` (`src/lib/ruangGuru.ts`) dipakai Beranda, KelasList, RekapNilai, dan RekapKuis. Halaman baru yang butuh daftar kelas×mapel guru wajib memakainya. Jangan memanggil `getDaftarMapel` + gerbang sendiri di halaman, jangan memakai `daftarRuangKelas` saja, dan jangan membaca `penugasanKelasMapel` langsung (itulah penyebab Rekap Kuis wali kosong).
+4. **Dedupe nama mapel:** `perluasDenganMapelMaster` membandingkan `kelas::mapel` dengan nama dinormalisasi (huruf kecil, spasi ganda dilipat). Kartu dari penugasan menang atas varian dari master.
+5. **Bukan wali tidak diperluas:** guru bidang studi murni hanya melihat pasangan di `penugasan`. Kartu hasil perluasan bertanda `sebagaiWali: true`.
+6. **Rules sudah cukup:** `tulisMapelKelas` mengizinkan wali semua mapel lewat field datar `waliKelas`. Jangan menambah penyaringan mapel untuk wali di rules. Bila kartu mapel tampil lengkap tetapi menyimpan materi/kuis/pengumuman ditolak `permission-denied`, periksa field `waliKelas` di `users/{uid}` (turunan `penugasan`, §6) di aplikasi Penilaian — bukan kode LMS.
+7. **Pengecualian sengaja:** menyalin konten antar kelas tetap memakai `kelasBolehSalinMapel` (hanya penugasan, §Bank.SalinKelas). Jangan disamakan dengan perluasan wali.
+8. **Pemeriksaan setelah deploy:** akun wali 5A yang juga mengampu Seni Musik di 5A dan 5B — Ruang Kelas menampilkan semua mapel master di 5A ditambah Seni Musik 5B (dulu hanya Seni Musik 5A dan 5B); dropdown Rekap Nilai dan Rekap Kuis berisi pasangan yang sama; guru bidang studi murni hanya melihat penugasannya.
+9. **Batas yang diketahui:** `TugasDashboard` memakai `daftarRuangKelas` (tanpa perluasan wali) ditambah tugas buatan sendiri; wali belum otomatis melihat tugas yang dibuat guru bidang studi lain di kelasnya. Ubah hanya bila diminta, dan pakai `muatRuangGuru` agar konsisten.

@@ -19,12 +19,8 @@ import {
   hitungNilaiBerbobot,
   jumlahPersen,
 } from '../lib/rekapNilai'
-import {
-  daftarRuangKelas,
-  kelasWaliTanpaMapel,
-  perluasDenganMapelMaster,
-} from '../lib/kelasLms'
-import { getDaftarMapel } from '../lib/mapelData'
+import { daftarRuangKelas } from '../lib/kelasLms'
+import { muatRuangGuru } from '../lib/ruangGuru'
 import type { TpRingkas } from '../types/materi'
 import type { SumberNilaiSlm, NilaiSiswaTp } from '../types/rekapNilai'
 import {
@@ -90,18 +86,7 @@ export default function RekapNilai() {
     ;(async () => {
       setMuatPasangan(true)
       try {
-        let ruang = daftarRuangKelas(profil)
-        const waliKosong = kelasWaliTanpaMapel(profil)
-        if (waliKosong.length) {
-          try {
-            const mapelMaster = await getDaftarMapel()
-            if (mapelMaster.length) {
-              ruang = perluasDenganMapelMaster(profil, mapelMaster)
-            }
-          } catch (e) {
-            console.warn('rekap: gagal muat master mapel untuk wali', e)
-          }
-        }
+        const { ruang } = await muatRuangGuru(profil)
         if (batal) return
         const seen = new Set<string>()
         const out: { kelas: string; mapel: string }[] = []

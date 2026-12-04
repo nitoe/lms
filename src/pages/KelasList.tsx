@@ -10,18 +10,26 @@ import {
   IkonRuang,
   IkonTugas,
 } from '../components/ikonRuang'
-import {
-  daftarRuangKelas,
-  kelasWaliTanpaMapel,
-  perluasDenganMapelMaster,
-  type RuangKelas,
-} from '../lib/kelasLms'
-import { getDaftarMapel } from '../lib/mapelData'
+import { daftarRuangKelas, type RuangKelas } from '../lib/kelasLms'
+import { muatRuangGuru, type RuangGuru } from '../lib/ruangGuru'
 import { kunciRuang, urutkanAgenda, useRingkasanRuang } from '../lib/ringkasanRuang'
 import { infoTenggat } from '../lib/tugasUi'
 import '../styles/ruang.css'
 
 const JUMLAH_AGENDA_AWAL = 6
+
+/** Catatan di bawah panel penugasan bagi wali kelas (kosong bila bukan wali). */
+function catatanWaliDari(h: RuangGuru): string {
+  if (h.status === 'tidak_perlu') return ''
+  const kelas = h.kelasWali.join(', ')
+  if (h.status === 'master_kosong') {
+    return `Wali ${kelas}: daftar mapel di aplikasi Penilaian masih kosong — isi dulu agar semua mapel tampil.`
+  }
+  if (h.status === 'gagal') {
+    return `Wali ${kelas}: gagal memuat daftar mapel — coba muat ulang.`
+  }
+  return `Wali ${kelas}: semua mapel ditampilkan agar materi per mapel dapat dikelola.`
+}
 
 export default function KelasList() {
   const { profil, peran } = useAuth()
@@ -32,38 +40,15 @@ export default function KelasList() {
   const [agendaPenuh, setAgendaPenuh] = useState(false)
 
   useEffect(() => {
-    const dasar = daftarRuangKelas(profil)
-    setRuang(dasar)
-
-    const waliKosong = kelasWaliTanpaMapel(profil)
-    if (!waliKosong.length) {
-      setCatatanWali('')
-      return
-    }
+    setRuang(daftarRuangKelas(profil))
+    setCatatanWali('')
 
     let batal = false
-    ;(async () => {
-      try {
-        const mapel = await getDaftarMapel()
-        if (batal) return
-        if (!mapel.length) {
-          setCatatanWali(
-            `Wali ${waliKosong.join(', ')}: belum ada penugasan mapel — isi di aplikasi Penilaian.`,
-          )
-          return
-        }
-        setRuang(perluasDenganMapelMaster(profil, mapel))
-        setCatatanWali(
-          `Wali ${waliKosong.join(', ')}: semua mapel ditampilkan agar materi per mapel dapat dikelola.`,
-        )
-      } catch {
-        if (!batal) {
-          setCatatanWali(
-            `Wali ${waliKosong.join(', ')}: gagal memuat daftar mapel — coba muat ulang.`,
-          )
-        }
-      }
-    })()
+    void muatRuangGuru(profil).then((h) => {
+      if (batal) return
+      setRuang(h.ruang)
+      setCatatanWali(catatanWaliDari(h))
+    })
 
     return () => {
       batal = true

@@ -91,15 +91,23 @@ export function daftarRuangKelas(profil: AppUser | null): RuangKelas[] {
   return urutRuang([...map.values()])
 }
 
+/** Kunci perbandingan nama mapel: abaikan huruf besar/kecil dan spasi ganda. */
+function kunciMapel(mapel: string): string {
+  return String(mapel || '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
 /**
- * Kelas yang diwalikan tetapi belum punya satu pun kartu mapel dari penugasan.
- * Dipakai UI untuk menawarkan pilih mapel dari master `mapel`.
+ * Semua kelas yang diwalikan guru (unik, urut kelas SD).
+ * Wali kelas = guru kelas: berhak atas SEMUA mapel di kelasnya, TANPA melihat apakah ia juga
+ * punya penugasan mapel (guru bidang studi) di kelas itu (ANTIREGRESI §Ruang.WaliSemuaMapel).
  */
-export function kelasWaliTanpaMapel(profil: AppUser | null): string[] {
-  if (!profil?.waliKelas?.length) return []
-  const ruang = daftarRuangKelas(profil)
-  const kelasDenganMapel = new Set(ruang.map((r) => r.kelas))
-  return [...new Set(profil.waliKelas)].filter((k) => !kelasDenganMapel.has(k)).sort((a, b) => {
+export function kelasWali(profil: AppUser | null): string[] {
+  const unik = new Set<string>()
+  for (const k of profil?.waliKelas ?? []) {
+    const v = String(k ?? '').trim()
+    if (v) unik.add(v)
+  }
+  return [...unik].sort((a, b) => {
     const ia = DAFTAR_KELAS_SD.indexOf(a as (typeof DAFTAR_KELAS_SD)[number])
     const ib = DAFTAR_KELAS_SD.indexOf(b as (typeof DAFTAR_KELAS_SD)[number])
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
@@ -107,8 +115,14 @@ export function kelasWaliTanpaMapel(profil: AppUser | null): string[] {
 }
 
 /**
- * Perluas daftar: untuk setiap kelas wali tanpa penugasan mapel,
- * tambahkan satu kartu per mapel dari master (agar wali bisa kelola semua mapel di kelasnya).
+ * Perluas daftar: untuk SETIAP kelas yang diwalikan, tambahkan satu kartu per mapel dari master
+ * (agar wali bisa kelola semua mapel di kelasnya). Kartu dari penugasan tetap dipakai apa adanya
+ * (dedupe memakai nama mapel yang dinormalisasi supaya «Bahasa indonesia» tidak menggandakan
+ * «Bahasa Indonesia»).
+ *
+ * Perhatian: kelas wali yang SUDAH punya penugasan mapel (guru kelas yang juga guru bidang studi
+ * di kelasnya sendiri) tetap diperluas. Dulu hanya kelas wali TANPA penugasan yang diperluas,
+ * sehingga guru kelas semacam itu hanya melihat mapel bidang studinya.
  */
 export function perluasDenganMapelMaster(
   profil: AppUser | null,
@@ -117,13 +131,17 @@ export function perluasDenganMapelMaster(
   const dasar = daftarRuangKelas(profil)
   if (!profil) return dasar
 
-  const waliKosong = kelasWaliTanpaMapel(profil)
-  if (!waliKosong.length || !daftarMapel.length) return dasar
+  const wali = kelasWali(profil)
+  if (!wali.length || !daftarMapel.length) return dasar
 
   const map = new Map(dasar.map((r) => [r.id, r]))
-  for (const kelas of waliKosong) {
+  const sudahAda = new Set(dasar.map((r) => `${r.kelas}::${kunciMapel(r.mapel)}`))
+  for (const kelas of wali) {
     for (const mapel of daftarMapel) {
       if (!mapel || mapel === 'Wali kelas') continue
+      const kunci = `${kelas}::${kunciMapel(mapel)}`
+      if (sudahAda.has(kunci)) continue
+      sudahAda.add(kunci)
       const id = slug(kelas, mapel)
       if (map.has(id)) continue
       map.set(id, { id, kelas, mapel, sebagaiWali: true })

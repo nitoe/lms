@@ -1,29 +1,47 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { daftarKuis } from '../lib/kuis'
 import { daftarJawabanKuis, formatSkor100, ringkasPerSiswa, type JawabanKuis } from '../lib/jawabanKuis'
 import { sinkronNilaiKuisKePenilaian } from '../lib/sinkronNilaiKuis'
 import { useAuth } from '../context/AuthContext'
+import { daftarRuangKelas } from '../lib/kelasLms'
+import { muatRuangGuru } from '../lib/ruangGuru'
 import type { KuisLms } from '../types/kuis'
 import { NAMA_JENIS_PENILAIAN, type JenisPenilaianKuis } from '../types/kuis'
+
+/** Pasangan kelas×mapel unik dari daftar ruang (kelas huruf besar, urutan ruang dipertahankan). */
+function pasanganUnik(ruang: { kelas: string; mapel: string }[]): { kelas: string; mapel: string }[] {
+  const seen = new Set<string>()
+  const out: { kelas: string; mapel: string }[] = []
+  for (const r of ruang) {
+    const kelas = String(r.kelas).toUpperCase()
+    const k = `${kelas}::${r.mapel}`
+    if (!kelas || !r.mapel || seen.has(k)) continue
+    seen.add(k)
+    out.push({ kelas, mapel: r.mapel })
+  }
+  return out
+}
 
 /** Halaman rekap nilai kuis (online + offline) + sinkron ke Penilaian (SLM/STS/SAS). */
 export default function RekapKuis() {
   const { profil } = useAuth()
-  const penugasan = useMemo(() => {
-    const pk = Array.isArray(profil?.penugasanKelasMapel) ? profil!.penugasanKelasMapel! : []
-    const pairs: { kelas: string; mapel: string }[] = []
-    for (const s of pk) {
-      const [kelas, mapel] = String(s).split('::')
-      if (kelas && mapel) pairs.push({ kelas: kelas.toUpperCase(), mapel })
-    }
-    // unik
-    const seen = new Set<string>()
-    return pairs.filter((p) => {
-      const k = `${p.kelas}::${p.mapel}`
-      if (seen.has(k)) return false
-      seen.add(k)
-      return true
+  /**
+   * Pilihan kelas×mapel = sumber yang sama dengan Ruang Kelas dan Rekap Nilai: penugasan +
+   * semua mapel kelas yang diwalikan (ANTIREGRESI §Ruang.WaliSemuaMapel).
+   */
+  const [penugasan, setPenugasan] = useState<{ kelas: string; mapel: string }[]>(() =>
+    pasanganUnik(daftarRuangKelas(profil)),
+  )
+
+  useEffect(() => {
+    setPenugasan(pasanganUnik(daftarRuangKelas(profil)))
+    let batal = false
+    void muatRuangGuru(profil).then((h) => {
+      if (!batal) setPenugasan(pasanganUnik(h.ruang))
     })
+    return () => {
+      batal = true
+    }
   }, [profil])
 
   const [kelas, setKelas] = useState('')

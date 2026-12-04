@@ -1,5 +1,18 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-04b — Guru kelas yang juga guru bidang studi kini melihat SEMUA mapel kelasnya
+
+- **Masalah:** guru kelas (wali) yang juga mengampu mapel bidang studi di kelasnya sendiri hanya melihat mapel bidang studinya di Ruang Kelas. Mapel tugas utamanya sebagai guru kelas tidak muncul.
+- **Penyebab:** perluasan «wali kelas → semua mapel» hanya dijalankan untuk kelas wali yang belum punya satu pun penugasan mapel. Begitu ada satu mapel bidang studi di kelas wali, perluasan untuk kelas itu mati. Rules Firestore sudah benar (wali boleh semua mapel lewat `waliKelas`), jadi tidak ada perubahan rules.
+- **Perbaikan:** setiap kelas yang diwalikan selalu diperluas dengan semua mapel master, apa pun isi penugasannya (`kelasWali` + `perluasDenganMapelMaster`). Gerbang lama «kelas wali tanpa mapel» (`kelasWaliTanpaMapel`) dihapus. Nama mapel dibandingkan tanpa membedakan huruf besar/kecil agar kartu tidak ganda. Guru bidang studi murni tidak berubah.
+- **Satu sumber untuk empat halaman:** fungsi baru `muatRuangGuru` (`src/lib/ruangGuru.ts`) dipakai Beranda, Ruang Kelas, Rekap Nilai, dan Rekap Kuis, sehingga daftar kelas×mapel guru selalu sama.
+- **Rekap Kuis ikut diperbaiki:** sebelumnya pilihan kelas/mapel hanya dari `penugasanKelasMapel`, sehingga wali tanpa penugasan tidak punya pilihan sama sekali. Sekarang memakai sumber yang sama dengan Ruang Kelas dan Rekap Nilai.
+- **Catatan wali di Ruang Kelas:** kini tampil untuk semua wali (dulu hanya wali tanpa penugasan); teks bila daftar mapel di Penilaian kosong diperjelas.
+- File LMS: `src/lib/kelasLms.ts`, `src/lib/ruangGuru.ts` (baru), `src/pages/Beranda.tsx`, `src/pages/KelasList.tsx`, `src/pages/RekapNilai.tsx`, `src/pages/RekapKuis.tsx`.
+- Antiregresi: §Ruang.WaliSemuaMapel.
+- Deploy: hanya hosting LMS. Rules dan functions tidak berubah.
+- **Batas yang diketahui:** daftar tugas di menu Tugas tetap memuat tugas dari penugasan guru dan tugas buatannya sendiri (tidak diubah); menyalin konten antar kelas tetap hanya untuk mapel yang diampu lewat penugasan (disengaja, §Bank.SalinKelas).
+
 ## 2026-12-04 — Biaya AI turun: tingkat mutu Hemat/Seimbang/Akurat + taksiran biaya per analisis
 
 - **Masalah:** analisis AI memakai Gemini 4 Argon dengan penalaran tinggi untuk semua kebutuhan; satu siswa kuis offline (isian/uraian saja) hampir Rp1.000, dan analisis foto/video lebih mahal.
