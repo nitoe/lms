@@ -49,7 +49,7 @@ import { getLomba } from '../lib/lomba'
 import type { Lomba, PesertaLomba } from '../types/lomba'
 import { cetakHasilLomba } from '../lib/cetakHasilLomba'
 import { cetakAnalisisSiswaPdf, cetakAnalisisKelasPdf } from '../lib/exportAnalisisKuis'
-import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
+import { UmpanBalikAiSiswa, CatatanPenilaianAi, RingkasKonsistensiAi, LencanaButirAi } from './UmpanBalikAiSiswa'
 import PilihKualitasAi from './PilihKualitasAi'
 import { teksBiaya } from '../lib/kualitasAi'
 
@@ -205,11 +205,12 @@ async function jalankanAnalisisSiswa(
   setBusy: (v: boolean) => void,
   setErr: (v: string) => void,
   setHasil: (v: HasilAnalisisSiswaAi | null) => void,
+  paksa = false,
 ) {
   setBusy(true)
   setErr('')
   try {
-    const h = await analisisSiswaDenganAi(kuisId, jawabanId)
+    const h = await analisisSiswaDenganAi(kuisId, jawabanId, { paksa })
     setHasil(h)
   } catch (e) {
     setHasil(null)
@@ -881,9 +882,35 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                   {busySiswaAi
                     ? 'Menganalisis…'
                     : analisisSiswaAi
-                      ? 'Analisis ulang'
+                      ? 'Muat ulang hasil'
                       : 'Analisis AI'}
                 </button>
+                {analisisSiswaAi && (
+                  <button
+                    type="button"
+                    className="lms-btn-secondary text-xs"
+                    disabled={busySiswaAi}
+                    title="Abaikan hasil terkunci dan minta AI menilai ulang (skor lama dicatat di riwayat server)"
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          'Nilai ulang akan mengabaikan hasil terkunci dan bisa mengubah skor yang sudah ditampilkan. Lanjutkan?',
+                        )
+                      )
+                        return
+                      void jalankanAnalisisSiswa(
+                        kuis.id,
+                        terpilih.id,
+                        setBusySiswaAi,
+                        setErrorSiswaAi,
+                        setAnalisisSiswaAi,
+                        true,
+                      )
+                    }}
+                  >
+                    Nilai ulang
+                  </button>
+                )}
               </div>
             </div>
             {errorSiswaAi && (
@@ -912,6 +939,7 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                     ))}
                   </ul>
                 ) : null}
+                <RingkasKonsistensiAi hasil={analisisSiswaAi} />
                 <UmpanBalikAiSiswa hasil={analisisSiswaAi} />
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full min-w-[480px] text-left text-xs">
@@ -933,6 +961,7 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                           </td>
                           <td className="px-3 py-2 text-slate-600">
                             {p.alasan}
+                            <LencanaButirAi p={p} />
                             <CatatanPenilaianAi p={p} />
                           </td>
                           <td className="px-3 py-2 text-right">

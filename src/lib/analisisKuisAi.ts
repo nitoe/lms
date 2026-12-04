@@ -35,8 +35,15 @@ export type HasilAnalisisKuisAi = {
   }
 }
 
-/** Hasil pemeriksaan satu poin pedoman oleh AI (v2). */
-export type PoinPedomanAi = { butir: string; status: 'ada' | 'sebagian' | 'tidak'; kutipan: string }
+/** Hasil pemeriksaan satu poin pedoman oleh AI (v2). v3: `id`, `bobot`, `petunjuk` (opsional). */
+export type PoinPedomanAi = {
+  id?: string
+  butir: string
+  status: 'ada' | 'sebagian' | 'tidak'
+  kutipan: string
+  bobot?: number
+  petunjuk?: string
+}
 
 export type PenilaianButirAi = {
   soalId: string
@@ -59,6 +66,22 @@ export type PenilaianButirAi = {
   /** v2: dinilai server tanpa AI (isian persis kunci / belum dijawab). */
   otomatis?: 'persis' | 'kosong'
   perluDicek?: boolean
+  /** v3: hasil dikunci di server; jawaban yang sama selalu memberi skor yang sama. */
+  terkunci?: boolean
+  /** v3: false bila sampel AI tidak sepakat pada sebagian poin (perlu dicek guru). */
+  sepakat?: boolean
+  /** v3: jumlah sampel AI yang dipakai (voting). */
+  sampel?: number
+  /** v3: model yang menghasilkan penilaian butir ini. */
+  modelDipakai?: string[]
+}
+
+/** v3: ringkasan penguncian hasil pada satu pemanggilan. */
+export type RingkasTerkunci = {
+  butirDariCache: number
+  butirBaru: number
+  butirTidakDikunci: number
+  narasi: 'tidak_ada' | 'terkunci' | 'baru' | 'gagal'
 }
 
 export type HasilAnalisisSiswaAi = {
@@ -84,6 +107,11 @@ export type HasilAnalisisSiswaAi = {
     judul?: string
     mapel?: string
     kelas?: string
+    /** v3 */
+    modelList?: string[]
+    terkunci?: RingkasTerkunci
+    versi?: string
+    paksa?: boolean
   }
 }
 
@@ -99,18 +127,29 @@ export async function analisisKuisDenganAi(kuisId: string): Promise<HasilAnalisi
   return { ...res.data, mode: 'kuis' }
 }
 
+/**
+ * `paksa: true` = abaikan hasil terkunci dan nilai ulang (butir terkunci ditimpa; skor lama masuk riwayat di server).
+ * Tanpa `paksa`, jawaban yang sama selalu memberi hasil yang sama. ANTIREGRESI §Kuis.AiNilai.v3.
+ */
 export async function analisisSiswaDenganAi(
   kuisId: string,
   jawabanId: string,
+  opsi: { paksa?: boolean } = {},
 ): Promise<HasilAnalisisSiswaAi> {
   if (!bolehAnalisisKuisAi(auth.currentUser?.uid)) {
     throw new Error('Analisis AI kuis tidak tersedia untuk akun Anda.')
   }
   const fn = httpsCallable<
-    { kuisId: string; mode: 'siswa'; jawabanId: string; kualitas: string },
+    { kuisId: string; mode: 'siswa'; jawabanId: string; kualitas: string; paksa?: boolean },
     HasilAnalisisSiswaAi
-  >(functions, 'analisisKuisLmsAi', { timeout: 295_000 }) // penalaran tinggi: bisa 30–120 dtk (default SDK 70 dtk)
-  const res = await fn({ kuisId, mode: 'siswa', jawabanId, kualitas: bacaKualitasAi() })
+  >(functions, 'analisisKuisLmsAi', { timeout: 535_000 }) // v3: 2–3 sampel + narasi, fungsi server 540 dtk (default SDK 70 dtk)
+  const res = await fn({
+    kuisId,
+    mode: 'siswa',
+    jawabanId,
+    kualitas: bacaKualitasAi(),
+    ...(opsi.paksa ? { paksa: true } : {}),
+  })
   return { ...res.data, mode: 'siswa' }
 }
 
@@ -200,7 +239,7 @@ export function htmlLaporanSiswa(h: HasilAnalisisSiswaAi): string {
 <td>${escapeHtml(p.tipe)}</td>
 <td>${escapeHtml((p.pertanyaan || '').slice(0, 120))}</td>
 <td>${escapeHtml((p.jawabanSiswa || '').slice(0, 200))}</td>
-<td>${p.skor} / ${p.poinMaks}${typeof p.skorAi === 'number' ? `<br/><small>(AI semula ${p.skorAi})</small>` : ''}</td>
+<td>${p.skor} / ${p.poinMaks}${typeof p.skorAi === 'number' ? `<br/><small>(AI semula ${p.skorAi})</small>` : ''}${p.perluDicek ? '<br/><small>perlu dicek guru</small>' : ''}</td>
 <td>${escapeHtml(p.alasan)}${
         p.poin && p.poin.length
           ? `<br/><small>${p.poin
@@ -213,7 +252,9 @@ export function htmlLaporanSiswa(h: HasilAnalisisSiswaAi): string {
     .join('')
   return `
 <h1>Laporan penilaian siswa (AI)</h1>
-<p class="meta">${escapeHtml(m?.siswaNama || '')} · percobaan #${m?.percobaan ?? '—'}<br/>
+<p class="meta">${escapeHtml(m?.siswaNama || '')} · percobaan #${m?.percobaan ?? '—'}${
+    m?.versi ? `<br/>Penilaian ${escapeHtml(m.versi)} · ${h.penilaian.filter((x) => x.terkunci).length} butir terkunci${m.modelList?.length ? ` · model ${escapeHtml(m.modelList.join(', '))}` : ''}` : ''
+  }<br/>
 ${escapeHtml(m?.judul || '')} · ${escapeHtml(m?.mapel || '')} · kelas ${escapeHtml(m?.kelas || '')}</p>
 <h2>Umpan balik untuk siswa</h2>
 <p>${escapeHtml(h.ringkasSiswa)}</p>
