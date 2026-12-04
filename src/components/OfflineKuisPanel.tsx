@@ -22,10 +22,12 @@ import { bolehInputHasilKuis, normalisasiStatusKuis } from '../types/kuis'
 import { NAMA_TIPE, type TipeSoal } from '../types/soal'
 import RichView from './soal/RichView'
 import { GambarSoal } from './soal/GambarSoal'
-import { UmpanBalikAiSiswa, CatatanPenilaianAi, RingkasKonsistensiAi, LencanaButirAi } from './UmpanBalikAiSiswa'
+import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
 import PilihKualitasAi from './PilihKualitasAi'
 import { teksBiaya } from '../lib/kualitasAi'
 import DikteSuara, { type ModeDikte } from './DikteSuara'
+import PilihKonsensusAi from './PilihKonsensusAi'
+import StatusPenilaianAi from './StatusPenilaianAi'
 
 type Props = {
   kuis: KuisLms
@@ -297,19 +299,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     }
   }
 
-  /**
-   * `paksa` = abaikan hasil terkunci dan nilai ulang (konfirmasi dulu). Tanpa `paksa`, jawaban yang sama
-   * selalu mendapat skor yang sama (hasil terkunci di server). ANTIREGRESI §Kuis.AiNilai.v3.
-   */
-  async function bantuNilaiAi(paksa = false) {
-    if (
-      paksa &&
-      !window.confirm(
-        'Nilai ulang akan mengabaikan hasil terkunci dan bisa mengubah skor yang sudah ditampilkan. Lanjutkan?',
-      )
-    ) {
-      return
-    }
+  async function bantuNilaiAi(nilaiUlang = false) {
     // Ambil jawabanId: state lokal, atau dokumen tersimpan siswa terpilih (ringkas).
     let jawabanId = lastJawabanId
     if (!jawabanId && siswaId) {
@@ -338,7 +328,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     setError('')
     setInfo('')
     try {
-      const h = await analisisSiswaDenganAi(kuis.id, jawabanId, { paksa })
+      const h = await analisisSiswaDenganAi(kuis.id, jawabanId, { nilaiUlang })
       setHasilAi(h)
       if (!h.penilaian?.length) {
         setError(
@@ -351,13 +341,10 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
         if (typeof p.skor === 'number') next[p.soalId] = p.skor
       }
       setSkorOverride(next)
-      const nAi = h.penilaian.filter((p) => !p.otomatis)
-      const nKunci = nAi.filter((p) => p.terkunci).length
       setInfo(
-        `Saran skor AI siap (${h.penilaian.length} butir)` +
-          (nAi.length ? ` · ${nKunci}/${nAi.length} butir AI terkunci` : '') +
-          (paksa ? ' · dinilai ulang' : '') +
-          '. Tinjau di bawah, lalu klik «Terapkan skor AI ke nilai».',
+        h.konsistensi?.dariCache
+          ? `Skor tersimpan dimuat (${h.penilaian.length} butir). Tinjau di bawah, lalu klik «Terapkan skor AI ke nilai».`
+          : `Saran skor AI siap (${h.penilaian.length} butir). Tinjau di bawah, lalu klik «Terapkan skor AI ke nilai».`,
       )
     } catch (e) {
       // Firebase HttpsError / Functions error sering punya code + message
@@ -931,9 +918,9 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
             ) : null}
           </p>
           <div className="mt-2">
-            <RingkasKonsistensiAi hasil={hasilAi} />
+            <StatusPenilaianAi hasil={hasilAi} busy={busyAi} onNilaiUlang={() => void bantuNilaiAi(true)} />
           </div>
-          <p className="mt-1 text-slate-700">{hasilAi.ringkasSiswa}</p>
+          <p className="mt-2 text-slate-700">{hasilAi.ringkasSiswa}</p>
           <div className="mt-2">
             <UmpanBalikAiSiswa hasil={hasilAi} />
           </div>
@@ -941,7 +928,6 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
             {hasilAi.penilaian.map((p) => (
               <li key={p.soalId}>
                 Soal {p.no}: <strong>{p.skor}/{p.poinMaks}</strong> — {p.alasan}
-                <LencanaButirAi p={p} />
                 <CatatanPenilaianAi p={p} />
               </li>
             ))}
@@ -963,6 +949,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
               {busy ? 'Menyimpan & menilai…' : 'Simpan & nilai otomatis'}
             </button>
             {bolehAi && <PilihKualitasAi />}
+            {bolehAi && <PilihKonsensusAi />}
             {bolehAi && (
               <button
                 type="button"
@@ -972,7 +959,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
                 title={
                   !lastJawabanId
                     ? 'Simpan dulu atau pilih siswa yang sudah diinput agar AI bisa membaca jawaban'
-                    : 'AI menilai isian/uraian vs kunci. Jawaban yang sama selalu mendapat skor yang sama (hasil terkunci).'
+                    : 'AI menilai isian/uraian vs kunci'
                 }
               >
                 {busyAi ? 'AI menilai…' : 'Bantu nilai AI (isian/uraian)'}
@@ -986,17 +973,6 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
                 onClick={() => void terapkanSkorAi()}
               >
                 Terapkan skor AI ke nilai
-              </button>
-            )}
-            {hasilAi && bolehAi && lastJawabanId && (
-              <button
-                type="button"
-                className="lms-btn-secondary text-sm"
-                disabled={busyAi || busy}
-                title="Abaikan hasil terkunci dan minta AI menilai ulang. Pakai hanya bila ada alasan kuat (mis. kunci jawaban diperbaiki)."
-                onClick={() => void bantuNilaiAi(true)}
-              >
-                {busyAi ? 'AI menilai…' : 'Nilai ulang (abaikan hasil terkunci)'}
               </button>
             )}
             {lastSkor && (

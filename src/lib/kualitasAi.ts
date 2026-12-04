@@ -30,6 +30,28 @@ export function simpanKualitasAi(k: KualitasAi): void {
   }
 }
 
+/**
+ * Penilaian ganda (konsensus) untuk kuis isian/uraian: server memakai 3 penilai AI paralel lalu mengambil
+ * status poin yang disepakati (hasil lebih konsisten, biaya ± 3×). Default AKTIF. ANTIREGRESI §Kuis.AiNilai.v3.
+ */
+const KUNCI_KONSENSUS = 'lms_konsensus_ai'
+
+export function bacaKonsensusAi(): 1 | 3 {
+  try {
+    return localStorage.getItem(KUNCI_KONSENSUS) === '1' ? 1 : 3
+  } catch {
+    return 3
+  }
+}
+
+export function simpanKonsensusAi(n: 1 | 3): void {
+  try {
+    localStorage.setItem(KUNCI_KONSENSUS, String(n))
+  } catch {
+    /* berlaku sampai halaman dimuat ulang */
+  }
+}
+
 /** Taksiran biaya satu analisis dari server (bukan tagihan resmi). */
 export type BiayaAi = { usd: number; rp: number; masuk: number; keluar: number }
 
