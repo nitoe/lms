@@ -1,5 +1,19 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-04c — Dikte jawaban offline: rekam utuh + transkripsi AI, dan dikte langsung tanpa kata hilang/lag
+
+- **Masalah:** dikte mikrofon di Input offline lag, banyak kata hilang dan salah. Penyebab di kode: restart sesi 350 ms (kata di celah hilang), interim yang belum final dibuang saat sesi berakhir, berhenti manual memakai `stop()` lalu `abort()` (kata terakhir hilang), dan cuplikan interim disimpan di panel besar sehingga seluruh daftar soal dirender ulang setiap kata.
+- **Mode baru «Rekam + AI» (akun AI):** tombol mikrofon merekam jawaban sekali jalan (timer + indikator level, maks. 90 dtk), lalu rekaman diubah ke WAV 16 kHz mono dan dikirim ke fungsi baru `transkripDikteLmsAi` (Gemini). Teks soal dan mapel dikirim hanya untuk ejaan istilah; kunci jawaban tidak dikirim. Transkripsi setia (tidak mengoreksi isi), bagian tak jelas ditandai `[tidak jelas]` dan UI memberi peringatan. Rekaman senyap/terlalu pendek tidak dikirim. Bila gagal, rekaman tetap tersimpan: «Kirim ulang rekaman» / «Buang rekaman».
+- **Dikte langsung (semua akun) diperbaiki:** berhenti manual tidak lagi memakai `abort()`; interim terakhir dikomit saat sesi berakhir; restart ±80 ms; `continuous=true` di desktop (HP tetap `false`); state interim dipindah ke komponen `DikteSuara` sehingga panel tidak dirender ulang per kata.
+- **Aman dari hasil nyasar:** ganti siswa/kosongkan form membatalkan dikte, membuang rekaman yang menunggu kirim ulang, dan mengabaikan hasil async yang terlambat.
+- **UI:** akun AI dapat berganti «rekam + AI» ↔ «dikte langsung» (pilihan diingat di peramban). Akun lain tetap dikte langsung.
+- File LMS: `src/components/DikteSuara.tsx` (baru), `src/components/OfflineKuisPanel.tsx`, `src/lib/dikteSuara.ts` (baru), `src/lib/rekamDikte.ts` (baru), `src/lib/transkripDikteAi.ts` (baru).
+- File SDM01Penilaian: `functions/transkripDikteLmsAi.js` (baru), `functions/index.js` (hanya menambah satu `export`; file LENGKAP), `functions/uji/transkripDikteLmsAi.uji.mjs` (baru).
+- Antiregresi: §Offline.InputSuara.v2 (butir 2/4/6 §Offline.InputSuara dan butir 5 §Offline.DikteAi diberi catatan pembaruan).
+- Deploy: **functions dulu** (`firebase deploy --only functions:transkripDikteLmsAi` di SDM01Penilaian), baru hosting LMS. Rules dan `firebase.json` tidak berubah. Bila hosting naik lebih dulu, mode «Rekam + AI» gagal dengan pesan «fungsi belum di-deploy»; dikte langsung tetap jalan.
+- **Pengujian:** `tsc -b`, lint, dan build produksi lulus; uji murni fungsi (`transkripDikteLmsAi.uji.mjs`), uji mesin dikte dengan SpeechRecognition tiruan, dan uji encoder WAV lulus. **Belum diuji** di Chrome Android/desktop nyata, konversi WAV di peramban, maupun akurasi Gemini pada suara kelas.
+- **Batas yang diketahui:** teks mode AI muncul setelah rekaman selesai (±1–3 dtk), bukan sambil berbicara; butuh internet; Web Speech tetap bergantung layanan dikte peramban.
+
 ## 2026-12-04b — Guru kelas yang juga guru bidang studi kini melihat SEMUA mapel kelasnya
 
 - **Masalah:** guru kelas (wali) yang juga mengampu mapel bidang studi di kelasnya sendiri hanya melihat mapel bidang studinya di Ruang Kelas. Mapel tugas utamanya sebagai guru kelas tidak muncul.

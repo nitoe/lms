@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { muatSiswaKelas, type SiswaDasar } from '../lib/siswaAuth'
 import { simpanJawabanOffline } from '../lib/offlineKuis'
 import { urutanCetakSoal } from '../lib/urutanCetakSoal'
@@ -25,6 +25,7 @@ import { GambarSoal } from './soal/GambarSoal'
 import { UmpanBalikAiSiswa, CatatanPenilaianAi } from './UmpanBalikAiSiswa'
 import PilihKualitasAi from './PilihKualitasAi'
 import { teksBiaya } from '../lib/kualitasAi'
+import DikteSuara, { type ModeDikte } from './DikteSuara'
 
 type Props = {
   kuis: KuisLms
@@ -72,40 +73,6 @@ function dariJawabanTersimpan(
  * - Bantu AI memakai jawabanId percobaan terbaru (tanpa wajib simpan ulang dulu).
  */
 
-/** Web Speech API (Chrome/Edge). null jika tidak didukung. */
-type SpeechRecLike = {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  start: () => void
-  stop: () => void
-  abort: () => void
-  onresult: ((ev: SpeechRecognitionEventLike) => void) | null
-  onerror: ((ev: { error?: string }) => void) | null
-  onend: (() => void) | null
-}
-
-type SpeechRecognitionEventLike = {
-  resultIndex: number
-  results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>
-}
-
-function buatSpeechRecognition(): SpeechRecLike | null {
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecLike
-    webkitSpeechRecognition?: new () => SpeechRecLike
-  }
-  const SR = w.SpeechRecognition || w.webkitSpeechRecognition
-  if (!SR) return null
-  const r = new SR()
-  r.lang = 'id-ID'
-  // continuous=false lebih stabil di Chrome Android: satu frasa → onend → restart.
-  // continuous=true sering onend cepat + restart setTimeout tanpa user-gesture → flicker.
-  r.continuous = false
-  r.interimResults = true
-  return r
-}
-
 /** Tambah teks dikte ke jawaban isian/uraian (spasi otomatis). */
 function appendTranscript(
   prev: Record<string, unknown>,
@@ -117,21 +84,6 @@ function appendTranscript(
   const cur = typeof prev[soalId] === 'string' ? String(prev[soalId]) : ''
   const gap = cur && !/\s$/.test(cur) ? ' ' : ''
   return { ...prev, [soalId]: cur + gap + t }
-}
-
-/** Minta izin mikrofon eksplisit (banyak Chrome hanya stabil setelah ini). */
-async function mintaIzinMikrofon(): Promise<void> {
-  if (!navigator.mediaDevices?.getUserMedia) return
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true },
-  })
-  for (const t of stream.getTracks()) {
-    try {
-      t.stop()
-    } catch {
-      /* ignore */
-    }
-  }
 }
 
 export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
@@ -157,22 +109,18 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   /** true = form diisi dari data tersimpan; simpan ulang = percobaan baru */
   const [modeEditTersimpan, setModeEditTersimpan] = useState(false)
 
-  /** Soal yang sedang direkam suara (isian/uraian). */
+  /** Soal yang sedang didikte (hanya satu pada satu waktu). Komponen DikteSuara memegang state sementara. */
   const [dengarSoalId, setDengarSoalId] = useState<string | null>(null)
-  const [dukungSuara, setDukungSuara] = useState(false)
-  /** Cuplikan interim (belum final) agar user melihat ada respons. */
-  const [interimTeks, setInterimTeks] = useState('')
-  const recRef = useRef<SpeechRecLike | null>(null)
-  /** Target soal yang user minta terus didengar (tahan restart onend). */
-  const listeningTargetRef = useRef<string | null>(null)
-  /** Cegah race restart ganda. */
-  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  /** Sudah dapat minimal 1 final di sesi ini. */
-  const pernahHasilRef = useRef(false)
-  /** Restart kosong beruntun (tanpa hasil) — hentikan agar tidak flicker. */
-  const restartKosongRef = useRef(0)
-  /** Izin mic sudah diminta di sesi tab ini. */
-  const izinMicRef = useRef(false)
+  /** Naik saat siswa diganti / form dikosongkan → DikteSuara membuang rekaman & sesi lama. */
+  const [dikteSesi, setDikteSesi] = useState(0)
+  /** Mode dikte pilihan guru: rekam + AI (akun AI) atau dikte langsung (Web Speech). */
+  const [modeDikte, setModeDikte] = useState<ModeDikte>(() => {
+    try {
+      return localStorage.getItem('lms.dikte.mode') === 'langsung' ? 'langsung' : 'ai'
+    } catch {
+      return 'ai'
+    }
+  })
 
   /** Urutan & nomor sama lembar cetak (objektif → isian → uraian). ANTIREGRESI §Kuis.OfflineUrutanCetak. */
   const soalCetak = useMemo(() => urutanCetakSoal(kuis.soal ?? []), [kuis.soal])
@@ -457,224 +405,25 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     return !kosongkanJawabanObj(jawaban[soalId])
   }
 
-  useEffect(() => {
-    setDukungSuara(!!buatSpeechRecognition())
-    return () => {
-      listeningTargetRef.current = null
-      if (restartTimerRef.current) {
-        clearTimeout(restartTimerRef.current)
-        restartTimerRef.current = null
-      }
-      try {
-        recRef.current?.abort()
-      } catch {
-        /* ignore */
-      }
-      recRef.current = null
+  /** Hentikan dikte aktif dan buang sesi/rekaman lama (ganti siswa, kosongkan form). */
+  function stopDengar() {
+    setDengarSoalId(null)
+    setDikteSesi((n) => n + 1)
+  }
+
+  const gantiModeDikte = useCallback((m: ModeDikte) => {
+    setModeDikte(m)
+    try {
+      localStorage.setItem('lms.dikte.mode', m)
+    } catch {
+      /* ignore */
     }
   }, [])
 
-  function stopDengar() {
-    listeningTargetRef.current = null
-    if (restartTimerRef.current) {
-      clearTimeout(restartTimerRef.current)
-      restartTimerRef.current = null
-    }
-    try {
-      recRef.current?.stop()
-    } catch {
-      /* ignore */
-    }
-    try {
-      recRef.current?.abort()
-    } catch {
-      /* ignore */
-    }
-    recRef.current = null
-    setDengarSoalId(null)
-    setInterimTeks('')
-    restartKosongRef.current = 0
-  }
-
-  function jadwalRestart(soalId: string) {
-    if (listeningTargetRef.current !== soalId) return
-    if (restartTimerRef.current) clearTimeout(restartTimerRef.current)
-    // Tanpa hasil 4x berturut → hentikan (hindari flicker)
-    if (!pernahHasilRef.current && restartKosongRef.current >= 4) {
-      listeningTargetRef.current = null
-      setDengarSoalId(null)
-      setInterimTeks('')
-      setError(
-        'Mikrofon tidak menangkap suara. Pastikan izin mikrofon diizinkan, bukan mode senyap, dan coba di Chrome/Edge. Atau ketik manual.',
-      )
-      setInfo('')
-      return
-    }
-    restartTimerRef.current = setTimeout(() => {
-      restartTimerRef.current = null
-      if (listeningTargetRef.current !== soalId) return
-      mulaiRecognition(soalId, false)
-    }, 350)
-  }
-
-  function pasangHandler(rec: SpeechRecLike, soalId: string) {
-    rec.onresult = (ev) => {
-      let finalChunk = ''
-      let interimChunk = ''
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const row = ev.results[i]
-        if (!row) continue
-        const t = row[0]?.transcript || ''
-        if (row.isFinal) finalChunk += t
-        else interimChunk += t
-      }
-      if (interimChunk.trim()) {
-        setInterimTeks(interimChunk.trim())
-      }
-      if (finalChunk.trim()) {
-        pernahHasilRef.current = true
-        restartKosongRef.current = 0
-        setInterimTeks('')
-        setJawaban((prev) => appendTranscript(prev, soalId, finalChunk))
-        setInfo('Teks ditambahkan. Ucapkan lagi atau klik mikrofon untuk berhenti.')
-      }
-    }
-    rec.onerror = (ev) => {
-      const code = ev?.error || ''
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        listeningTargetRef.current = null
-        setError('Izin mikrofon ditolak. Izinkan mikrofon di pengaturan peramban, lalu coba lagi.')
-        setDengarSoalId(null)
-        setInterimTeks('')
-        recRef.current = null
-        return
-      }
-      if (code === 'network') {
-        listeningTargetRef.current = null
-        setError(
-          'Layanan dikte peramban membutuhkan koneksi internet (Chrome/Edge). Periksa jaringan, atau ketik manual.',
-        )
-        setDengarSoalId(null)
-        setInterimTeks('')
-        recRef.current = null
-        return
-      }
-      if (code === 'audio-capture') {
-        listeningTargetRef.current = null
-        setError(
-          'Peramban tidak bisa mengakses mikrofon (audio-capture). Tutup aplikasi lain yang memakai mic, lalu coba lagi.',
-        )
-        setDengarSoalId(null)
-        setInterimTeks('')
-        recRef.current = null
-        return
-      }
-      // no-speech / aborted: biarkan onend yang memutuskan restart
-      if (code && code !== 'aborted' && code !== 'no-speech') {
-        setError(`Input suara gagal (${code}). Coba lagi atau ketik manual.`)
-      }
-    }
-    rec.onend = () => {
-      if (recRef.current === rec) recRef.current = null
-      if (listeningTargetRef.current === soalId) {
-        if (!pernahHasilRef.current) {
-          restartKosongRef.current += 1
-        }
-        jadwalRestart(soalId)
-      } else {
-        setDengarSoalId((cur) => (cur === soalId ? null : cur))
-        setInterimTeks('')
-      }
-    }
-  }
-
-  function mulaiRecognition(soalId: string, dariKlikUser: boolean) {
-    if (listeningTargetRef.current !== soalId) return
-    try {
-      recRef.current?.abort()
-    } catch {
-      /* ignore */
-    }
-    recRef.current = null
-    const rec = buatSpeechRecognition()
-    if (!rec) {
-      listeningTargetRef.current = null
-      setDengarSoalId(null)
-      setError('Peramban tidak mendukung input suara. Gunakan Chrome/Edge, atau ketik manual.')
-      return
-    }
-    pasangHandler(rec, soalId)
-    try {
-      rec.start()
-      recRef.current = rec
-      setDengarSoalId(soalId)
-      if (dariKlikUser) {
-        setError('')
-        setInfo('Mendengarkan… ucapkan jawaban siswa dengan jelas. Klik mikrofon lagi untuk berhenti.')
-      }
-    } catch (e) {
-      try {
-        rec.stop()
-      } catch {
-        /* ignore */
-      }
-      try {
-        rec.start()
-        recRef.current = rec
-        setDengarSoalId(soalId)
-      } catch (e2) {
-        if (dariKlikUser) {
-          listeningTargetRef.current = null
-          setDengarSoalId(null)
-          setError(e2 instanceof Error ? e2.message : 'Tidak bisa memulai input suara.')
-        } else {
-          jadwalRestart(soalId)
-        }
-      }
-    }
-  }
-
-  async function mulaiDengar(soalId: string) {
-    if (dengarSoalId === soalId || listeningTargetRef.current === soalId) {
-      stopDengar()
-      setInfo('')
-      return
-    }
-    stopDengar()
-    if (!buatSpeechRecognition()) {
-      setError('Peramban tidak mendukung input suara. Gunakan Chrome/Edge, atau ketik manual.')
-      return
-    }
-    listeningTargetRef.current = soalId
-    pernahHasilRef.current = false
-    restartKosongRef.current = 0
-    setInterimTeks('')
-    setDengarSoalId(soalId)
-    setError('')
-    setInfo('Menyiapkan mikrofon…')
-
-    try {
-      if (!izinMicRef.current) {
-        await mintaIzinMikrofon()
-        izinMicRef.current = true
-      }
-    } catch (e) {
-      listeningTargetRef.current = null
-      setDengarSoalId(null)
-      const name = e instanceof DOMException ? e.name : ''
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setError('Izin mikrofon ditolak. Izinkan mikrofon di pengaturan situs, lalu coba lagi.')
-      } else if (name === 'NotFoundError') {
-        setError('Tidak ada mikrofon terdeteksi di perangkat ini.')
-      } else {
-        setError(e instanceof Error ? e.message : 'Tidak bisa mengakses mikrofon.')
-      }
-      return
-    }
-
-    if (listeningTargetRef.current !== soalId) return
-    mulaiRecognition(soalId, true)
-  }
+  /** Tambah teks dikte ke jawaban (dipanggil DikteSuara; stabil agar komponen tidak render ulang). */
+  const tambahTeksDikte = useCallback((soalId: string, teks: string) => {
+    setJawaban((prev) => appendTranscript(prev, soalId, teks))
+  }, [])
 
   async function perbaikiDikteSoal(s: SoalKuis) {
     if (!bolehAi) {
@@ -896,43 +645,22 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
                 : 'Jawaban isian… (ketik atau pakai mikrofon)'
             }
           />
-          {dukungSuara ? (
-            <button
-              type="button"
-              title={sedangDengar ? 'Berhenti merekam' : 'Input suara (Bahasa Indonesia)'}
-              aria-pressed={sedangDengar}
-              onClick={() => mulaiDengar(s.id)}
-              className={`absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-lg border text-sm transition ${
-                sedangDengar
-                  ? 'border-rose-500 bg-rose-600 text-white shadow animate-pulse'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-muh-300 hover:bg-muh-50 hover:text-muh-800'
-              }`}
-            >
-              <span aria-hidden>{sedangDengar ? '■' : '🎤'}</span>
-              <span className="sr-only">{sedangDengar ? 'Berhenti' : 'Mikrofon'}</span>
-            </button>
-          ) : null}
+          <DikteSuara
+            soalId={s.id}
+            sesi={`${siswaId}#${dikteSesi}`}
+            aktifId={dengarSoalId}
+            setAktifId={setDengarSoalId}
+            bolehAi={bolehAi}
+            pilihanMode={modeDikte}
+            onGantiMode={gantiModeDikte}
+            pertanyaan={teksPolos(s.teks)}
+            mapel={kuis.mapel}
+            tipe={s.tipe === 'uraian' ? 'uraian' : 'isian'}
+            onTeks={tambahTeksDikte}
+            onInfo={setInfo}
+            onError={setError}
+          />
         </div>
-        {sedangDengar ? (
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium text-rose-700">
-              Mendengarkan… klik tombol mikrofon lagi untuk berhenti.
-            </p>
-            {interimTeks ? (
-              <p className="rounded-md bg-rose-50 px-2 py-1 text-[11px] text-rose-900">
-                <span className="font-semibold">Mendengar: </span>
-                {interimTeks}
-              </p>
-            ) : (
-              <p className="text-[11px] text-slate-500">Ucapkan dengan jelas…</p>
-            )}
-          </div>
-        ) : dukungSuara ? (
-          <p className="text-[11px] text-slate-500">
-            Tips: klik 🎤 lalu ucapkan jawaban siswa (Bahasa Indonesia). Butuh izin mikrofon + internet
-            (layanan dikte Chrome/Edge). Bisa dikoreksi manual setelahnya.
-          </p>
-        ) : null}
         {bolehAi && teksIsian.trim() ? (
           <div className="flex flex-wrap items-center gap-2">
             <button

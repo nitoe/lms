@@ -83,7 +83,23 @@ Menggantikan butir 1, 4 dan 9 §Kuis.ExportAnalisis (format .doc, objektif benar
 4. Jangan menghitung nilai dari field lain; sumber skor adalah `lms_nilai_tugas.nilai` (nilai dipakai).
 5. UI menandai Arsip/Selesai agar siswa paham tugas tidak lagi aktif dikerjakan.
 
+## §Offline.InputSuara.v2 — dikte offline: rekam + AI, dan dikte langsung yang diperbaiki (2026-12-04c)
+
+**Gejala yang diperbaiki:** dikte offline lag, banyak kata hilang/salah. **Penyebab (di kode, bukan hanya mikrofon):** (a) `continuous=false` + restart 350 ms → kata di celah antar-sesi tidak tertangkap; (b) interim yang belum final dibuang saat sesi berakhir; (c) berhenti manual memakai `stop()` lalu langsung `abort()` → kata terakhir hilang; (d) `interimTeks` hidup di `OfflineKuisPanel` → setiap cuplikan merender ulang seluruh daftar soal (lag); (e) Web Speech tidak bisa diberi konteks istilah.
+
+1. **Dua mesin, satu komponen:** `src/components/DikteSuara.tsx` (per soal isian/uraian). Mode **ai** = rekam utuh (`src/lib/rekamDikte.ts`) → WAV 16 kHz mono → CF `transkripDikteLmsAi` (Gemini). Mode **langsung** = Web Speech (`src/lib/dikteSuara.ts`). Mode AI hanya untuk akun AI (`bolehAnalisisKuisAi`); akun lain otomatis mode langsung. Pilihan mode disimpan di `localStorage['lms.dikte.mode']` (dipegang `OfflineKuisPanel`, bukan per soal).
+2. **State sementara DILARANG naik ke panel:** `interim`, level suara, timer, status dikte hidup di `DikteSuara`. Panel hanya memegang `dengarSoalId`, `dikteSesi`, `modeDikte`. Jangan menaruh `setInterim…` di `OfflineKuisPanel` lagi. Level suara memperbarui `style.width` lewat ref (tanpa render).
+3. **Dikte langsung — wajib:** (a) berhenti manual = `stop()` TANPA `abort()`; `abort()` hanya untuk `batal()` (ganti siswa/kosongkan form/unmount); (b) interim terakhir DIKOMIT saat `onend`; (c) restart ±80 ms; (d) `continuous=true` hanya di desktop, **HP/tablet tetap `false`** (butir lama Chrome Android); (e) ≥4 sesi kosong beruntun → berhenti + pesan; (f) izin `getUserMedia` sekali per tab. Diuji hanya dengan SpeechRecognition tiruan di sandbox (skrip tidak ada di repo) — bukan perangkat nyata.
+4. **Mode AI — wajib:** (a) kirim **WAV 16 kHz mono** (hasil `keWav16kMono`); webm/mp4 mentah hanya cadangan bila konversi gagal; (b) rekaman senyap (`puncak < 0.02`) atau `< 0,7 dtk` TIDAK dikirim; (c) batas rekam **90 dtk** (auto-proses); server menolak > 130 dtk / > 6,5 jt karakter base64; (d) bila transkripsi gagal, rekaman TETAP disimpan di komponen → tombol «Kirim ulang rekaman» / «Buang rekaman»; jangan memaksa rekam ulang.
+5. **JANGAN kirim kunci jawaban ke transkripsi.** Model akan membetulkan jawaban siswa ke arah kunci sehingga penilaian jadi bias. Konteks yang boleh: teks soal (maks 500 karakter), mapel, jenis soal — hanya untuk ejaan istilah. Prompt server: transkripsi setia, tidak mengoreksi isi, bagian tak jelas = `[tidak jelas]`, tanpa ucapan = kosong. UI memberi peringatan bila ada `[tidak jelas]`.
+6. **Anti hasil nyasar:** setiap tugas async memeriksa `genRef`; prop `sesi` (`siswaId#dikteSesi`) berubah saat ganti siswa/kosongkan form → `batal()` + buang rekaman tersimpan. Hasil transkripsi/dikte TIDAK BOLEH masuk ke siswa lain. Hanya satu soal aktif dikte (`dengarSoalId`); soal lain yang mulai dikte menghentikan yang lama tanpa menulis teks.
+7. **CF `transkripDikteLmsAi`** (SDM01Penilaian `functions/transkripDikteLmsAi.js`, asia-southeast2, 512 MiB, 120 dtk, secret `GEMINI_API_KEY`): gate `bolehPemanggilAi`; model dari `MODEL_GEMINI` (generateAi.js) — jangan hardcode nama model; isi rekaman/jawaban TIDAK dicatat di log (hanya ukuran, durasi, model). Uji murni: `node functions/uji/transkripDikteLmsAi.uji.mjs`.
+8. **Tetap berlaku:** `Permissions-Policy: microphone=(self)` di `firebase.json`; tombol hanya isian & uraian; ketik manual tidak boleh diblokir; mode AI bukan pengganti pemeriksaan guru (hasil selalu bisa diedit). «Perbaiki dikte AI» (Fase 1) tetap ada dan terpisah.
+9. **Belum teruji di perangkat/LMS nyata** saat ditulis (2026-12-04c): konversi WAV di peramban, izin mikrofon di HP sekolah, akurasi Gemini pada suara kelas. Jangan menyatakan «teruji» sebelum dicoba di Chrome Android dan desktop.
+
 ## §Offline.InputSuara — mikrofon isian/uraian di input offline (2026-11-30f, diperluas 30g)
+
+> **Diperbarui oleh §Offline.InputSuara.v2 (2026-12-04c):** butir 2 (restart 350 ms), 4 (interim hanya final), 6 (`stop`/`abort`) dan state interim di panel DIGANTI. Butir lain (izin eksplisit, anti-flicker, error, Permissions-Policy) tetap berlaku.
 
 1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), `lang = id-ID`, `interimResults = true`.
 2. **`continuous = false`** (30g): satu frasa per sesi; restart terkontrol di `onend` via `listeningTargetRef`. Hindari `continuous=true` yang memicu flicker start/end kosong di Chrome Android.
@@ -108,7 +124,7 @@ Menggantikan butir 1, 4 dan 9 §Kuis.ExportAnalisis (format .doc, objektif benar
 2. **Gate:** `bolehAnalisisKuisAi` / `bolehPemanggilAi` (UID + `arif.azwar79@gmail.com`). User lain tidak melihat tombol atau ditolak CF.
 3. **CF** `perbaikiDikteLmsAi` (asia-southeast2, secret `GEMINI_API_KEY`): input `teks` (+ opsional `pertanyaan`/`mapel`/`tipe`) → `{ teks }`. Prompt dilarang menambah fakta atau menjawab soal.
 4. **UI** di `OfflineKuisPanel` hanya isian/uraian, teks non-kosong, akun AI.
-5. Token kecil; jangan menyamakan dengan generate soal/materi. Fase 2 (audio STT) terpisah bila dibutuhkan.
+5. Token kecil; jangan menyamakan dengan generate soal/materi. **Fase 2 (audio STT) sudah ada: §Offline.InputSuara.v2** (CF `transkripDikteLmsAi`); butir 1 hanya berlaku untuk CF `perbaikiDikteLmsAi`.
 
 ## §Offline.AiNilai — Bantu nilai AI isian/uraian di input offline (2026-11-30c)
 
