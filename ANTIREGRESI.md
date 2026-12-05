@@ -2530,3 +2530,17 @@ Melengkapi §Kuis.ExportAnalisisPdf; butir 10 di sana (tipografi) digantikan but
 4. **`.sub` (judul bagian) memakai `break-after: avoid`** agar judul tidak tertinggal sendirian di dasar halaman. `tbody.butir` tetap `break-inside: avoid` (§Kuis.ExportAnalisisPdf butir 4).
 5. **Target:** satu siswa dengan 20 butir objektif + 4 uraian + 1 TP muat 2 halaman A4, termasuk jawaban uraian terpanjang (batas tampil 700 karakter, pedoman 280 karakter). Bila mengubah CSS cetak atau batas teks, ukur ulang jumlah halaman per siswa (render HTML asli ke PDF di Chromium dengan data sampel) dan jangan sampai kembali ke 3 halaman.
 6. **Yang tidak diubah:** isi dan urutan laporan, perhitungan nilai/peringkat/TP, serta fungsi `cetakAnalisisSiswaPdf` / `cetakAnalisisKelasPdf`. Perubahan ini hanya CSS di `CSS_ANALISIS`.
+
+## §Tugas.GuruTempelGambar — tempel gambar (Ctrl+V) di dialog guru unggah bukti (2026-12-05c)
+
+Melengkapi §Tugas.GuruUnggahKumpul (butir 9: satu kartu per bukti berlabel).
+
+1. **Satu jalur data:** gambar tempelan WAJIB masuk ke `isiPerBukti[buktiId].fotoFiles` (mode berlabel) atau `filesBebas` (tanpa label), yaitu daftar yang sama dengan «Pilih foto…». Jangan membuat antrean/slot paralel, jangan mengirim gambar tempelan langsung ke `kirimPengumpulan`; kompres tetap lewat `siapkanFoto`, slot lewat logika `kirim` yang ada.
+2. **Pendengar `paste` dipasang di `window` sekali** (dependensi kosong) dan membaca state terbaru lewat ref (`tambahRef`, `busyRef`, `isiRef`). Jangan memasangnya ulang per render atau memakai state basi (tempelan pertama hilang / masuk kartu salah).
+3. **Hanya cegat bila clipboard berisi gambar.** Teks biasa tidak boleh dicegat (kolom catatan harus tetap bisa ditempel). Bila fokus di `textarea`/`input` DAN clipboard juga berisi teks (salinan dari Word/halaman web), jangan cegat. Abaikan paste yang berasal dari `input[type=file]` dan saat `busy`.
+4. **Kartu tujuan:** hanya bukti berjenis foto. `kartuAktif` kosong = bukti foto pertama. Tidak ada pindah otomatis ke kartu berikutnya (tebakan salah sulit disadari guru). Kartu video tidak boleh menjadi tujuan; bila tidak ada bukti foto tampilkan pesan, jangan menyimpan gambar ke video.
+5. **Batas sama dengan pilih berkas:** 5 foto per bukti (`MAKS_FOTO_PER_BUKTI`), 10 foto tanpa label (`MAKS_FOTO_BEBAS`), dan batas slot total 10 di `kirim`. Jangan menaikkan salah satunya tanpa memeriksa slot (§Tugas.Bukti) dan batas dokumen foto.
+6. **Nama berkas unik** (`tempelan-N.png`): clipboard selalu menamai gambar `image.png`; nama ganda membuat daftar tidak terbaca dan kunci React `${f.name}-${i}` rapuh.
+7. **Tombol «Tempel gambar»** memakai `ambilGambarDariClipboardApi` (helper bersama `lib/gambar.ts`, sama dengan editor soal dan materi). Galat izin/ketiadaan gambar harus tampil sebagai pesan, tidak boleh melempar. Jangan menulis helper clipboard baru.
+8. **Pratinjau** memakai `URL.createObjectURL` dan WAJIB di-`revokeObjectURL` saat berkas dihapus/komponen dilepas (`PratinjauFoto`), agar memori tidak bocor saat guru menempel puluhan foto.
+9. **Pemeriksaan setelah deploy:** (a) tugas dengan 2 bukti foto: Ctrl+V masuk kartu pertama; klik kartu kedua lalu Ctrl+V masuk kartu kedua; (b) tempel teks di kolom catatan tetap normal; (c) «Unggah bukti» menghasilkan pengumpulan bertanda «Diunggah guru» dengan foto di slot yang benar; (d) tugas tanpa bukti berlabel: tempel 2 gambar lalu unggah.

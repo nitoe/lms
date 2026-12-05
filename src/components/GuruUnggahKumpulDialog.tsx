@@ -6,11 +6,16 @@
  * Mode lama (tanpa label): beberapa foto bebas seperti pengumpulan siswa klasik.
  * Dokumen/PDF: tidak ada slot khusus di model pengumpulan (hanya foto + video) —
  * unggah sebagai foto (scan/foto halaman) pada bukti berjenis foto.
+ *
+ * Tempel gambar (Ctrl+V / ⌘V atau tombol «Tempel gambar»): gambar dari papan klip (tangkapan layar,
+ * foto yang disalin dari WhatsApp Web, dsb.) masuk ke daftar foto yang SAMA dengan «Pilih foto…»,
+ * jadi jalur kompres → kirimPengumpulan tidak berubah. ANTIREGRESI §Tugas.GuruTempelGambar.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { adaBukti, kelompokBuktiPerTahap, rapikanBuktiList } from '../lib/buktiTugas'
 import { auth } from '../lib/firebase'
+import { ambilGambarDariClipboardApi } from '../lib/gambar'
 import {
   kirimPengumpulan,
   muatFotoBerslot,
@@ -46,6 +51,57 @@ function isiKosong(): IsiBukti {
   return { fotoFiles: [], videoFile: null }
 }
 
+/** Batas foto: per bukti berlabel dan pada mode tanpa label (sama dengan «Pilih foto…»). */
+const MAKS_FOTO_PER_BUKTI = 5
+const MAKS_FOTO_BEBAS = 10
+
+/** Semua gambar dari event paste (screenshot biasanya 1 berkas, salinan dari aplikasi lain bisa lebih). */
+function gambarDariPaste(dt: DataTransfer | null | undefined): File[] {
+  const out: File[] = []
+  if (!dt) return out
+  if (dt.items && dt.items.length > 0) {
+    for (let i = 0; i < dt.items.length; i++) {
+      const it = dt.items[i]
+      if (it.kind === 'file' && it.type.startsWith('image/')) {
+        const f = it.getAsFile()
+        if (f) out.push(f)
+      }
+    }
+  }
+  if (out.length === 0 && dt.files && dt.files.length > 0) {
+    for (let i = 0; i < dt.files.length; i++) {
+      const f = dt.files[i]
+      if (f && f.type.startsWith('image/')) out.push(f)
+    }
+  }
+  return out
+}
+
+/** Gambar kecil untuk memastikan foto yang dipilih/ditempel sudah benar. */
+function PratinjauFoto({ file }: { file: File }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const u = URL.createObjectURL(file)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+  if (!url) return <span style={{ width: 44, height: 44, flex: 'none' }} />
+  return (
+    <img
+      src={url}
+      alt=""
+      style={{
+        width: 44,
+        height: 44,
+        objectFit: 'cover',
+        borderRadius: 6,
+        border: '1px solid #e2e8f0',
+        flex: 'none',
+      }}
+    />
+  )
+}
+
 export default function GuruUnggahKumpulDialog({
   tugas,
   sudahKumpul,
@@ -64,6 +120,11 @@ export default function GuruUnggahKumpulDialog({
   const [busy, setBusy] = useState(false)
   const [galat, setGalat] = useState('')
   const [progres, setProgres] = useState('')
+  /** Bukti foto yang menerima tempelan Ctrl+V (diklik guru). Kosong = bukti foto pertama. */
+  const [kartuAktif, setKartuAktif] = useState('')
+  const [infoTempel, setInfoTempel] = useState('')
+  const urutTempelRef = useRef(0)
+  const infoTimerRef = useRef<number | null>(null)
   const fileBebasRef = useRef<HTMLInputElement | null>(null)
   /** Ref input file per buktiId (foto multi / video). */
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
@@ -130,9 +191,8 @@ export default function GuruUnggahKumpulDialog({
   const sudahAda = siswaId ? sudahSet.has(siswaId) : false
   const adaKumpul = sudahKumpul.find((d) => d.siswaId === siswaId) || null
 
-  const setFotoBukti = useCallback((buktiId: string, files: FileList | null) => {
-    if (!files?.length) return
-    const gambar = [...files].filter((f) => f.type.startsWith('image/'))
+  const tambahFotoBukti = useCallback((buktiId: string, files: File[]) => {
+    const gambar = files.filter((f) => f.type.startsWith('image/'))
     if (!gambar.length) return
     setIsiPerBukti((prev) => {
       const cur = prev[buktiId] ?? isiKosong()
@@ -140,7 +200,7 @@ export default function GuruUnggahKumpulDialog({
         ...prev,
         [buktiId]: {
           ...cur,
-          fotoFiles: [...cur.fotoFiles, ...gambar].slice(0, 5),
+          fotoFiles: [...cur.fotoFiles, ...gambar].slice(0, MAKS_FOTO_PER_BUKTI),
           videoFile: null,
         },
       }
@@ -172,6 +232,119 @@ export default function GuruUnggahKumpulDialog({
       ...prev,
       [buktiId]: { ...(prev[buktiId] ?? isiKosong()), videoFile: null },
     }))
+  }
+
+  // ---- Tempel gambar ----
+  const buktiFoto = useMemo(() => daftarBukti.filter((b) => b.jenis !== 'video'), [daftarBukti])
+  const aktifId = useMemo(() => {
+    if (!modeBerlabel) return ''
+    if (kartuAktif && buktiFoto.some((b) => b.id === kartuAktif)) return kartuAktif
+    return buktiFoto[0]?.id ?? ''
+  }, [modeBerlabel, kartuAktif, buktiFoto])
+
+  const infoSingkat = useCallback((teks: string) => {
+    setInfoTempel(teks)
+    if (infoTimerRef.current) window.clearTimeout(infoTimerRef.current)
+    infoTimerRef.current = window.setTimeout(() => setInfoTempel(''), 4000)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (infoTimerRef.current) window.clearTimeout(infoTimerRef.current)
+    },
+    [],
+  )
+
+  /** Beri nama unik (clipboard selalu bernama «image.png») supaya daftar foto mudah dibedakan. */
+  const namaiTempelan = (f: File): File => {
+    urutTempelRef.current += 1
+    const t = f.type || 'image/png'
+    const ext = t.includes('jpeg') || t.includes('jpg') ? 'jpg' : t.includes('webp') ? 'webp' : 'png'
+    return new File([f], `tempelan-${urutTempelRef.current}.${ext}`, {
+      type: t,
+      lastModified: Date.now(),
+    })
+  }
+
+  const tambahTempelan = (asli: File[], buktiTujuan?: string) => {
+    setGalat('')
+    const files = asli.map(namaiTempelan)
+    if (files.length === 0) return
+
+    if (!modeBerlabel) {
+      const muat = MAKS_FOTO_BEBAS - filesBebas.length
+      if (muat <= 0) {
+        setGalat(`Maksimal ${MAKS_FOTO_BEBAS} foto. Hapus salah satu dulu.`)
+        return
+      }
+      setFilesBebas((prev) => [...prev, ...files].slice(0, MAKS_FOTO_BEBAS))
+      infoSingkat(
+        files.length > muat
+          ? `${muat} dari ${files.length} gambar ditempel (batas ${MAKS_FOTO_BEBAS} foto).`
+          : files.length === 1
+            ? 'Gambar ditempel.'
+            : `${files.length} gambar ditempel.`,
+      )
+      return
+    }
+
+    const tujuan = buktiFoto.find((b) => b.id === (buktiTujuan || aktifId))
+    if (!tujuan) {
+      setGalat('Tugas ini tidak punya bukti berjenis foto. Untuk bukti video, pilih berkas videonya.')
+      return
+    }
+    const muat = MAKS_FOTO_PER_BUKTI - (isiRef.current[tujuan.id]?.fotoFiles.length ?? 0)
+    if (muat <= 0) {
+      setGalat(`«${tujuan.label}» sudah berisi ${MAKS_FOTO_PER_BUKTI} foto (batas). Hapus salah satu dulu.`)
+      return
+    }
+    tambahFotoBukti(tujuan.id, files)
+    setKartuAktif(tujuan.id)
+    infoSingkat(
+      files.length > muat
+        ? `${muat} dari ${files.length} gambar ditempel ke «${tujuan.label}» (batas ${MAKS_FOTO_PER_BUKTI} foto).`
+        : `${files.length === 1 ? 'Gambar' : `${files.length} gambar`} ditempel ke «${tujuan.label}».`,
+    )
+  }
+
+  // Ref agar pendengar paste (dipasang sekali) selalu memakai state terbaru.
+  const tambahRef = useRef(tambahTempelan)
+  tambahRef.current = tambahTempelan
+  const isiRef = useRef(isiPerBukti)
+  isiRef.current = isiPerBukti
+  const busyRef = useRef(busy)
+  busyRef.current = busy
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (busyRef.current) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest?.('input[type="file"]')) return
+      const files = gambarDariPaste(e.clipboardData)
+      if (files.length === 0) return // teks biasa: biarkan perilaku bawaan (mis. catatan)
+      const adaTeks = (e.clipboardData?.getData('text/plain') || '').trim().length > 0
+      const tagTarget = target?.tagName
+      if (adaTeks && (tagTarget === 'TEXTAREA' || tagTarget === 'INPUT')) return
+      e.preventDefault()
+      e.stopPropagation()
+      tambahRef.current(files)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
+
+  const tempelDariPapan = async (buktiId?: string) => {
+    setGalat('')
+    try {
+      const f = await ambilGambarDariClipboardApi()
+      if (!f) {
+        setGalat('Papan klip tidak berisi gambar. Salin gambar dulu (tangkapan layar atau «Salin gambar»).')
+        return
+      }
+      tambahRef.current([f], buktiId)
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : 'Gagal membaca papan klip.')
+    }
   }
 
   const adaIsiBaru = useMemo(() => {
@@ -389,10 +562,17 @@ export default function GuruUnggahKumpulDialog({
       <div
         key={b.id}
         className="td-bukti-kartu"
+        onClick={() => {
+          if (!isVideo) setKartuAktif(b.id)
+        }}
         style={{
-          border: '1px solid var(--color-border, #e2e8f0)',
+          border: !isVideo && b.id === aktifId && buktiFoto.length > 1
+            ? '2px solid #6366f1'
+            : '1px solid var(--color-border, #e2e8f0)',
           borderRadius: '0.75rem',
-          padding: '0.75rem 0.85rem',
+          padding: !isVideo && b.id === aktifId && buktiFoto.length > 1
+            ? 'calc(0.75rem - 1px) calc(0.85rem - 1px)'
+            : '0.75rem 0.85rem',
           marginBottom: '0.55rem',
           background: '#fafbfc',
         }}
@@ -425,6 +605,9 @@ export default function GuruUnggahKumpulDialog({
         {!isVideo && (
           <p style={{ margin: '0 0 0.45rem', fontSize: '0.72rem', color: '#64748b' }}>
             Dokumen/PDF: foto atau scan halaman (unggah sebagai gambar).
+            {buktiFoto.length > 1 && b.id === aktifId
+              ? ' Kartu ini sedang menerima tempelan Ctrl+V.'
+              : ''}
           </p>
         )}
 
@@ -443,6 +626,19 @@ export default function GuruUnggahKumpulDialog({
                 ? 'Tambah foto…'
                 : 'Pilih foto…'}
           </button>
+          {!isVideo && (
+            <button
+              type="button"
+              className="tg-btn"
+              disabled={busy}
+              onClick={() => {
+                setKartuAktif(b.id)
+                void tempelDariPapan(b.id)
+              }}
+            >
+              Tempel gambar
+            </button>
+          )}
           <input
             ref={(el) => {
               inputRefs.current[b.id] = el
@@ -455,26 +651,32 @@ export default function GuruUnggahKumpulDialog({
             disabled={busy}
             onChange={(e) => {
               if (isVideo) setVideoBukti(b.id, e.target.files)
-              else setFotoBukti(b.id, e.target.files)
+              else tambahFotoBukti(b.id, [...(e.target.files ?? [])])
               e.target.value = ''
             }}
           />
         </div>
 
         {!isVideo && isi.fotoFiles.length > 0 && (
-          <ul style={{ margin: '0.45rem 0 0', paddingLeft: '1.1rem', fontSize: '0.8rem' }}>
+          <ul style={{ margin: '0.45rem 0 0', paddingLeft: 0, listStyle: 'none', fontSize: '0.8rem' }}>
             {isi.fotoFiles.map((f, i) => (
-              <li key={`${f.name}-${i}`}>
-                {i + 1}. {f.name}{' '}
-                <button
-                  type="button"
-                  className="tg-btn"
-                  style={{ fontSize: '0.7rem', padding: '0.05rem 0.35rem' }}
-                  disabled={busy}
-                  onClick={() => hapusFotoBukti(b.id, i)}
-                >
-                  ×
-                </button>
+              <li
+                key={`${f.name}-${i}`}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.25rem 0' }}
+              >
+                <PratinjauFoto file={f} />
+                <span>
+                  {i + 1}. {f.name}{' '}
+                  <button
+                    type="button"
+                    className="tg-btn"
+                    style={{ fontSize: '0.7rem', padding: '0.05rem 0.35rem' }}
+                    disabled={busy}
+                    onClick={() => hapusFotoBukti(b.id, i)}
+                  >
+                    ×
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
@@ -512,7 +714,9 @@ export default function GuruUnggahKumpulDialog({
         </h3>
         <p className="tg-dialog-teks">
           Bukti disimpan sebagai pengumpulan siswa (ditandai «Diunggah guru»). Isi sesuai jenis tiap
-          bukti. Bila nilai sudah diisi, reset pengumpulan dulu.
+          bukti. Gambar juga bisa <strong>ditempel</strong> (Ctrl+V / ⌘V) dari tangkapan layar atau
+          foto yang disalin{modeBerlabel && buktiFoto.length > 1 ? '; klik kartu bukti tujuan dulu' : ''}.
+          Bila nilai sudah diisi, reset pengumpulan dulu.
         </p>
 
         {galatRoster && <p className="tg-pesan tg-pesan--error">{galatRoster}</p>}
@@ -592,6 +796,14 @@ export default function GuruUnggahKumpulDialog({
               >
                 Pilih foto…
               </button>
+              <button
+                type="button"
+                className="tg-btn"
+                disabled={busy}
+                onClick={() => void tempelDariPapan()}
+              >
+                Tempel gambar
+              </button>
               {filesBebas.length > 0 && (
                 <button
                   type="button"
@@ -618,19 +830,25 @@ export default function GuruUnggahKumpulDialog({
               }}
             />
             {filesBebas.length > 0 && (
-              <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.2rem', fontSize: '0.82rem' }}>
+              <ul style={{ margin: '0.5rem 0 0', paddingLeft: 0, listStyle: 'none', fontSize: '0.82rem' }}>
                 {filesBebas.map((f, i) => (
-                  <li key={`${f.name}-${i}`}>
-                    {i + 1}. {f.name}{' '}
-                    <button
-                      type="button"
-                      className="tg-btn"
-                      style={{ fontSize: '0.7rem', padding: '0.05rem 0.35rem' }}
-                      disabled={busy}
-                      onClick={() => setFilesBebas((prev) => prev.filter((_, j) => j !== i))}
-                    >
-                      ×
-                    </button>
+                  <li
+                    key={`${f.name}-${i}`}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.25rem 0' }}
+                  >
+                    <PratinjauFoto file={f} />
+                    <span>
+                      {i + 1}. {f.name}{' '}
+                      <button
+                        type="button"
+                        className="tg-btn"
+                        style={{ fontSize: '0.7rem', padding: '0.05rem 0.35rem' }}
+                        disabled={busy}
+                        onClick={() => setFilesBebas((prev) => prev.filter((_, j) => j !== i))}
+                      >
+                        ×
+                      </button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -652,6 +870,11 @@ export default function GuruUnggahKumpulDialog({
         </label>
 
         {galat && <p className="tg-pesan tg-pesan--error">{galat}</p>}
+        {infoTempel && (
+          <p className="tg-pesan tg-pesan--info" role="status">
+            {infoTempel}
+          </p>
+        )}
         {progres && <p className="td-hint">{progres}</p>}
 
         <div

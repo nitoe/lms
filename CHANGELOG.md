@@ -1,5 +1,18 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-05c — Guru bisa menempel gambar (Ctrl+V) saat mengunggah foto tugas atas nama siswa
+
+- **Fitur:** di dialog «Unggah bukti untuk siswa» (tab Pengumpulan), gambar dari papan klip kini bisa **ditempel**: tangkapan layar, foto yang disalin dari WhatsApp Web/aplikasi lain, atau gambar yang disalin dari halaman web. Cara: tekan Ctrl+V (⌘V di Mac) saat dialog terbuka, atau klik tombol baru **«Tempel gambar»** (peramban dapat meminta izin akses papan klip).
+- **Tugas dengan bukti berlabel:** gambar masuk ke kartu bukti berjenis foto yang sedang aktif. Kartu pertama aktif secara bawaan; klik kartu lain untuk memindahkan tujuan (kartu aktif diberi bingkai bila ada lebih dari satu bukti foto). Pesan singkat menyebut kartu tujuan, mis. «Gambar ditempel ke «Halaman buku»». Kartu video tidak menerima tempelan.
+- **Tugas tanpa label:** gambar masuk ke daftar foto bebas.
+- **Batas sama dengan «Pilih foto…»:** maks. 5 foto per bukti berlabel dan 10 foto pada mode tanpa label; bila melebihi batas muncul pesan, foto yang sudah ada tidak hilang.
+- **Pratinjau kecil** kini tampil di samping nama setiap foto (hasil pilih berkas maupun tempelan) agar guru bisa memastikan foto benar sebelum diunggah. Tempelan diberi nama unik `tempelan-N.png`.
+- **Teks biasa tidak terganggu:** menempel teks di kolom catatan tetap normal; hanya papan klip yang berisi gambar (tanpa teks bila fokus di kolom isian) yang dicegat.
+- **Jalur data tidak berubah:** foto tempelan masuk ke daftar yang sama dengan hasil «Pilih foto…», lalu dikompres `siapkanFoto` dan dikirim `kirimPengumpulan` (olehGuru, slot, rules, penilaian, dan rekap tetap sama).
+- File LMS: `src/components/GuruUnggahKumpulDialog.tsx`.
+- Antiregresi: §Tugas.GuruTempelGambar.
+- Deploy: hanya hosting LMS. Rules dan functions tidak berubah.
+
 ## 2026-12-05b — Cetak analisis kuis lebih hemat kertas dan kotak paraf tidak lagi kehilangan border atas
 
 - **Masalah:** satu siswa memakai 3 halaman A4 (halaman ke-3 hanya berisi tabel capaian TP). Kolom «Kunci / pedoman» di tabel isian/uraian sempit sehingga setiap butir sangat tinggi, kata «Uraian» terpecah menjadi «Uraia/n», dan judul «Rata-rata kelas» memakai 3 baris. Border atas kotak «Paraf Guru» terpotong saat dicetak.
