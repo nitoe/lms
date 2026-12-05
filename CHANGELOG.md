@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-05b — Cetak analisis kuis lebih hemat kertas dan kotak paraf tidak lagi kehilangan border atas
+
+- **Masalah:** satu siswa memakai 3 halaman A4 (halaman ke-3 hanya berisi tabel capaian TP). Kolom «Kunci / pedoman» di tabel isian/uraian sempit sehingga setiap butir sangat tinggi, kata «Uraian» terpecah menjadi «Uraia/n», dan judul «Rata-rata kelas» memakai 3 baris. Border atas kotak «Paraf Guru» terpotong saat dicetak.
+- **Perbaikan hemat kertas:** kolom Kunci / pedoman diperlebar (23% → 32%) dengan huruf 10pt; kolom Tipe, Skor, Status, dan Rata-rata disesuaikan; jawaban siswa 10,5pt; catatan 10pt; jarak antar baris dan antar bagian dirapatkan sedikit. Hasil uji dengan data kelas 5A (jawaban uraian terpanjang sekalipun): 3 halaman → 2 halaman per siswa, sekitar sepertiga kertas lebih hemat untuk satu kelas.
+- **Kotak paraf:** posisi diubah dari `top: -1mm` ke `top: 0` (bagian yang keluar dari area cetak dipotong Chrome sehingga border atas hilang). Kop diberi ruang di kiri-kanan agar teks mapel yang panjang turun ke baris berikutnya dan tidak menabrak kotak paraf.
+- **Judul bagian** («Isian dan uraian», «Capaian per tujuan pembelajaran», dsb.) tidak lagi tertinggal sendirian di dasar halaman.
+- File LMS: `src/lib/exportAnalisisKuis.ts` (hanya CSS cetak; data dan isi laporan tidak berubah).
+- Antiregresi: §Kuis.CetakHemat.
+- Deploy: hanya hosting LMS. Rules dan functions tidak berubah.
+
 ## 2026-12-05 — Hemat biaya penilaian AI (cek ganda adaptif, ringkasan opsional) dan perbaikan «Rekam + AI»
 
 - **Cek ganda adaptif:** dua penilai AI memeriksa jawaban; penilai ke-3 dipanggil hanya untuk butir yang hasil keduanya berbeda. Biaya penilaian turun dari ± 3× menjadi ± 2,3× dengan hasil yang sama kuatnya. Hasil yang disepakati dua penilai langsung dikunci (tersimpan); hasil lemah (mis. hanya satu penilai berhasil) tidak dikunci dan ditandai.

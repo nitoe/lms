@@ -2519,3 +2519,14 @@ Melengkapi §13.1 dan §83.1.
 7. **Pengecualian sengaja:** menyalin konten antar kelas tetap memakai `kelasBolehSalinMapel` (hanya penugasan, §Bank.SalinKelas). Jangan disamakan dengan perluasan wali.
 8. **Pemeriksaan setelah deploy:** akun wali 5A yang juga mengampu Seni Musik di 5A dan 5B — Ruang Kelas menampilkan semua mapel master di 5A ditambah Seni Musik 5B (dulu hanya Seni Musik 5A dan 5B); dropdown Rekap Nilai dan Rekap Kuis berisi pasangan yang sama; guru bidang studi murni hanya melihat penugasannya.
 9. **Batas yang diketahui:** `TugasDashboard` memakai `daftarRuangKelas` (tanpa perluasan wali) ditambah tugas buatan sendiri; wali belum otomatis melihat tugas yang dibuat guru bidang studi lain di kelasnya. Ubah hanya bila diminta, dan pakai `muatRuangGuru` agar konsisten.
+
+## §Kuis.CetakHemat — cetak analisis kuis 2 halaman per siswa dan kotak paraf utuh (2026-12-05b)
+
+Melengkapi §Kuis.ExportAnalisisPdf; butir 10 di sana (tipografi) digantikan butir 3 di bawah.
+
+1. **Kotak `.paraf` tidak boleh memakai `top` negatif** (atau posisi apa pun yang keluar dari kotak `.lembar`/area cetak). Chrome memotong bagian yang keluar dari area cetak halaman pertama, sehingga border atas hilang. Pakai `top: 0`, beri `.kop` `padding` kiri-kanan simetris dan `min-height` supaya teks kop tidak menabrak kotak.
+2. **Lebar kolom tabel isian/uraian** (`table.isi`): No 4,5 · Tipe 8 · Jawaban 30 · Kunci/pedoman 32 · Skor 7,5 · Status 8,5 · Rata-rata 9,5 (%). Jangan mempersempit kolom Kunci/pedoman atau memperlebar Jawaban: kolom sempit membuat setiap butir uraian sangat tinggi dan satu siswa kembali memakai 3 halaman. Kolom Tipe harus cukup untuk kata «Uraian» tanpa terpecah.
+3. **Tipografi cetak (menggantikan butir 10 §Kuis.ExportAnalisisPdf):** pedoman/kunci 10pt, jawaban siswa dan isi tabel objektif/isian 10,5pt, catatan 10pt, judul kolom 9pt, judul bagian 11pt. Jangan turun di bawah 10pt untuk isi yang dibaca siswa/orang tua (tidak 8–9pt).
+4. **`.sub` (judul bagian) memakai `break-after: avoid`** agar judul tidak tertinggal sendirian di dasar halaman. `tbody.butir` tetap `break-inside: avoid` (§Kuis.ExportAnalisisPdf butir 4).
+5. **Target:** satu siswa dengan 20 butir objektif + 4 uraian + 1 TP muat 2 halaman A4, termasuk jawaban uraian terpanjang (batas tampil 700 karakter, pedoman 280 karakter). Bila mengubah CSS cetak atau batas teks, ukur ulang jumlah halaman per siswa (render HTML asli ke PDF di Chromium dengan data sampel) dan jangan sampai kembali ke 3 halaman.
+6. **Yang tidak diubah:** isi dan urutan laporan, perhitungan nilai/peringkat/TP, serta fungsi `cetakAnalisisSiswaPdf` / `cetakAnalisisKelasPdf`. Perubahan ini hanya CSS di `CSS_ANALISIS`.

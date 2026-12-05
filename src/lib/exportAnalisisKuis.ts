@@ -840,13 +840,15 @@ const CSS_ANALISIS = `
   }
   .lembar + .lembar { break-before: page; page-break-before: always; }
 
-  .kop { position: relative; text-align: center; padding-bottom: 3mm; border-bottom: 1.2pt solid #1e293b; }
+  /* Padding kiri-kanan simetris menyisakan ruang kotak paraf agar teks kop tidak menabraknya. */
+  .kop { position: relative; text-align: center; padding: 0 39mm 3mm; min-height: 20mm; border-bottom: 1.2pt solid #1e293b; }
   .kop-sekolah { font-size: 13pt; font-weight: 700; color: #0f172a; }
-  .kop-judul { font-size: 11pt; color: #475569; margin-top: 1mm; }
-  .kop-meta { font-size: 11pt; color: #475569; }
+  .kop-judul { font-size: 10.5pt; color: #475569; margin-top: 1mm; }
+  .kop-meta { font-size: 10.5pt; color: #475569; }
+  /* top: 0 (BUKAN negatif): kotak yang keluar dari area cetak dipotong Chrome sehingga border atasnya hilang. */
   .paraf {
-    position: absolute; right: 0; top: -1mm; width: 40mm; height: 19mm;
-    border: .35mm solid #94a3b8; text-align: center; font-size: 9.5pt; color: #64748b;
+    position: absolute; right: 0; top: 0; width: 36mm; height: 17.5mm;
+    border: .35mm solid #94a3b8; text-align: center; font-size: 9.5pt; color: #64748b; background: #fff;
   }
   .paraf span { display: block; border-bottom: .35mm solid #cbd5e1; padding: .6mm 0; }
 
@@ -869,13 +871,13 @@ const CSS_ANALISIS = `
   .kartu.nilai .v { font-size: 25pt; line-height: 1.05; }
 
   .judul-rincian { margin: 4mm 0 0; font-size: 11pt; font-weight: 700; color: #0f172a; }
-  .sub { margin: 2.2mm 0 1mm; font-size: 11pt; font-weight: 700; color: #0f172a; }
-  .tp-judul { margin-top: 4mm; }
+  .sub { margin: 2.2mm 0 1mm; font-size: 11pt; font-weight: 700; color: #0f172a; break-after: avoid; page-break-after: avoid; }
+  .tp-judul { margin-top: 3mm; }
 
   table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 1mm; }
   table.grid th {
     background: #eef1f5; color: #334155; font-size: 10pt; font-weight: 600; text-align: left;
-    padding: 1.4mm 1.6mm; vertical-align: bottom; border-bottom: .3mm solid #cbd5e1;
+    padding: 1.2mm 1mm; vertical-align: bottom; border-bottom: .3mm solid #cbd5e1; line-height: 1.2;
   }
   table.grid td { padding: 1.3mm 1.6mm; vertical-align: top; font-size: 11pt; overflow-wrap: anywhere; }
   table.grid td.c, table.grid th.c { text-align: center; }
@@ -886,12 +888,12 @@ const CSS_ANALISIS = `
   /* Objektif dua kolom */
   table.obj th, table.obj td { text-align: center; }
   table.obj th:nth-child(1), table.obj th:nth-child(8) { text-align: left; }
-  table.obj td { border-bottom: .2mm solid #e2e8f0; padding: 1.1mm 1mm; }
+  table.obj td { border-bottom: .2mm solid #e2e8f0; padding: .8mm 1mm; font-size: 10.5pt; }
   table.obj th.gap, table.obj td.gap { background: #fff; border: 0; padding: 0; }
-  table.obj col.o-no { width: 4%; } table.obj col.o-jwb { width: 10%; } table.obj col.o-kunci { width: 9%; }
-  table.obj col.o-skor { width: 8%; } table.obj col.o-hasil { width: 9%; } table.obj col.o-rata { width: 9%; }
+  table.obj col.o-no { width: 4%; } table.obj col.o-jwb { width: 9%; } table.obj col.o-kunci { width: 9%; }
+  table.obj col.o-skor { width: 8%; } table.obj col.o-hasil { width: 9%; } table.obj col.o-rata { width: 10%; }
   table.obj col.o-gap { width: 2%; }
-  table.obj th { font-size: 9.5pt; }
+  table.obj th { font-size: 9pt; }
   table.obj td.no { text-align: left; }
 
   /* Rincian objektif */
@@ -899,18 +901,20 @@ const CSS_ANALISIS = `
   table.rin td { border-bottom: .2mm solid #e2e8f0; }
 
   /* Isian & uraian */
-  table.isi col.i-no { width: 5.5%; } table.isi col.i-tipe { width: 8%; } table.isi col.i-jwb { width: 35%; }
-  table.isi col.i-kunci { width: 23%; } table.isi col.i-skor { width: 9%; } table.isi col.i-hasil { width: 10%; }
+  table.isi col.i-no { width: 4.5%; } table.isi col.i-tipe { width: 8%; } table.isi col.i-jwb { width: 30%; }
+  table.isi col.i-kunci { width: 32%; } table.isi col.i-skor { width: 7.5%; } table.isi col.i-hasil { width: 8.5%; }
   table.isi col.i-rata { width: 9.5%; }
-  table.isi th { font-size: 9.5pt; }
+  table.isi th { font-size: 9pt; }
+  table.isi td { font-size: 10.5pt; padding: 1mm 1.3mm; line-height: 1.25; }
+  table.isi td.jwb { font-size: 10.5pt; }
   table.isi td.no, table.obj td.no { text-align: left; }
   table.isi tbody.butir { break-inside: avoid; page-break-inside: avoid; }
-  table.isi tbody.butir > tr:first-child td { padding-top: 2mm; border-top: .2mm solid #e2e8f0; }
+  table.isi tbody.butir > tr:first-child td { padding-top: 1.4mm; border-top: .2mm solid #e2e8f0; }
   table.isi tbody.butir > tr:first-child { break-after: avoid; page-break-after: avoid; }
   table.isi tbody.butir:first-of-type > tr:first-child td { border-top: 0; }
-  .pedoman { font-size: 10pt; color: #475569; }
-  .cat { font-size: 10.5pt; font-style: italic; color: #334155; }
-  table.isi tr.trcat td { padding-top: 0; padding-bottom: 1.6mm; }
+  .pedoman { font-size: 10pt; line-height: 1.25; color: #475569; }
+  .cat { font-size: 10pt; font-style: italic; color: #334155; }
+  table.isi tr.trcat td { padding-top: 0; padding-bottom: 1.2mm; }
   table.rin .cat { margin-top: 1mm; }
 
   /* Capaian TP */
@@ -923,7 +927,7 @@ const CSS_ANALISIS = `
   .st-kurang { color: #a16207; }
   .st-manual, .st-kosong { color: #a16207; }
 
-  .kaki { margin: 4mm 0 0; padding-top: 1.5mm; border-top: .2mm solid #e2e8f0; font-size: 9pt; color: #94a3b8; }
+  .kaki { margin: 3mm 0 0; padding-top: 1.2mm; border-top: .2mm solid #e2e8f0; font-size: 9pt; color: #94a3b8; }
 
   @media print {
     body { background: #fff; }
