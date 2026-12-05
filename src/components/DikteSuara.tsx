@@ -16,7 +16,7 @@ import {
   type HasilRekam,
   type PerekamHandle,
 } from '../lib/rekamDikte'
-import { transkripDikteDenganAi } from '../lib/transkripDikteAi'
+import { cekRekamAiTersedia, resetKetersediaanRekamAi, transkripDikteDenganAi } from '../lib/transkripDikteAi'
 
 /**
  * Input suara untuk satu soal isian/uraian di Input offline. ANTIREGRESI §Offline.InputSuara.v2.
@@ -61,7 +61,9 @@ function DikteSuaraInner(props: Props) {
 
   const adaRekam = rekamDidukung()
   const adaLangsung = dikteLangsungDidukung()
-  const modeAi = bolehAi && adaRekam && pilihanMode === 'ai'
+  /** Alasan «Rekam + AI» tidak tersedia pada sesi ini (hasil pemeriksaan ketersediaan) → dikte langsung. */
+  const [aiMati, setAiMati] = useState('')
+  const modeAi = bolehAi && adaRekam && pilihanMode === 'ai' && !aiMati
   const modeLangsung = !modeAi && adaLangsung
 
   const [fase, setFase] = useState<Fase>('diam')
@@ -169,9 +171,10 @@ function DikteSuaraInner(props: Props) {
         lepasAktif()
         setAdaBlob(true)
         setStatus('')
+        const rinci = `[${Math.max(1, Math.round(b.blob.size / 1024))} KB ${b.mime}, ${Math.round(b.durasi)} dtk]`
         p.onError(
-          (e instanceof Error ? e.message : 'Gagal mentranskripsi rekaman.') +
-            ' Rekaman masih tersimpan: klik «Kirim ulang rekaman», atau ganti ke dikte langsung.',
+          `Transkripsi AI gagal: ${e instanceof Error ? e.message : 'galat tak dikenal'} ${rinci}. ` +
+            'Rekaman masih tersimpan: klik «Kirim ulang rekaman», atau ganti ke dikte langsung.',
         )
       }
     },
@@ -200,75 +203,35 @@ function DikteSuaraInner(props: Props) {
       return
     }
     if (genRef.current !== gen) return
-    if (hasil.durasiDetik < MIN_DETIK_REKAM || hasil.puncak < AMBANG_SUARA) {
+    if (hasil.durasiDetik < MIN_DETIK_REKAM) {
+      ubahFase('diam')
+      lepasAktif()
+      setStatus('Rekaman terlalu singkat. Tekan 🎤, bicara, lalu tekan ■.')
+      return
+    }
+    let blob = hasil.blob
+    let mime = hasil.mime
+    let puncakSinyal: number | null = null
+    try {
+      const w = await keWav16kMono(hasil.blob)
+      blob = w.blob
+      mime = 'audio/wav'
+      puncakSinyal = w.puncak
+    } catch {
+      // Konversi gagal: kirim format asli sebagai cadangan (tanpa pemeriksaan senyap).
+    }
+    if (genRef.current !== gen) return
+    // Senyap diperiksa dari SINYAL TERDEKODE (bukan meter level yang bisa selalu 0 bila AudioContext «suspended»).
+    if (puncakSinyal !== null && puncakSinyal < AMBANG_SUARA) {
       ubahFase('diam')
       lepasAktif()
       setStatus('Tidak ada suara terdengar. Dekatkan mikrofon, pastikan tidak senyap, lalu coba lagi.')
       return
     }
-    let blob = hasil.blob
-    let mime = hasil.mime
-    try {
-      blob = await keWav16kMono(hasil.blob)
-      mime = 'audio/wav'
-    } catch {
-      // Konversi gagal: kirim format asli sebagai cadangan.
-    }
-    if (genRef.current !== gen) return
     blobRef.current = { blob, mime, durasi: hasil.durasiDetik }
     setAdaBlob(true)
     await kirimAi(gen)
   }, [hentikanTimerDetik, kirimAi, lepasAktif, ubahFase])
-
-  const mulaiAi = useCallback(async () => {
-    const p = propsRef.current
-    const gen = ++genRef.current
-    p.setAktifId(p.soalId)
-    ubahFase('merekam')
-    setDetik(0)
-    setAdaBlob(false)
-    blobRef.current = null
-    setStatus('Menyiapkan mikrofon…')
-    p.onError('')
-    try {
-      const h = await mulaiRekam({
-        maksDetik: MAKS_DETIK_REKAM,
-        onLevel: (v) => {
-          if (levelRef.current) levelRef.current.style.width = `${Math.round(v * 100)}%`
-        },
-        onBatasWaktu: () => {
-          if (genRef.current !== gen) return
-          propsRef.current.onInfo(`Batas rekam ${MAKS_DETIK_REKAM} detik tercapai — rekaman diproses.`)
-          void akhiriAi()
-        },
-      })
-      if (genRef.current !== gen) {
-        h.batal()
-        return
-      }
-      perekamRef.current = h
-      setStatus('')
-      const t0 = Date.now()
-      timerDetikRef.current = setInterval(() => {
-        setDetik(Math.floor((Date.now() - t0) / 1000))
-      }, 500)
-    } catch (e) {
-      if (genRef.current !== gen) return
-      ubahFase('diam')
-      lepasAktif()
-      setStatus('')
-      p.onError(pesanErrorMikrofon(e))
-    }
-  }, [akhiriAi, lepasAktif, ubahFase])
-
-  const kirimUlang = useCallback(async () => {
-    const p = propsRef.current
-    if (!blobRef.current) return
-    const gen = ++genRef.current
-    p.setAktifId(p.soalId)
-    p.onError('')
-    await kirimAi(gen)
-  }, [kirimAi])
 
   const mulaiLangsung = useCallback(async () => {
     const p = propsRef.current
@@ -313,6 +276,67 @@ function DikteSuaraInner(props: Props) {
     setStatus('')
     pen.mulai()
   }, [lepasAktif, ubahFase])
+
+  const mulaiAi = useCallback(async () => {
+    const p = propsRef.current
+    const gen = ++genRef.current
+    p.setAktifId(p.soalId)
+    ubahFase('merekam')
+    setDetik(0)
+    setAdaBlob(false)
+    blobRef.current = null
+    setStatus('Menyiapkan mikrofon…')
+    p.onError('')
+    // Ketersediaan layanan AI diperiksa PARALEL dengan izin mikrofon (hasil diingat; klik berikutnya instan).
+    // Bila tidak tersedia (belum di-deploy, akun/kunci belum siap) → buang rekaman, pakai dikte langsung.
+    void cekRekamAiTersedia().then((r) => {
+      if (r.ok || genRef.current !== gen) return
+      perekamRef.current?.batal()
+      perekamRef.current = null
+      hentikanTimerDetik()
+      setAiMati(r.alasan)
+      propsRef.current.onInfo(`Rekam + AI belum tersedia (${r.alasan}); memakai dikte langsung.`)
+      void mulaiLangsung()
+    })
+    try {
+      const h = await mulaiRekam({
+        maksDetik: MAKS_DETIK_REKAM,
+        onLevel: (v) => {
+          if (levelRef.current) levelRef.current.style.width = `${Math.round(v * 100)}%`
+        },
+        onBatasWaktu: () => {
+          if (genRef.current !== gen) return
+          propsRef.current.onInfo(`Batas rekam ${MAKS_DETIK_REKAM} detik tercapai — rekaman diproses.`)
+          void akhiriAi()
+        },
+      })
+      if (genRef.current !== gen) {
+        h.batal()
+        return
+      }
+      perekamRef.current = h
+      setStatus('')
+      const t0 = Date.now()
+      timerDetikRef.current = setInterval(() => {
+        setDetik(Math.floor((Date.now() - t0) / 1000))
+      }, 500)
+    } catch (e) {
+      if (genRef.current !== gen) return
+      ubahFase('diam')
+      lepasAktif()
+      setStatus('')
+      p.onError(pesanErrorMikrofon(e))
+    }
+  }, [akhiriAi, hentikanTimerDetik, lepasAktif, mulaiLangsung, ubahFase])
+
+  const kirimUlang = useCallback(async () => {
+    const p = propsRef.current
+    if (!blobRef.current) return
+    const gen = ++genRef.current
+    p.setAktifId(p.soalId)
+    p.onError('')
+    await kirimAi(gen)
+  }, [kirimAi])
 
   function klik() {
     if (fase === 'memproses') return
@@ -445,9 +469,22 @@ function DikteSuaraInner(props: Props) {
               <button
                 type="button"
                 className="text-[11px] font-medium text-muh-700 underline-offset-2 hover:underline"
-                onClick={() => props.onGantiMode(modeAi ? 'langsung' : 'ai')}
+                onClick={() => {
+                  if (modeAi) {
+                    props.onGantiMode('langsung')
+                  } else {
+                    // Coba lagi: lupakan hasil pemeriksaan lama (mis. fungsi baru saja di-deploy).
+                    resetKetersediaanRekamAi()
+                    setAiMati('')
+                    props.onGantiMode('ai')
+                  }
+                }}
               >
-                {modeAi ? 'Ganti ke dikte langsung (teks muncul saat bicara)' : 'Ganti ke rekam + AI (lebih akurat)'}
+                {modeAi
+                  ? 'Ganti ke dikte langsung (teks muncul saat bicara)'
+                  : aiMati
+                    ? `Coba rekam + AI lagi (sebelumnya: ${aiMati})`
+                    : 'Coba rekam + AI (lebih akurat; teks muncul setelah selesai)'}
               </button>
             ) : null}
           </>

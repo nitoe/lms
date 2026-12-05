@@ -7,8 +7,12 @@
  */
 
 export const MAKS_DETIK_REKAM = 90
-/** Di bawah ini dianggap tidak ada suara (skala 0–1 dari puncak amplitudo). */
-export const AMBANG_SUARA = 0.02
+/**
+ * Di bawah ini dianggap tidak ada suara (skala 0–1, puncak amplitudo SINYAL TERDEKODE). Diukur dari hasil
+ * dekode, BUKAN dari meter level: AudioContext bisa «suspended» (mis. Safari/iOS) sehingga meter selalu 0 dan
+ * rekaman bagus keliru ditolak. Meter hanya kosmetik. ANTIREGRESI §Offline.InputSuara.v2.
+ */
+export const AMBANG_SUARA = 0.01
 export const MIN_DETIK_REKAM = 0.7
 
 export function rekamDidukung(): boolean {
@@ -103,6 +107,8 @@ export async function mulaiRekam(opsi: OpsiRekam = {}): Promise<PerekamHandle> {
   if (Ctor) {
     try {
       ctx = new Ctor()
+      // Dibuat setelah await izin mikrofon: beberapa peramban memulainya «suspended» → minta jalan.
+      void ctx.resume?.().catch(() => undefined)
       const src = ctx.createMediaStreamSource(stream)
       analyser = ctx.createAnalyser()
       analyser.fftSize = 512
@@ -235,7 +241,7 @@ export function enkodeWav(pcm: Float32Array, laju: number): Blob {
  * Dekode rekaman (webm/mp4/ogg) → resample 16 kHz mono → naikkan volume bila terlalu pelan → WAV.
  * 16 kHz mono 16-bit ≈ 32 KB/dtk (90 dtk ≈ 2,9 MB).
  */
-export async function keWav16kMono(blob: Blob): Promise<Blob> {
+export async function keWav16kMono(blob: Blob): Promise<{ blob: Blob; puncak: number }> {
   const Ctor = ctorAudioContext()
   if (!Ctor || typeof OfflineAudioContext === 'undefined') {
     throw new Error('Peramban tidak mendukung konversi audio.')
@@ -258,17 +264,19 @@ export async function keWav16kMono(blob: Blob): Promise<Blob> {
   const hasil = await off.startRendering()
   const pcm = hasil.getChannelData(0)
 
-  // Normalisasi ringan: ucapan pelan (mic jauh) dinaikkan, maksimal 4x, tanpa clipping.
+  // Puncak sinyal ASLI (sebelum normalisasi) → dipakai menolak rekaman yang benar-benar senyap.
   let maks = 0
   for (let i = 0; i < pcm.length; i++) {
     const a = Math.abs(pcm[i])
     if (a > maks) maks = a
   }
+  const puncak = maks
+  // Normalisasi ringan: ucapan pelan (mic jauh) dinaikkan, maksimal 4x, tanpa clipping.
   if (maks > 0.001 && maks < 0.3) {
     const gain = Math.min(0.9 / maks, 4)
     for (let i = 0; i < pcm.length; i++) pcm[i] *= gain
   }
-  return enkodeWav(pcm, LAJU)
+  return { blob: enkodeWav(pcm, LAJU), puncak }
 }
 
 /** Blob → base64 murni (tanpa awalan data URL). */

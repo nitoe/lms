@@ -118,9 +118,10 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
   /** Mode dikte pilihan guru: rekam + AI (akun AI) atau dikte langsung (Web Speech). */
   const [modeDikte, setModeDikte] = useState<ModeDikte>(() => {
     try {
-      return localStorage.getItem('lms.dikte.mode') === 'langsung' ? 'langsung' : 'ai'
+      // Default dikte langsung (sudah teruji di lapangan); «Rekam + AI» dipilih sendiri oleh guru. §Offline.InputSuara.v2
+      return localStorage.getItem('lms.dikte.mode') === 'ai' ? 'ai' : 'langsung'
     } catch {
-      return 'ai'
+      return 'langsung'
     }
   })
 
@@ -299,7 +300,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     }
   }
 
-  async function bantuNilaiAi(nilaiUlang = false) {
+  async function bantuNilaiAi(nilaiUlang = false, ringkasan = false) {
     // Ambil jawabanId: state lokal, atau dokumen tersimpan siswa terpilih (ringkas).
     let jawabanId = lastJawabanId
     if (!jawabanId && siswaId) {
@@ -328,7 +329,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
     setError('')
     setInfo('')
     try {
-      const h = await analisisSiswaDenganAi(kuis.id, jawabanId, { nilaiUlang })
+      const h = await analisisSiswaDenganAi(kuis.id, jawabanId, { nilaiUlang, ringkasan })
       setHasilAi(h)
       if (!h.penilaian?.length) {
         setError(
@@ -918,9 +919,14 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
             ) : null}
           </p>
           <div className="mt-2">
-            <StatusPenilaianAi hasil={hasilAi} busy={busyAi} onNilaiUlang={() => void bantuNilaiAi(true)} />
+            <StatusPenilaianAi
+              hasil={hasilAi}
+              busy={busyAi}
+              onNilaiUlang={() => void bantuNilaiAi(true)}
+              onBuatRingkasan={() => void bantuNilaiAi(false, true)}
+            />
           </div>
-          <p className="mt-2 text-slate-700">{hasilAi.ringkasSiswa}</p>
+          {hasilAi.ringkasSiswa ? <p className="mt-2 text-slate-700">{hasilAi.ringkasSiswa}</p> : null}
           <div className="mt-2">
             <UmpanBalikAiSiswa hasil={hasilAi} />
           </div>

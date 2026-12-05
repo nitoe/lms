@@ -31,8 +31,8 @@ export function simpanKualitasAi(k: KualitasAi): void {
 }
 
 /**
- * Penilaian ganda (konsensus) untuk kuis isian/uraian: server memakai 3 penilai AI paralel lalu mengambil
- * status poin yang disepakati (hasil lebih konsisten, biaya ± 3×). Default AKTIF. ANTIREGRESI §Kuis.AiNilai.v3.
+ * Cek ganda untuk kuis isian/uraian: server memakai 2 penilai AI; penilai ke-3 HANYA untuk butir yang hasil
+ * keduanya berbeda, lalu mengambil status poin yang disepakati (lebih konsisten, biaya ± 2,3×). Default AKTIF. ANTIREGRESI §Kuis.AiNilai.v3.
  */
 const KUNCI_KONSENSUS = 'lms_konsensus_ai'
 

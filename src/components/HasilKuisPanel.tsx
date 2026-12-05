@@ -208,11 +208,12 @@ async function jalankanAnalisisSiswa(
   setErr: (v: string) => void,
   setHasil: (v: HasilAnalisisSiswaAi | null) => void,
   nilaiUlang = false,
+  ringkasan = false,
 ) {
   setBusy(true)
   setErr('')
   try {
-    const h = await analisisSiswaDenganAi(kuisId, jawabanId, { nilaiUlang })
+    const h = await analisisSiswaDenganAi(kuisId, jawabanId, { nilaiUlang, ringkasan })
     setHasil(h)
   } catch (e) {
     setHasil(null)
@@ -915,8 +916,19 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                       true,
                     )
                   }
+                  onBuatRingkasan={() =>
+                    void jalankanAnalisisSiswa(
+                      kuis.id,
+                      terpilih.id,
+                      setBusySiswaAi,
+                      setErrorSiswaAi,
+                      setAnalisisSiswaAi,
+                      false,
+                      true,
+                    )
+                  }
                 />
-                <p className="text-slate-800">{analisisSiswaAi.ringkasSiswa}</p>
+                {analisisSiswaAi.ringkasSiswa ? <p className="text-slate-800">{analisisSiswaAi.ringkasSiswa}</p> : null}
                 {analisisSiswaAi.catatanOrangTua ? (
                   <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
                     <span className="font-semibold text-slate-700">Untuk orang tua: </span>

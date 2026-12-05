@@ -8,10 +8,13 @@ import type { HasilAnalisisSiswaAi } from '../lib/analisisKuisAi'
 export default function StatusPenilaianAi({
   hasil,
   onNilaiUlang,
+  onBuatRingkasan,
   busy,
 }: {
   hasil: HasilAnalisisSiswaAi
   onNilaiUlang: () => void
+  /** Menulis ringkasan + saran belajar (opsional, biaya kecil karena skor sudah tersimpan). */
+  onBuatRingkasan?: () => void
   busy: boolean
 }) {
   const k = hasil.konsistensi
@@ -26,9 +29,9 @@ export default function StatusPenilaianAi({
     )
   }
   if (k.modelCampur) peringatan.push('Penilai memakai model yang berbeda-beda; hasil bisa kurang seragam.')
-  if (k.butirBaru > 0 && k.hakimBerhasil > 0 && k.hakimBerhasil < k.konsensus) {
+  if (k.butirBelumTerkunci > 0) {
     peringatan.push(
-      `Hanya ${k.hakimBerhasil} dari ${k.konsensus} penilai yang berhasil, sehingga hasil BELUM tersimpan. Klik «Nilai ulang» untuk mencoba lagi.`,
+      `${k.butirBelumTerkunci} butir BELUM tersimpan karena penilai AI yang berhasil kurang (gagal sebagian atau tidak sepakat). Klik «Nilai ulang» untuk mencoba lagi.`,
     )
   }
   if (k.butirPerluDicek > 0) {
@@ -46,7 +49,7 @@ export default function StatusPenilaianAi({
         <p className={k.dariCache ? 'font-medium text-emerald-800' : 'text-slate-600'}>
           {k.dariCache
             ? `Skor tersimpan${tgl ? ` (dinilai ${tgl})` : ''}. Jawaban yang sama selalu mendapat nilai yang sama; AI tidak dipanggil.`
-            : `${k.konsensus > 1 ? `Dinilai ${k.konsensus} penilai AI (diambil yang disepakati)` : 'Dinilai 1 penilai AI'}${
+            : `${k.konsensus > 1 ? 'Cek ganda: 2 penilai AI (penilai ke-3 hanya untuk butir yang berbeda)' : 'Dinilai 1 penilai AI'}${
                 k.model ? ` · ${k.model}` : ''
               }.${k.butirDariCache > 0 ? ` ${k.butirDariCache} butir memakai hasil tersimpan.` : ''} Hasil disimpan agar percobaan berikutnya sama.`}
         </p>
@@ -67,6 +70,14 @@ export default function StatusPenilaianAi({
           {busy ? 'Menilai…' : 'Nilai ulang'}
         </button>
       </div>
+      {k.ringkasanDilewati && onBuatRingkasan ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-slate-500">Ringkasan dan saran belajar belum dibuat (opsional).</p>
+          <button type="button" className="lms-btn-secondary text-[11px]" disabled={busy} onClick={onBuatRingkasan}>
+            {busy ? 'Menulis…' : 'Buat ringkasan & saran belajar'}
+          </button>
+        </div>
+      ) : null}
       {peringatan.map((t, i) => (
         <p key={i} className="text-amber-800">
           {t}

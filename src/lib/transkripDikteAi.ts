@@ -72,3 +72,52 @@ export async function transkripDikteDenganAi(input: {
     throw new Error(msg.replace(/^Firebase:\s*/i, '').replace(/\s*\(.*\)\s*$/, '').trim() || msg)
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pemeriksaan ketersediaan «Rekam + AI» (tanpa audio, tanpa biaya) — ANTIREGRESI §Offline.InputSuara.v2
+// ---------------------------------------------------------------------------------------------
+
+export type KetersediaanRekamAi = { ok: true } | { ok: false; alasan: string }
+
+let memoKetersediaan: { hasil: KetersediaanRekamAi; kedaluwarsa: number } | null = null
+let sedangCek: Promise<KetersediaanRekamAi> | null = null
+const TTL_GAGAL_MS = 2 * 60 * 1000
+
+export function resetKetersediaanRekamAi(): void {
+  memoKetersediaan = null
+  sedangCek = null
+}
+
+/**
+ * Pastikan CF transkripDikteLmsAi sudah di-deploy, akun diizinkan, dan kunci Gemini terpasang SEBELUM guru
+ * merekam. Sukses diingat selama halaman terbuka; gagal diingat 2 menit. Galat sementara (jaringan, dll.)
+ * dianggap «tersedia» agar tidak memblokir rekaman tanpa bukti. Fungsi lama tanpa `ping` membalas
+ * `invalid-argument` → dianggap tersedia.
+ */
+export function cekRekamAiTersedia(): Promise<KetersediaanRekamAi> {
+  const sekarang = Date.now()
+  if (memoKetersediaan && (memoKetersediaan.hasil.ok || memoKetersediaan.kedaluwarsa > sekarang)) {
+    return Promise.resolve(memoKetersediaan.hasil)
+  }
+  if (sedangCek) return sedangCek
+  if (!bolehAnalisisKuisAi(auth.currentUser?.uid)) {
+    return Promise.resolve({ ok: false, alasan: 'akun ini tidak diizinkan memakai AI' })
+  }
+  const fn = httpsCallable<{ ping: true }, { ok: boolean }>(functions, 'transkripDikteLmsAi', { timeout: 15_000 })
+  sedangCek = fn({ ping: true })
+    .then((): KetersediaanRekamAi => ({ ok: true }))
+    .catch((e: unknown): KetersediaanRekamAi => {
+      const kode = (e as { code?: string })?.code ?? ''
+      if (kode === 'functions/not-found') return { ok: false, alasan: 'fungsi transkripsi belum di-deploy' }
+      if (kode === 'functions/permission-denied') return { ok: false, alasan: 'akun belum diizinkan' }
+      if (kode === 'functions/unauthenticated') return { ok: false, alasan: 'sesi masuk berakhir' }
+      if (kode === 'functions/failed-precondition') return { ok: false, alasan: 'kunci Gemini belum dikonfigurasi di server' }
+      return { ok: true } // invalid-argument (fungsi lama), jaringan, dll.: jangan memblokir
+    })
+    .then((hasil) => {
+      memoKetersediaan = { hasil, kedaluwarsa: Date.now() + TTL_GAGAL_MS }
+      sedangCek = null
+      return hasil
+    })
+  return sedangCek
+}

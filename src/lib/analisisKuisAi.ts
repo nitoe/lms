@@ -85,8 +85,12 @@ export type KonsistensiAi = {
   modelCadangan: boolean
   modelCampur: boolean
   hakimBerhasil: number
+  /** Butir baru yang belum «terkunci» karena penilai yang berhasil kurang kuat (akan dinilai ulang lain kali). */
+  butirBelumTerkunci: number
   butirPerluDicek: number
   ringkasanOtomatis: boolean
+  /** true bila ringkasan/saran belajar belum dibuat (opsional: minta lewat `ringkasan: true`). */
+  ringkasanDilewati: boolean
   nilaiUlang: boolean
 }
 
@@ -133,7 +137,7 @@ export async function analisisKuisDenganAi(kuisId: string): Promise<HasilAnalisi
 export async function analisisSiswaDenganAi(
   kuisId: string,
   jawabanId: string,
-  opsi: { nilaiUlang?: boolean } = {},
+  opsi: { nilaiUlang?: boolean; ringkasan?: boolean } = {},
 ): Promise<HasilAnalisisSiswaAi> {
   if (!bolehAnalisisKuisAi(auth.currentUser?.uid)) {
     throw new Error('Analisis AI kuis tidak tersedia untuk akun Anda.')
@@ -146,6 +150,7 @@ export async function analisisSiswaDenganAi(
       kualitas: string
       konsensus: 1 | 3
       nilaiUlang: boolean
+      ringkasan: boolean
     },
     HasilAnalisisSiswaAi
   >(functions, 'analisisKuisLmsAi', { timeout: 535_000 }) // rubrik + 3 penilai + pencerita; server menunggu ≤ 540 dtk (naik/turun bersama)
@@ -156,6 +161,7 @@ export async function analisisSiswaDenganAi(
     kualitas: bacaKualitasAi(),
     konsensus: bacaKonsensusAi(),
     nilaiUlang: opsi.nilaiUlang === true,
+    ringkasan: opsi.ringkasan === true,
   })
   return { ...res.data, mode: 'siswa' }
 }
@@ -262,11 +268,11 @@ export function htmlLaporanSiswa(h: HasilAnalisisSiswaAi): string {
 <p class="meta">${escapeHtml(m?.siswaNama || '')} · percobaan #${m?.percobaan ?? '—'}<br/>
 ${escapeHtml(m?.judul || '')} · ${escapeHtml(m?.mapel || '')} · kelas ${escapeHtml(m?.kelas || '')}</p>
 <h2>Umpan balik untuk siswa</h2>
-<p>${escapeHtml(h.ringkasSiswa)}</p>
+${h.ringkasSiswa ? `<p>${escapeHtml(h.ringkasSiswa)}</p>` : ''}
 <h2>Sudah dikuasai</h2>${li((h.kekuatan ?? []).map((x) => (x.no > 0 ? `Soal ${x.no}: ${x.hal}` : x.hal)))}
 <h2>Perlu diulang</h2>${li((h.perluDiulang ?? []).map((x) => `${x.no > 0 ? `Soal ${x.no} — ` : ''}${x.topik}. ${x.caraBelajar}`))}
 <h2>Catatan untuk orang tua</h2>
-<p>${escapeHtml(h.catatanOrangTua)}</p>
+${h.catatanOrangTua ? `<p>${escapeHtml(h.catatanOrangTua)}</p>` : ''}
 <h2>Saran belajar</h2>${li(h.saranBelajar)}
 <h2>Penilaian isian &amp; uraian</h2>
 <table>
