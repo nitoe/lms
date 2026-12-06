@@ -15,6 +15,7 @@ import BerbagiKelasDialog from '../components/BerbagiKelasDialog'
 import PengumpulanPanel from '../components/PengumpulanPanel'
 import UsulanNilaiAiDialog from '../components/UsulanNilaiAiDialog'
 import PilihKualitasAi from '../components/PilihKualitasAi'
+import PilihKonsensusAi from '../components/PilihKonsensusAi'
 import PenilaianTerpadu from '../components/PenilaianTerpadu'
 import { daftarPoinPerbaikanDariUsulan, usulkanNilaiTugasAi, type UsulanNilaiAi } from '../lib/nilaiTugasAi'
 import { daftarPengumpulanTugas, type PengumpulanDok } from '../lib/pengumpulan'
@@ -1131,13 +1132,19 @@ export default function TugasDetail() {
    * Minta AI menilai bukti satu pengumpulan. `pemilikId` = pemilik pengumpulan (ketua bila lewat kelompok).
    * `terapkanKe` terisi (mode massal) = langsung ke draf baris-baris itu tanpa dialog.
    */
-  async function usulkanAi(pemilikId: string, targetId: string, namaTampil: string, terapkanKe?: string[]): Promise<boolean> {
+  async function usulkanAi(
+    pemilikId: string,
+    targetId: string,
+    namaTampil: string,
+    terapkanKe?: string[],
+    nilaiUlang = false,
+  ): Promise<boolean> {
     if (!bisaAi || !tugas) return false
     setAiBusyId(pemilikId)
     setError('')
     try {
       // siswaId ke server = pemilik BERKAS bukti (ketua atau wakil) agar foto/video terbaca.
-      const u = await usulkanNilaiTugasAi(tugas.id, pemilikId)
+      const u = await usulkanNilaiTugasAi(tugas.id, pemilikId, { nilaiUlang })
       const kelPemilik = kelompokList.find(
         (k) => k.ketuaId === pemilikId || k.anggotaIds.includes(pemilikId),
       )
@@ -2845,6 +2852,7 @@ export default function TugasDetail() {
                         ) : (
                           <>
                           <PilihKualitasAi />
+                          <PilihKonsensusAi untuk="tugas" />
                           <button
                             type="button"
                             className="tg-btn td-btn-ai-massal"
@@ -3265,6 +3273,10 @@ export default function TugasDetail() {
                   }
                 : undefined
             }
+            onNilaiUlang={() => {
+              void usulkanAi(dialogAi.pemilikId, dialogAi.siswaId, baris?.siswaNama ?? u.siswaNama, undefined, true)
+            }}
+            sibukUlang={aiBusyId === dialogAi.pemilikId}
             onTutup={() => setDialogAi(null)}
           />
         )

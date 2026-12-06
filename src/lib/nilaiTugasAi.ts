@@ -7,7 +7,7 @@
  * - Hasil BUKAN nilai: guru menerapkan ke draf, memeriksa, lalu menyimpan lewat alur biasa.
  */
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import { bacaKualitasAi, type BiayaAi } from './kualitasAi'
+import { bacaKonsensusAi, bacaKualitasAi, type BiayaAi } from './kualitasAi'
 import { app, auth } from './firebase'
 import { bolehAiTugas } from './penilaianTugas'
 
@@ -30,6 +30,34 @@ export type ButirAi = {
   temuan: string
   /** Hanya pada kelengkapan global: nomor bukti yang dirujuk. */
   bukti?: number[]
+  /** v3: «2/2» = 2 dari 2 penilai AI memberi status yang sama dengan hasil akhir. */
+  sepakat?: string
+}
+
+/**
+ * v3 (ANTIREGRESI §Tugas.NilaiAi.v3): keterangan konsistensi penilaian bukti (hasil tersimpan, cek ganda, model).
+ * Semua field OPSIONAL pada respons: function lama yang belum di-deploy tidak mengirimnya.
+ */
+export type KonsistensiTugasAi = {
+  versi: string
+  konsensus: 1 | 3
+  /** true bila pemeriksaan bukti berasal dari hasil tersimpan (penilai AI tidak dipanggil). */
+  dariCache: boolean
+  narasiDariCache?: boolean
+  /** true bila umpan balik memakai versi sederhana karena penulis AI gagal (skor tidak terpengaruh). */
+  narasiOtomatis?: boolean
+  /** Waktu (ms epoch) pemeriksaan tersimpan itu dibuat. */
+  dibuatMs?: number
+  model?: string
+  modelCadangan: boolean
+  modelCampur: boolean
+  hakimBerhasil: number
+  butirDiperiksa: number
+  /** Butir yang belum «terkunci» karena penilai yang berhasil kurang kuat (dinilai ulang lain kali). */
+  butirBelumTerkunci: number
+  butirPerluDicek: number
+  rubrikSumber: 'cache' | 'model' | 'heuristik'
+  nilaiUlang: boolean
 }
 
 export type TemuanBuktiAi = {
@@ -68,6 +96,8 @@ export type UsulanKategoriAi = {
   persyaratan?: ButirAi[]
   /** v2: alasan server menurunkan skor (bila ada). */
   penyesuaian?: string[]
+  /** v3: cara skor dihitung dari status butir (server; bukan angka karangan model). */
+  hitungan?: string
 }
 
 export type BuktiUsulanAi = {
@@ -103,6 +133,8 @@ export type UsulanNilaiAi = {
   /** Mutu analisis yang dipakai dan taksiran biayanya (dari server). */
   kualitas?: string
   biaya?: BiayaAi | null
+  /** v3: hasil tersimpan, cek ganda, model. */
+  konsistensi?: KonsistensiTugasAi
 }
 
 function pesan(err: unknown): string {
@@ -182,17 +214,32 @@ export function daftarPoinPerbaikanDariUsulan(u: Pick<UsulanNilaiAi, 'poinPerbai
   return gabung.slice(0, 8)
 }
 
-export async function usulkanNilaiTugasAi(tugasId: string, siswaId: string): Promise<UsulanNilaiAi> {
+/** Opsi penilaian ulang: `nilaiUlang` = abaikan hasil tersimpan dan nilai lagi (mengganti hasil tersimpan). */
+export type OpsiNilaiAi = { nilaiUlang?: boolean }
+
+type MintaAi = { tugasId: string; siswaId: string; kualitas: string; konsensus: 1 | 3; nilaiUlang: boolean }
+
+export async function usulkanNilaiTugasAi(
+  tugasId: string,
+  siswaId: string,
+  opsi: OpsiNilaiAi = {},
+): Promise<UsulanNilaiAi> {
   if (!bolehAiTugas(auth.currentUser?.uid)) {
     throw new Error('Fitur AI tugas tidak tersedia untuk akun Anda.')
   }
-  const panggil = httpsCallable<{ tugasId: string; siswaId: string; kualitas: string }, Omit<UsulanNilaiAi, 'dibuatMs'>>(
+  const panggil = httpsCallable<MintaAi, Omit<UsulanNilaiAi, 'dibuatMs'>>(
     getFunctions(app, REGION),
     'nilaiTugasLmsAi',
     { timeout: TIMEOUT_MS },
   )
   try {
-    const res = await panggil({ tugasId, siswaId, kualitas: bacaKualitasAi() })
+    const res = await panggil({
+      tugasId,
+      siswaId,
+      kualitas: bacaKualitasAi(),
+      konsensus: bacaKonsensusAi(),
+      nilaiUlang: opsi.nilaiUlang === true,
+    })
     const d = res.data
     if (!d || !Array.isArray(d.kategori)) throw new Error('Jawaban AI tidak lengkap. Coba lagi.')
     const mentah = (
@@ -237,6 +284,9 @@ export type UsulanPredikatAi = {
   predikatAi?: string
   kualitas?: string
   biaya?: BiayaAi | null
+  /** v3: cara predikat dihitung dari status butir. */
+  hitungan?: string
+  konsistensi?: KonsistensiTugasAi
   kekurangan?: string
   /** v2: alasan server menurunkan predikat (bila ada). */
   penyesuaian?: string[]
@@ -247,17 +297,27 @@ export type UsulanPredikatAi = {
   temuanBukti?: TemuanBuktiAi[]
 }
 
-export async function usulkanPredikatTugasAi(tugasId: string, siswaId: string): Promise<UsulanPredikatAi> {
+export async function usulkanPredikatTugasAi(
+  tugasId: string,
+  siswaId: string,
+  opsi: OpsiNilaiAi = {},
+): Promise<UsulanPredikatAi> {
   if (!bolehAiTugas(auth.currentUser?.uid)) {
     throw new Error('Fitur AI tugas tidak tersedia untuk akun Anda.')
   }
-  const panggil = httpsCallable<{ tugasId: string; siswaId: string; kualitas: string }, Omit<UsulanPredikatAi, 'dibuatMs'>>(
+  const panggil = httpsCallable<MintaAi, Omit<UsulanPredikatAi, 'dibuatMs'>>(
     getFunctions(app, REGION),
     'predikatTugasLmsAi',
     { timeout: TIMEOUT_MS },
   )
   try {
-    const res = await panggil({ tugasId, siswaId, kualitas: bacaKualitasAi() })
+    const res = await panggil({
+      tugasId,
+      siswaId,
+      kualitas: bacaKualitasAi(),
+      konsensus: bacaKonsensusAi(),
+      nilaiUlang: opsi.nilaiUlang === true,
+    })
     const d = res.data
     if (!d || typeof d.predikat !== 'string' || !d.predikat) throw new Error('Jawaban AI tidak lengkap. Coba lagi.')
     return { ...d, dibuatMs: Date.now() }

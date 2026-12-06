@@ -15,6 +15,8 @@ import { formatDurasi, formatUkuran, urlVideoTugas } from '../lib/videoTugas'
 import { tenggatMs } from '../lib/tugasSiswa'
 import { usulkanPredikatTugasAi, type UsulanPredikatAi } from '../lib/nilaiTugasAi'
 import PilihKualitasAi from './PilihKualitasAi'
+import PilihKonsensusAi from './PilihKonsensusAi'
+import StatusPenilaianTugasAi from './StatusPenilaianTugasAi'
 import { siswaTercakupPengumpulan, type TugasKelompokDok } from '../lib/tugasKelompok'
 import type { TugasLms } from '../types/tugas'
 
@@ -151,11 +153,11 @@ export default function PengumpulanPanel({
   }
 
   /** Minta AI memberi predikat untuk satu pengumpulan; `langsung` = terapkan ke draf tanpa menunggu klik. */
-  async function mintaPredikat(d: PengumpulanDok, langsung = false): Promise<boolean> {
+  async function mintaPredikat(d: PengumpulanDok, langsung = false, nilaiUlang = false): Promise<boolean> {
     setAiBusyId(d.siswaId)
     setAiGalat('')
     try {
-      const u = await usulkanPredikatTugasAi(tugas.id, d.siswaId)
+      const u = await usulkanPredikatTugasAi(tugas.id, d.siswaId, { nilaiUlang })
       setPredikatAi((p) => ({ ...p, [d.siswaId]: u }))
       if (langsung) terapkan(d.siswaId, u.predikat, u.komentarSiswa, u.poinPerbaikan)
       return true
@@ -256,6 +258,7 @@ export default function PengumpulanPanel({
             ) : (
               <>
                 <PilihKualitasAi />
+                <PilihKonsensusAi untuk="tugas" />
                 <button
                 type="button"
                 className="tg-btn td-btn-ai-massal"
@@ -362,6 +365,7 @@ export default function PengumpulanPanel({
                       sibuk={aiBusyId === d.siswaId}
                       terkunci={aiBusyId !== null || aiMassal !== null}
                       onMinta={() => void mintaPredikat(d)}
+                      onNilaiUlang={() => void mintaPredikat(d, false, true)}
                       onTerapkan={(pred) =>
                         terapkan(d.siswaId, pred, predikatAi[d.siswaId]?.komentarSiswa, predikatAi[d.siswaId]?.poinPerbaikan)
                       }
@@ -503,6 +507,8 @@ function PredikatAiBaris(props: {
   sibuk: boolean
   terkunci: boolean
   onMinta: () => void
+  /** v3: nilai ulang (abaikan hasil tersimpan; sudah dikonfirmasi komponen status). */
+  onNilaiUlang: () => void
   onTerapkan: (predikat: string) => void
   onBuka?: () => void
 }) {
@@ -533,8 +539,8 @@ function PredikatAiBaris(props: {
             <button
               type="button"
               className="td-btn-ai-ulang"
-              title="Minta AI menilai ulang"
-              aria-label={`Nilai ulang ${props.d.siswaNama} dengan AI`}
+              title="Muat ulang hasil (tersimpan; tanpa memanggil AI bila bukti sama)"
+              aria-label={`Muat ulang hasil AI ${props.d.siswaNama}`}
               disabled={props.terkunci}
               onClick={props.onMinta}
             >
@@ -560,6 +566,7 @@ function PredikatAiBaris(props: {
           {u.catatanKualitas.length > 0 ? ` (${u.catatanKualitas.join('; ')})` : ''}
         </p>
       )}
+      {u && <StatusPenilaianTugasAi konsistensi={u.konsistensi} onNilaiUlang={props.onNilaiUlang} busy={props.sibuk} ringkas />}
       {u && u.penyesuaian && u.penyesuaian.length > 0 && (
         <p className="td-pai-alasan td-pai-alasan--cek">
           Predikat diturunkan sistem{u.predikatAi ? ` (AI semula ${u.predikatAi}, kini ${u.predikat})` : ''}: {u.penyesuaian.join(' ')}

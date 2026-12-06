@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { muatFotoBerslot, type PengumpulanDok } from '../lib/pengumpulan'
 import { urlVideoTugas } from '../lib/videoTugas'
 import { teksBiaya } from '../lib/kualitasAi'
+import StatusPenilaianTugasAi from './StatusPenilaianTugasAi'
 import { daftarPoinPerbaikanDariUsulan, type ButirAi, type StatusButirAi, type UsulanNilaiAi } from '../lib/nilaiTugasAi'
 
 type Props = {
@@ -27,6 +28,10 @@ type Props = {
   onTerapkan: () => void
   /** Terapkan ke seluruh anggota kelompok yang layak (draf saja). */
   onTerapkanKelompok?: () => void
+  /** v3: nilai ulang (abaikan hasil tersimpan). Tanpa ini tombol «Nilai ulang» tidak tampil. */
+  onNilaiUlang?: () => void
+  /** AI sedang menilai ulang (tombol dikunci). */
+  sibukUlang?: boolean
   onTutup: () => void
 }
 
@@ -60,6 +65,7 @@ function DaftarButir({ butir }: { butir: ButirAi[] }) {
             <span>
               <b>{b.butir}</b>
               {!b.wajib && <span className="td-hint"> (tidak wajib)</span>}
+              {b.sepakat ? <span className="td-hint"> · penilai sepakat {b.sepakat}</span> : null}
               <span style={{ color: st.warna }}> — {st.label}</span>
               {b.temuan ? <span className="td-hint"> · {b.temuan}</span> : null}
               {b.bukti && b.bukti.length > 0 ? <span className="td-hint"> · bukti {b.bukti.map((n) => `#${n}`).join(', ')}</span> : null}
@@ -79,6 +85,8 @@ export default function UsulanNilaiAiDialog({
   sudahDiterapkan,
   onTerapkan,
   onTerapkanKelompok,
+  onNilaiUlang,
+  sibukUlang = false,
   onTutup,
 }: Props) {
   const [foto, setFoto] = useState<Record<number, string>>({})
@@ -161,6 +169,7 @@ export default function UsulanNilaiAiDialog({
             </p>
           )}
           {usulan.ringkasan && <p className="td-ai-ringkasan">{usulan.ringkasan}</p>}
+          <StatusPenilaianTugasAi konsistensi={usulan.konsistensi} onNilaiUlang={onNilaiUlang} busy={sibukUlang} />
 
           {usulan.bukti.length > 0 && (
             <section aria-label="Bukti yang dianalisis">
@@ -242,9 +251,14 @@ export default function UsulanNilaiAiDialog({
                         </ul>
                       </div>
                     )}
-                    {k.dinilaiAi && (k.pengamatan || k.kekurangan || (k.persyaratan && k.persyaratan.length > 0)) && (
+                    {k.dinilaiAi && (k.pengamatan || k.kekurangan || k.hitungan || (k.persyaratan && k.persyaratan.length > 0)) && (
                       <details style={{ margin: '0.3rem 0' }}>
                         <summary style={{ cursor: 'pointer' }}>Rincian penilaian</summary>
+                        {k.hitungan ? (
+                          <p className="td-hint" style={{ margin: '0.4rem 0 0' }}>
+                            {k.hitungan}
+                          </p>
+                        ) : null}
                         {k.pengamatan ? (
                           <p style={{ margin: '0.4rem 0 0' }}>
                             <b>Yang terlihat:</b> {k.pengamatan}
