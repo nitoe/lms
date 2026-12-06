@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-06b — Export analisis TUGAS (PDF) per siswa dan per kelas, kop sama dengan analisis kuis (basis: package.json 0.1.0)
+
+- **Tombol baru di tab Nilai tugas → Daftar nilai:** «Cetak analisis kelas (PDF)» di bilah aksi atas dan tombol «PDF» di tiap baris siswa yang sudah punya nilai tersimpan. Cara kerja sama dengan analisis kuis: jendela cetak browser («Cetak / Simpan PDF», A4, nama berkas terisi otomatis), tanpa library PDF.
+- **Heading/kop sama dengan analisis kuis:** nama sekolah, judul asesmen formal (STS/SAS/SLM sama dengan kuis; latihan = «Asesmen Kinerja Latihan»), baris mapel · kelas · tahun pelajaran, kotak «Paraf Guru», identitas Nama/NIS, dan baris kartu ringkasan. Ditambah pita «TUGAS» berisi judul tugas.
+- **Isi lembar siswa (khusus asesmen kinerja):** kartu Nilai, Predikat (+ keterangan), Peringkat, Status ketuntasan (KKM bawaan 70), Percobaan; «Rincian per aspek penilaian» (skor terendah di atas, batang skor dengan penanda rata-rata kelas, bobot, predikat, selisih terhadap kelas, indikator aspek); «Capaian per tahap kegiatan»; «Capaian per tujuan pembelajaran» (dengan catatan jujur bahwa tugas menilai semua TP sekaligus); «Bukti pengumpulan» (terkirim/belum, wajib/opsional, tepat waktu/terlambat, diunggah guru); «Umpan balik guru» + «Yang perlu diperbaiki»; «Riwayat percobaan» bila tugas dikerjakan berulang. Bagian yang tidak punya data otomatis tidak dicetak.
+- **PDF kelas:** diawali lembar «Ringkasan kelas» (rata-rata, tertinggi, terendah, tuntas, sebaran predikat, rata-rata per aspek, daftar nilai, siswa yang perlu perhatian), lalu satu lembar per siswa yang sudah dinilai (urut nama). Siswa belum dinilai tidak dicetak (tercantum di ringkasan).
+- Memakai nilai yang SUDAH TERSIMPAN (bukan draf yang belum disimpan); nilai yang dipakai rapor (terbaik/terakhir) dan percobaan terakhir sama-sama dicantumkan bila berbeda.
+- File LMS: `src/lib/exportAnalisisTugas.ts` (baru, modul murni), `src/pages/TugasDetail.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`. Hanya deploy hosting LMS; tidak ada perubahan functions maupun rules.
+- Antiregresi: §Tugas.ExportAnalisis.
+- **Pengujian:** uji rumus/HTML/alur cetak dengan jendela palsu lulus; `tsc -b`, lint, dan build lulus; PDF contoh dirender dengan Chromium dan dicek visual (5 halaman: ringkasan + 3 siswa, satu siswa dua halaman). **Belum dicoba dengan data kelas nyata dan di perangkat guru.**
+
 ## 2026-12-06 — Penilaian AI TUGAS konsisten: rubrik beku, skor dihitung server, cek ganda adaptif, hasil tersimpan, umpan balik terpisah (basis: package.json 0.1.0)
 
 - **Masalah:** «Nilai bukti dengan AI» / «Predikat AI» pada bukti yang sama bisa menghasilkan skor atau predikat berbeda. Penyebab sama dengan kuis sebelum v3: satu «undian» model per panggilan; daftar butir kelengkapan/persyaratan disusun ulang oleh model dari nol; model memilih level lalu angka di dalam rentang (satu level beda = ±6–10 nilai); model cadangan lama bisa menilai tanpa terlihat; tidak ada hasil tersimpan; umpan balik ditulis bersama skor.

@@ -31,6 +31,7 @@ import { rapikanBuktiList } from '../lib/buktiTugas'
 import { htmlInstruksiSiswa } from '../lib/instruksiTugas'
 import { labelKelasDibagikan } from '../lib/kelasLms'
 import { eksporTugasKePayload, unduhJsonTugas } from '../lib/exportImportTugas'
+import { cetakAnalisisTugasKelasPdf, cetakAnalisisTugasSiswaPdf } from '../lib/exportAnalisisTugas'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import {
   infoTenggat,
@@ -1698,6 +1699,44 @@ export default function TugasDetail() {
     }
   }
 
+  /**
+   * Cetak analisis tugas (PDF lewat jendela cetak) per siswa atau satu kelas. Jendela dibuka SINKRON di klik
+   * agar tidak diblokir pop-up blocker. Memakai nilai yang TERSIMPAN (ANTIREGRESI §Tugas.ExportAnalisis).
+   */
+  function cetakAnalisisTugas(siswa?: BarisNilaiTugas) {
+    if (!tugas?.id || !barisNilai) return
+    const win = window.open('about:blank', '_blank')
+    setError('')
+    setSukses('')
+    const dasar = {
+      tugas,
+      pengaturan: { ...pengaturan, kategori: kategoriAktif },
+      semuaBaris: barisNilai,
+      ambilPengumpulan: pengumpulanMap ? (id: string) => sumberBuktiSiswa(id)?.dok ?? null : undefined,
+    }
+    const gagal = (e: unknown) => {
+      try {
+        win?.close()
+      } catch {
+        /* ignore */
+      }
+      setError(e instanceof Error ? e.message : 'Gagal menyiapkan analisis PDF.')
+    }
+    if (siswa) {
+      cetakAnalisisTugasSiswaPdf(win, { ...dasar, baris: siswa }).catch(gagal)
+      return
+    }
+    cetakAnalisisTugasKelasPdf(win, dasar)
+      .then((h) => {
+        setSukses(
+          `Analisis ${h.jumlahSiswa} siswa dibuka di jendela baru` +
+            (h.belumDinilai ? ` (${h.belumDinilai} siswa belum dinilai tidak ikut dicetak)` : '') +
+            '. Klik «Cetak / Simpan PDF».',
+        )
+      })
+      .catch(gagal)
+  }
+
   async function tarikDariOrtu() {
     if (!tugas?.id) return
     if (!window.confirm(`Tarik tugas «${tugas.judul}» dari portal orang tua? Orang tua tidak lagi melihatnya.`)) return
@@ -2829,6 +2868,15 @@ export default function TugasDetail() {
                       <button
                         type="button"
                         className="tg-btn"
+                        disabled={loadingNilai || !barisNilai || !barisNilai.some((r) => r.sudahAda)}
+                        onClick={() => cetakAnalisisTugas()}
+                        title="Analisis rinci semua siswa yang sudah dinilai dalam satu PDF (diawali ringkasan kelas, ganti halaman per siswa) — dibuka di jendela cetak. Memakai nilai yang sudah tersimpan."
+                      >
+                        Cetak analisis kelas (PDF)
+                      </button>
+                      <button
+                        type="button"
+                        className="tg-btn"
                         disabled={busy || loadingNilai}
                         onClick={() => void bagikanKeOrtu()}
                         title="Tampilkan nilai dan status tugas ini di portal orang tua (tanpa catatan guru)"
@@ -3212,6 +3260,18 @@ export default function TugasDetail() {
                                           </button>
                                         )
                                       })()}
+                                      {r.sudahAda && (
+                                        <button
+                                          type="button"
+                                          className="td-btn-baris"
+                                          title={`Cetak analisis ${r.siswaNama} (PDF) — memakai nilai yang tersimpan`}
+                                          aria-label={`Cetak analisis PDF — ${r.siswaNama}`}
+                                          disabled={sibuk}
+                                          onClick={() => cetakAnalisisTugas(r)}
+                                        >
+                                          PDF
+                                        </button>
+                                      )}
                                     </td>
                                   </tr>
                                 )
