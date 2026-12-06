@@ -3,6 +3,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { app, auth, db } from './firebase'
 import type { KompleksitasSoal, Soal, TipeSoal } from '../types/soal'
 import { idAcak } from './soal'
+import { aiTampil } from './pengaturanAi'
 
 /** Hanya akun ini — harus cocok UID + email sesi Auth. Mirror functions/generateAi.js. */
 export const UID_GENERATE_AI = 'v4fQXsqCzYUtHrqcDM0u48sxIfn1'
@@ -16,6 +17,7 @@ const REGION_FUNGSI = 'asia-southeast2'
  */
 export function bolehGenerateSoalAi(uid: string | undefined): boolean {
   if (!uid || uid !== UID_GENERATE_AI) return false
+  if (!aiTampil()) return false // saklar Pengaturan (§Pengaturan.SaklarAi)
   const sesi = auth.currentUser
   if (!sesi || sesi.uid !== UID_GENERATE_AI) return false
   return (sesi.email ?? '').trim().toLowerCase() === EMAIL_GENERATE_AI

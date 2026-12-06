@@ -1,4 +1,6 @@
 import { buktiBaru, contohBuktiProses, kategoriTanpaBukti } from '../lib/buktiTugas'
+import { auth } from '../lib/firebase'
+import { bolehAiTugas } from '../lib/penilaianTugas'
 import {
   BATAS_BUKTI_TUGAS,
   BATAS_BUKTI_VIDEO,
@@ -20,6 +22,7 @@ type Props = {
  * siswa, opsional dikaitkan ke kategori rubrik. Slot foto tetap per bukti (ANTIREGRESI §Tugas.Bukti).
  */
 export default function BuktiTugasEditor({ bukti, kategori, onChange }: Props) {
+  const bisaAi = bolehAiTugas(auth.currentUser?.uid)
   const kategoriAda = kategori.filter((k) => k.nama.trim() && k.sumber !== 'observasi')
   const tanpaBukti = kategoriTanpaBukti(kategori, bukti)
   const adaRubrik = kategori.some((k) => k.nama.trim())
@@ -171,8 +174,8 @@ export default function BuktiTugasEditor({ bukti, kategori, onChange }: Props) {
                 {b.jenis === 'video' && (
                   <small className="td-field-hint">
                     Tidak ada batas durasi; ukuran video maksimal 100 MB (video di atas 30 MB dikecilkan otomatis di HP
-                    siswa, lamanya sepanjang durasi video). Penilaian AI hanya membaca video ≤ 9 MB; sisanya dinilai
-                    manual. Maksimal{' '}
+                    siswa, lamanya sepanjang durasi video).
+                    {bisaAi ? ' Penilaian AI hanya membaca video ≤ 9 MB; sisanya dinilai manual.' : ''} Maksimal{' '}
                     {BATAS_BUKTI_VIDEO} bukti video per tugas. Video dihapus otomatis setelah beberapa bulan.
                   </small>
                 )}

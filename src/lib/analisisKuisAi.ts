@@ -5,12 +5,14 @@
 import { bacaKonsensusAi, bacaKualitasAi } from './kualitasAi'
 import { httpsCallable } from 'firebase/functions'
 import { auth, functions } from './firebase'
+import { aiTampil } from './pengaturanAi'
 
 export const UID_ANALISIS_KUIS_AI = 'v4fQXsqCzYUtHrqcDM0u48sxIfn1'
 export const EMAIL_ANALISIS_KUIS_AI = 'arif.azwar79@gmail.com'
 
 export function bolehAnalisisKuisAi(uid: string | undefined): boolean {
   if (!uid || uid !== UID_ANALISIS_KUIS_AI) return false
+  if (!aiTampil()) return false // saklar Pengaturan (§Pengaturan.SaklarAi)
   const sesi = auth.currentUser
   if (!sesi || sesi.uid !== UID_ANALISIS_KUIS_AI) return false
   return (sesi.email ?? '').trim().toLowerCase() === EMAIL_ANALISIS_KUIS_AI

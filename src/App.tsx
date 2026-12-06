@@ -28,8 +28,10 @@ import LombaForm from './pages/lomba/LombaForm'
 import SiswaLomba from './pages/siswa/SiswaLomba'
 import SiswaLombaDetail from './pages/siswa/SiswaLombaDetail'
 import OrangtuaBeranda from './pages/OrangtuaBeranda'
+import Pengaturan from './pages/Pengaturan'
 import { isStaf } from './lib/peran'
 import { bolehAksesTkaStaf, bolehImportRekapTka } from './lib/tkaAkses'
+import { adalahPemilikAi } from './lib/pengaturanAi'
 
 // Dimuat malas: editor teks kaya (TipTap) cukup besar dan hanya dipakai guru (ANTIREGRESI §13).
 // Setelah deploy, hash chunk berubah. Browser yang masih memegang referensi chunk lama mendapat
@@ -78,6 +80,14 @@ function WajibImportRekapTka({ children }: { children: ReactNode }) {
   return children
 }
 
+
+/** Pengaturan AI: hanya akun pemilik AI (UID + email). Akun lain dialihkan ke Beranda. */
+function WajibPemilikAi({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div className="p-8 text-sm text-muted">Memuat…</div>
+  if (!adalahPemilikAi(user)) return <Navigate to="/" replace />
+  return children
+}
 
 function WajibOrangtua({ children }: { children: ReactNode }) {
   const { user, profil, peran, loading } = useAuth()
@@ -146,6 +156,14 @@ export default function App() {
         {/* Alias lama: /tugas-kuis → /tugas */}
         <Route path="tugas-kuis" element={<Navigate to="/tugas" replace />} />
         <Route path="rekap-nilai" element={<RekapNilai />} />
+        <Route
+          path="pengaturan"
+          element={
+            <WajibPemilikAi>
+              <Pengaturan />
+            </WajibPemilikAi>
+          }
+        />
         <Route
           path="tka"
           element={

@@ -2303,8 +2303,10 @@ export default function TugasDetail() {
                 <h2>Instruksi untuk siswa</h2>
                 <p>
                   {isBaru
-                    ? 'Simpan pengaturan (judul, kelas, mapel) dulu sebelum generate AI atau menyimpan isi.'
-                    : 'Tulis manual atau generate AI dari pengaturan yang sudah disimpan.'}
+                    ? `Simpan pengaturan (judul, kelas, mapel) dulu sebelum ${bisaAi ? 'generate AI atau ' : ''}menyimpan isi.`
+                    : bisaAi
+                      ? 'Tulis manual atau generate AI dari pengaturan yang sudah disimpan.'
+                      : 'Tulis isi tugas dengan mengetik langsung.'}
                 </p>
               </div>
               {bisaAi && (
@@ -2527,7 +2529,7 @@ export default function TugasDetail() {
                   {pengaturan.kategori.length === 0 ? (
                     <div className="td-kosong-kecil">
                       <b>Belum ada kategori</b>
-                      <p>Tambah kategori manual atau usulkan lewat AI setelah isi tugas tersimpan.</p>
+                      <p>{bisaAi ? 'Tambah kategori manual atau usulkan lewat AI setelah isi tugas tersimpan.' : 'Tambah kategori secara manual.'}</p>
                     </div>
                   ) : (
                     pengaturan.kategori.map((k, i) => (
@@ -2776,8 +2778,9 @@ export default function TugasDetail() {
                     <div className="td-nilai-judul">
                       <h2 className="td-subjudul">Daftar nilai siswa</h2>
                       <p className="td-hint">
-                        Isi skor per kategori; nilai akhir &amp; predikat menyesuaikan. Generate AI menyimpan
-                        otomatis. Draf siswa lain tidak hilang saat menyimpan satu baris.
+                        Isi skor per kategori; nilai akhir &amp; predikat menyesuaikan.
+                        {bisaAi ? ' Generate AI menyimpan otomatis.' : ''} Draf siswa lain tidak hilang saat
+                        menyimpan satu baris.
                       </p>
                     </div>
                     <div className="td-kepala-aksi">

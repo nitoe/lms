@@ -908,7 +908,7 @@ export default function OfflineKuisPanel({ kuis, onTersimpan }: Props) {
         </>
       )}
 
-      {hasilAi && (
+      {bolehAi && hasilAi && (
         <div className="rounded-2xl border border-muh-100 bg-muh-50/30 p-4 text-sm">
           <p className="font-semibold text-muh-900">
             Saran AI

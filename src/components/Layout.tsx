@@ -4,12 +4,13 @@ import { useAuth } from '../context/AuthContext'
 import { logout } from '../lib/auth'
 import { NAMA_PERAN } from '../lib/peran'
 import { bolehAksesTkaStaf } from '../lib/tkaAkses'
+import { adalahPemilikAi } from '../lib/pengaturanAi'
 
 type NavItem = {
   to: string
   end?: boolean
   label: string
-  icon: 'home' | 'class' | 'task' | 'quiz' | 'table' | 'tka' | 'lomba'
+  icon: 'home' | 'class' | 'task' | 'quiz' | 'table' | 'tka' | 'lomba' | 'settings'
   soon?: boolean
 }
 
@@ -25,6 +26,9 @@ const NAV_TKA: NavItem = { to: '/tka', label: 'TKA', icon: 'tka' }
 
 /** Menu Lomba: admin selalu; guru pengampu setelah punya lomba (lihat LombaList). */
 const NAV_LOMBA: NavItem = { to: '/lomba', label: 'Lomba', icon: 'lomba' }
+
+/** Menu Pengaturan hanya tampil untuk akun pemilik AI (ANTIREGRESI §Pengaturan.SaklarAi). */
+const NAV_PENGATURAN: NavItem = { to: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
 
 const LS_SIDEBAR = 'lms-sidebar-collapsed'
 
@@ -100,6 +104,13 @@ function Icon({ name }: { name: NavItem['icon'] }) {
           <path d="M7 4H5a2 2 0 0 0 0 4h2" />
         </svg>
       )
+    case 'settings':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      )
     case 'quiz':
       return (
         <svg {...common}>
@@ -137,6 +148,7 @@ export default function Layout() {
     ...NAV_UTAMA,
     ...(bolehAksesTkaStaf(user, profil) ? [NAV_TKA] : []),
     NAV_LOMBA,
+    ...(adalahPemilikAi(user) ? [NAV_PENGATURAN] : []),
   ]
 
   const judulHalaman =
@@ -148,6 +160,7 @@ export default function Layout() {
     : pathname.startsWith('/rekap-nilai') ? 'Rekap Nilai'
     : pathname.startsWith('/tka') ? 'TKA — Tes Kemampuan Akademik'
     : pathname.startsWith('/lomba') ? 'Lomba'
+    : pathname.startsWith('/pengaturan') ? 'Pengaturan'
     : 'Beranda'
 
   return (

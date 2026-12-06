@@ -1,4 +1,5 @@
 import { auth } from './firebase'
+import { aiTampil } from './pengaturanAi'
 import type { KategoriPenilaian, PengaturanPenilaianTugas, RentangPredikat } from '../types/tugas'
 import { tahapValid } from '../types/tugas'
 
@@ -12,6 +13,7 @@ export const EMAIL_AI_TUGAS = 'arif.azwar79@gmail.com'
  */
 export function bolehAiTugas(uid: string | undefined | null): boolean {
   if (!uid || uid !== UID_AI_TUGAS) return false
+  if (!aiTampil()) return false // saklar Pengaturan: sembunyikan fitur AI (§Pengaturan.SaklarAi)
   const sesi = auth.currentUser
   if (!sesi || sesi.uid !== UID_AI_TUGAS) return false
   return (sesi.email ?? '').trim().toLowerCase() === EMAIL_AI_TUGAS

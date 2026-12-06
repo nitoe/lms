@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import StimulusSoal from './StimulusSoal'
+import { auth } from '../../lib/firebase'
+import { bolehAnalisisKuisAi } from '../../lib/analisisKuisAi'
 import { adalahMapelTka, materiTkaUntuk } from '../../lib/tkaAkses'
 import type { Soal, DomainTka } from '../../types/soal'
 import { normalisasiDomainTka, URUTAN_DOMAIN_TKA, NAMA_DOMAIN_TKA, DESKRIPSI_DOMAIN_TKA } from '../../types/soal'
@@ -171,7 +173,7 @@ export default function TkaFieldEditor({
             <small className="tka-editor-bantu">
               {normalisasiDomainTka(soal.domainTka)
                 ? DESKRIPSI_DOMAIN_TKA[normalisasiDomainTka(soal.domainTka)!]
-                : 'Opsional. Pilih yang lebih dominan (bukan campuran). Dipakai untuk memisahkan skor di laporan. Bisa diisi manual atau nanti dari usulan AI paket.'}
+                : `Opsional. Pilih yang lebih dominan (bukan campuran). Dipakai untuk memisahkan skor di laporan. Bisa diisi manual${bolehAnalisisKuisAi(auth.currentUser?.uid) ? ' atau nanti dari usulan AI paket' : ''}.`}
             </small>
           </label>
         </div>

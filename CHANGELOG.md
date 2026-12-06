@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-05d — Menu Pengaturan untuk akun pemilik AI: saklar tampilkan/sembunyikan semua fitur AI
+
+- **Tujuan:** menyembunyikan seluruh fitur bantuan AI dari tampilan (mis. saat sosialisasi LMS/Penilaian di depan guru lain), lalu menampilkannya lagi kapan saja. Hanya tampilan; tidak ada data yang diubah atau dihapus.
+- **Menu baru «Pengaturan»** (`/pengaturan`): hanya muncul dan hanya bisa dibuka oleh akun pemilik AI (UID + email `arif.azwar79@gmail.com`); akun lain tidak melihat menunya dan dialihkan ke Beranda bila membuka alamatnya. Isi saat ini: satu saklar «Tampilkan fitur bantuan AI» (bawaan: tampil).
+- **Cara kerja:** tiga gerbang dasar (`bolehAiTugas`, `bolehGenerateSoalAi`, `bolehAnalisisKuisAi`) kini juga memeriksa `aiTampil()`. `bolehGenerateMateriAi` dan `bolehGeneratePengumumanAi` mewarisi dari `bolehGenerateSoalAi`. Semua tombol dan panel AI mengikuti gerbang itu, jadi cukup satu saklar: generate soal/materi/pengumuman/gambar soal, isi tugas, kategori rubrik, penilaian bukti dan predikat AI, analisis kuis, bantu nilai AI isian/uraian (termasuk pilihan kualitas, cek ganda penilai, dan keterangan konsistensi), perbaiki dikte AI, «Rekam + AI» pada input suara (kembali ke dikte langsung), klasifikasi domain TKA. Saat disembunyikan, tampilan sama dengan akun guru lain, termasuk penentuan predikat otomatis dari nilai di halaman penilaian tugas.
+- **Teks petunjuk yang menyebut AI** (instruksi tugas, kategori rubrik, daftar nilai, batas video bukti, domain soal TKA) kini hanya muncul bila fitur AI tampil. Sebelumnya teks itu terlihat oleh semua guru. Blok «Saran AI» di panel input kuis offline diberi gerbang eksplisit.
+- **Penyimpanan:** per perangkat/peramban (localStorage), tanpa perubahan Firestore rules. Konsekuensinya, saklar perlu diatur di tiap perangkat yang dipakai untuk sosialisasi.
+- File LMS: `src/lib/pengaturanAi.ts` (baru), `src/pages/Pengaturan.tsx` (baru), `src/styles/pengaturan.css` (baru), `src/App.tsx`, `src/components/Layout.tsx`, `src/lib/penilaianTugas.ts`, `src/lib/generateSoalAi.ts`, `src/lib/analisisKuisAi.ts`, `src/pages/TugasDetail.tsx`, `src/components/BuktiTugasEditor.tsx`, `src/components/soal/TkaFieldEditor.tsx`, `src/components/OfflineKuisPanel.tsx`.
+- Antiregresi: §Pengaturan.SaklarAi.
+- Deploy: hanya hosting LMS. Rules dan functions tidak berubah; Cloud Function tetap menjadi penjaga sebenarnya akses AI.
+- **Batas yang diketahui:** menyembunyikan bukan mencabut akses; fungsi server tetap mengizinkan akun pemilik. Tab yang sudah terbuka baru mengikuti setelah dimuat ulang.
+
 ## 2026-12-05c — Guru bisa menempel gambar (Ctrl+V) saat mengunggah foto tugas atas nama siswa
 
 - **Fitur:** di dialog «Unggah bukti untuk siswa» (tab Pengumpulan), gambar dari papan klip kini bisa **ditempel**: tangkapan layar, foto yang disalin dari WhatsApp Web/aplikasi lain, atau gambar yang disalin dari halaman web. Cara: tekan Ctrl+V (⌘V di Mac) saat dialog terbuka, atau klik tombol baru **«Tempel gambar»** (peramban dapat meminta izin akses papan klip).
