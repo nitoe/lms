@@ -1,5 +1,21 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-07f — Rekap semua tugas guru + ekspor PDF per siswa (basis: package.json 0.1.0)
+
+- **Fitur:** panel **Rekap tugas per siswa** di dashboard Tugas. Guru memilih kelas (opsional mapel, sertakan arsip), memuat matriks siswa×tugas, lalu mengekspor **PDF per siswa** atau **PDF sekelas** (satu lembar per siswa).
+- **Isi PDF:** identitas siswa/kelas/guru, kartu ringkas (sudah dinilai · terkumpul belum nilai · belum kumpul masih waktu · lewat/ditutup), tabel semua tugas yang dihitung (judul, mapel, jenis penilaian, tenggat, status, nilai, predikat, catatan kelompok/unggah guru), legenda status, ruang paraf.
+- **Adil untuk siswa (tidak merugikan):**
+  1. Draf penyusunan **tidak ikut** rekap (kecuali sudah ditandai selesai).
+  2. Status membedakan **belum kumpul (masih ada waktu)** vs **lewat tenggat** vs **tugas ditutup** — bukan satu label «belum» yang terkesan gagal.
+  3. **Aktif guru** dilabeli «Penilaian langsung (tanpa pengumpulan LMS)», bukan «belum mengumpulkan».
+  4. Hanya **nilai tersimpan** yang dicetak; draf di layar guru tidak ikut.
+  5. Tugas kelompok: anggota tercakup lewat ketua/wakil dihitung terkumpul; catatan menjelaskan jalur pengumpulan.
+  6. Rata-rata hanya dari tugas yang sudah dinilai (bukan mengisi 0 untuk yang belum).
+- File: `src/lib/rekapTugasSiswa.ts` (baru), `src/components/RekapTugasSiswaPanel.tsx` (baru), `src/pages/TugasDashboard.tsx`, `src/styles/tugas.css`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Deploy: hosting LMS saja. Rules tidak berubah (memakai query pengumpulan/nilai/siswa yang sudah ada).
+- Antiregresi: §Tugas.RekapSiswa.
+- **Pengujian disarankan:** muat rekap kelas berisi campuran aktif_siswa + aktif_guru + selesai; cetak PDF satu siswa yang sebagian belum kumpul (cek legenda); tugas kelompok; siswa tanpa nilai tidak mendapat rata-rata 0.
+
 ## 2026-12-07e — Filter status tugas: Draf / Aktif guru / Aktif siswa / Segera tidak lagi mencampur yang sudah «Selesai» (basis: package.json 0.1.0)
 
 - **Gejala:** setelah «Tandai selesai», `statusTugas` tetap `aktif_guru` atau `aktif_siswa`. Filter «Aktif guru» / «Aktif siswa» / «Draf» / «Segera berakhir» masih menampilkan tugas yang sudah selesai, sehingga sulit membedakan mana yang benar-benar masih berjalan.

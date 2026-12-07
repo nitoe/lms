@@ -29,6 +29,7 @@ import {
   normalisasiStatusTugas,
   semuaMapelTugas,
 } from '../types/tugas'
+import RekapTugasSiswaPanel from '../components/RekapTugasSiswaPanel'
 import '../styles/tugas.css'
 
 type FilterJenis = 'semua' | 'mapel' | 'proyek'
@@ -410,6 +411,18 @@ export default function TugasDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, terkumpul])
 
+  /** Kelas untuk panel rekap: dari data tugas + cakupan guru. */
+  const kelasRekapOpsi = useMemo(() => {
+    const set = new Set<string>()
+    for (const t of list ?? []) {
+      if (t.kelas) set.add(String(t.kelas).toUpperCase())
+      for (const k of t.kelasList ?? []) if (k) set.add(String(k).toUpperCase())
+    }
+    for (const r of ruang) if (r.kelas) set.add(String(r.kelas).toUpperCase())
+    const urut = (a: string, b: string) => a.localeCompare(b, 'id', { numeric: true })
+    return [...set].sort(urut)
+  }, [list, ruang])
+
   const filtered = useMemo(() => {
     if (!list) return []
     let rows = list
@@ -779,6 +792,14 @@ export default function TugasDashboard() {
             Tugas baru
           </Link>
         </div>
+      )}
+
+      {list && list.length > 0 && (
+        <RekapTugasSiswaPanel
+          list={list}
+          namaGuru={profil?.nama || ''}
+          opsiKelas={kelasRekapOpsi}
+        />
       )}
 
       {list && list.length > 0 && filtered.length === 0 && (

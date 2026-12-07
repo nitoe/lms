@@ -1211,3 +1211,143 @@ a.tg-kumpul:focus-visible { outline: 2px solid var(--tg-a, var(--color-muh-600))
   color: #1e40af;
   border: 1px solid #bfdbfe;
 }
+
+/* ── Rekap tugas per siswa (dashboard) ───────────────────────── */
+.tg-rekap {
+  margin: 1rem 0 1.25rem;
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 40%);
+}
+.tg-rekap-kepala {
+  margin-bottom: 0.75rem;
+}
+.tg-rekap-judul {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: #0f172a;
+}
+.tg-rekap-sub {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #64748b;
+  max-width: 52rem;
+}
+.tg-rekap-alat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem 0.85rem;
+  margin-bottom: 0.65rem;
+}
+.tg-rekap-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.tg-rekap-label select {
+  min-width: 7.5rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0f172a;
+}
+.tg-rekap-cek {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #334155;
+  padding-bottom: 0.35rem;
+}
+.tg-rekap-cari {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.5rem 0 0.55rem;
+}
+.tg-rekap-cari input[type='search'] {
+  flex: 1;
+  max-width: 18rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  font-size: 0.88rem;
+}
+.tg-rekap-jum {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+.tg-rekap-tabel-bungkus {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+.tg-rekap-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.tg-rekap-tabel th,
+.tg-rekap-tabel td {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  white-space: nowrap;
+}
+.tg-rekap-tabel th {
+  background: #f8fafc;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+  font-weight: 700;
+}
+.tg-rekap-th-nama,
+.tg-rekap-nama {
+  white-space: normal;
+  min-width: 9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+.tg-rekap-tabel tbody tr:hover {
+  background: #f8fafc;
+}
+.tg-rekap-st {
+  display: inline-block;
+  min-width: 1.6rem;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tg-rekap-st--ok { color: #166534; }
+.tg-rekap-st--warn { color: #a16207; }
+.tg-rekap-st--info { color: #1d4ed8; }
+.tg-rekap-st--ungu { color: #7c3aed; }
+.tg-rekap-st--abu { color: #64748b; }
+.tg-rekap-st--bahaya { color: #b91c1c; }
+.tg-rekap-footnote {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+.tg-btn--kecil {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+  border-radius: 0.4rem;
+}
