@@ -1,5 +1,13 @@
 
 
+## §Tugas.FilterSelesaiTerpisah — filter Draf/Aktif tidak mencampur selesai (2026-12-07e)
+
+1. **Selesai ≠ statusTugas.** Field boolean `selesai` menutup penugasan untuk siswa; `statusTugas` (`draf` | `aktif_guru` | `aktif_siswa`) **tidak** diubah saat «Tandai selesai». Jangan menganggap selesai sebagai nilai keempat statusTugas.
+2. **Filter dashboard:** di `TugasDashboard`, saringan/ubin **draf**, **aktif_guru**, **aktif_siswa**, dan **segera** wajib `!t.selesai && !t.arsip` (+ status yang sesuai). **selesai** = `t.selesai && !t.arsip`. **arsip** = `t.arsip`. **semua** = `!t.arsip` (termasuk selesai).
+3. **Hitung ubin** harus selaras dengan filter di butir 2 — angka Aktif guru tidak boleh termasuk yang sudah ditandai selesai.
+4. **Jangan** memaksa `statusTugas` turun ke draf saat tandai selesai (itu menghapus konteks offline/aktif_siswa untuk buka kembali). Batalkan selesai hanya membalik `selesai: false`.
+5. Kartu tetap memakai kelas `tg-kartu--selesai` bila `selesai` (visual), terpisah dari badge status.
+
 ## §Tugas.GuruUnggahKumpul — guru unggah bukti atas nama siswa (2026-12-02b)
 
 1. **Kenapa:** siswa sering tidak punya gadget atau perangkat bermasalah; bukti tetap harus masuk alur pengumpulan yang sama agar penilaian/AI/rekap tidak bercabang.

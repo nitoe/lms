@@ -387,10 +387,11 @@ export default function TugasDashboard() {
       semua: l.filter((t) => !t.arsip).length,
       mapel: l.filter((t) => !t.arsip && t.jenis === 'mapel').length,
       proyek: l.filter((t) => !t.arsip && t.jenis === 'proyek').length,
-      draf: l.filter((t) => !t.arsip && statusOf(t) === 'draf').length,
-      aktif_guru: l.filter((t) => !t.arsip && statusOf(t) === 'aktif_guru').length,
-      aktif_siswa: l.filter((t) => !t.arsip && statusOf(t) === 'aktif_siswa').length,
-      segera: l.filter((t) => !t.arsip && adaTenggatSegera(t)).length,
+      // Draf / aktif_* / segera = masih berjalan (bukan selesai). Selesai punya ubin sendiri.
+      draf: l.filter((t) => !t.arsip && !t.selesai && statusOf(t) === 'draf').length,
+      aktif_guru: l.filter((t) => !t.arsip && !t.selesai && statusOf(t) === 'aktif_guru').length,
+      aktif_siswa: l.filter((t) => !t.arsip && !t.selesai && statusOf(t) === 'aktif_siswa').length,
+      segera: l.filter((t) => !t.arsip && !t.selesai && adaTenggatSegera(t)).length,
       selesai: l.filter((t) => !t.arsip && t.selesai).length,
       arsip: l.filter((t) => t.arsip).length,
     }
@@ -413,19 +414,27 @@ export default function TugasDashboard() {
     if (!list) return []
     let rows = list
     if (filterJenis !== 'semua') rows = rows.filter((t) => t.jenis === filterJenis)
-    // Status: default «semua» = non-arsip. Filter khusus untuk arsip / selesai / aktif / draf.
+    // Status: default «semua» = non-arsip (termasuk yang sudah selesai).
+    // Draf / aktif_guru / aktif_siswa / segera = masih berjalan saja (!selesai).
+    // Filter «Selesai» terpisah agar tugas yang ditandai selesai tidak tercampur
+    // dengan aktif_guru/aktif_siswa (statusTugas tidak diubah saat tandai selesai).
     if (filterStatus === 'semua') rows = rows.filter((t) => !t.arsip)
     else if (filterStatus === 'draf')
-      rows = rows.filter((t) => !t.arsip && normalisasiStatusTugas(t.statusTugas, t.aktif) === 'draf')
+      rows = rows.filter(
+        (t) => !t.arsip && !t.selesai && normalisasiStatusTugas(t.statusTugas, t.aktif) === 'draf',
+      )
     else if (filterStatus === 'aktif_guru')
       rows = rows.filter(
-        (t) => !t.arsip && normalisasiStatusTugas(t.statusTugas, t.aktif) === 'aktif_guru',
+        (t) =>
+          !t.arsip && !t.selesai && normalisasiStatusTugas(t.statusTugas, t.aktif) === 'aktif_guru',
       )
     else if (filterStatus === 'aktif_siswa')
       rows = rows.filter(
-        (t) => !t.arsip && normalisasiStatusTugas(t.statusTugas, t.aktif) === 'aktif_siswa',
+        (t) =>
+          !t.arsip && !t.selesai && normalisasiStatusTugas(t.statusTugas, t.aktif) === 'aktif_siswa',
       )
-    else if (filterStatus === 'segera') rows = rows.filter((t) => !t.arsip && adaTenggatSegera(t))
+    else if (filterStatus === 'segera')
+      rows = rows.filter((t) => !t.arsip && !t.selesai && adaTenggatSegera(t))
     else if (filterStatus === 'selesai') rows = rows.filter((t) => t.selesai && !t.arsip)
     else if (filterStatus === 'arsip') rows = rows.filter((t) => t.arsip)
     if (filterKelas !== 'semua') rows = rows.filter((t) => t.kelas === filterKelas)
@@ -622,7 +631,7 @@ export default function TugasDashboard() {
             kelas="tg-ringkas-item--hijau"
             angka={hitung.aktif_guru}
             label="Aktif guru"
-            title="Siap dinilai guru; siswa tidak melihat (tugas offline / input langsung)"
+            title="Siap dinilai guru, belum ditandai selesai; siswa tidak melihat (offline / input langsung)"
             aktif={filterStatus === 'aktif_guru'}
             onKlik={() => setFilterStatus(filterStatus === 'aktif_guru' ? 'semua' : 'aktif_guru')}
           />
@@ -630,7 +639,7 @@ export default function TugasDashboard() {
             kelas="tg-ringkas-item--biru"
             angka={hitung.aktif_siswa}
             label="Aktif siswa"
-            title="Tampil ke siswa dan bisa dikumpulkan di LMS"
+            title="Tampil ke siswa dan bisa dikumpulkan di LMS (belum ditandai selesai)"
             aktif={filterStatus === 'aktif_siswa'}
             onKlik={() => setFilterStatus(filterStatus === 'aktif_siswa' ? 'semua' : 'aktif_siswa')}
           />
@@ -638,7 +647,7 @@ export default function TugasDashboard() {
             kelas="tg-ringkas-item--kuning"
             angka={hitung.segera}
             label="Segera berakhir"
-            title={`Tugas aktif dengan tenggat hari ini sampai ${BATAS_HARI_SEGERA} hari lagi`}
+            title={`Tugas belum selesai dengan tenggat hari ini sampai ${BATAS_HARI_SEGERA} hari lagi`}
             aktif={filterStatus === 'segera'}
             onKlik={() => setFilterStatus(filterStatus === 'segera' ? 'semua' : 'segera')}
           />
@@ -653,7 +662,7 @@ export default function TugasDashboard() {
             kelas="tg-ringkas-item--ungu"
             angka={hitung.selesai}
             label="Selesai"
-            title="Tugas yang sudah ditandai selesai penilaian"
+            title="Tugas yang sudah ditandai selesai (ditutup untuk siswa; statusTugas tidak berubah)"
             aktif={filterStatus === 'selesai'}
             onKlik={() => setFilterStatus(filterStatus === 'selesai' ? 'semua' : 'selesai')}
           />

@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-07e — Filter status tugas: Draf / Aktif guru / Aktif siswa / Segera tidak lagi mencampur yang sudah «Selesai» (basis: package.json 0.1.0)
+
+- **Gejala:** setelah «Tandai selesai», `statusTugas` tetap `aktif_guru` atau `aktif_siswa`. Filter «Aktif guru» / «Aktif siswa» / «Draf» / «Segera berakhir» masih menampilkan tugas yang sudah selesai, sehingga sulit membedakan mana yang benar-benar masih berjalan.
+- **Perilaku baru:**
+  - Ubin & saringan **Draf**, **Aktif guru**, **Aktif siswa**, **Segera berakhir** hanya menghitung/menampilkan tugas **belum** `selesai` (dan non-arsip).
+  - Ubin **Selesai** tetap menampilkan semua yang `selesai === true` dan belum diarsip.
+  - **Semua** tetap = seluruh non-arsip (termasuk yang sudah selesai).
+  - Field `statusTugas` **tidak diubah** saat tandai selesai (perilaku lama dipertahankan: selesai = flag penutup, bukan status baru).
+- File: `src/pages/TugasDashboard.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`. Deploy hosting LMS saja.
+- Antiregresi: §Tugas.FilterSelesaiTerpisah.
+- **Pengujian:** tandai satu aktif_guru sebagai selesai → ubin Aktif guru turun 1, ubin Selesai naik 1; filter Aktif guru tidak menampilkan tugas itu; filter Selesai menampilkannya; batalkan selesai → kembali.
+
 ## 2026-12-07d — Perbaikan: nilai tugas yang dikosongkan bisa disimpan (hapus nilai salah) (basis: package.json 0.1.0)
 
 - **Gejala:** guru salah input nilai seorang siswa, mengosongkan kolom skor/nilai akhir, lalu menekan Simpan → muncul error «Isi skor kategori atau nilai akhir…» dan nilai lama tetap ada. Status baris sudah «Belum disimpan» (draf kosong + `sudahAda`), tetapi jalur simpan menolak nilai kosong.
