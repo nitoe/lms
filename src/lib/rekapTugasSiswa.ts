@@ -703,7 +703,6 @@ function dokumenCetak(args: {
   lembar: string[]
   versi: VersiCetakRekap
 }): string {
-  const modeClass = args.versi === 'ringkas' ? ' mode-ringkas' : ''
   const labelVersi = args.versi === 'ringkas' ? ' (versi ringkas)' : ' (versi lengkap)'
   return `<!DOCTYPE html>
 <html lang="id">
