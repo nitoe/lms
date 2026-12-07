@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-07c — Perbaikan: jenis penilaian tugas (SLM/STS/SAS/latihan) tidak tersimpan saat diubah (basis: package.json 0.1.0)
+
+- **Gejala:** tugas SLM diubah ke SAS → «Perubahan disimpan» tetapi setelah dimuat ulang kembali ke jenis lama. Sinkron ke Penilaian tetap memakai jenis lama, sehingga nilai tidak masuk SAS dan tidak keluar dari SLM.
+- **Penyebab:** `updateTugas` (`src/lib/tugas.ts`) tidak pernah menulis `jenisPenilaian` (hanya `buatTugas` yang menulisnya). Form mengirimnya, tetapi diabaikan. **Tidak ada hubungannya dengan tugas sudah bernilai atau sudah disinkron** — jenis bisa diubah kapan saja.
+- **Perbaikan:** `updateTugas` menyimpan `jenisPenilaian` (dinormalisasi; nilai tidak sah → `slm`; tidak dikirim → tidak menimpa). Nilai yang sudah ada dipindahkan oleh sinkron ulang (lihat 2026-12-07 dan CHANGELOG SDM01Penilaian 2026-12-07b).
+- Catatan: perbaikan sinkron 2026-12-07b tetap diperlukan (pembersihan nilai SLM lama dan cakupan SAS), tetapi penyebab utama laporan «tugas tidak pindah ke SAS» adalah bug ini: jenis di dokumen tugas tidak pernah berubah.
+- File LMS: `src/lib/tugas.ts`, `CHANGELOG.md`, `ANTIREGRESI.md`. Hanya deploy hosting LMS.
+- Antiregresi: §Tugas.UbahJenisPenilaian.
+- **Pengujian:** `updateTugas` sungguhan dijalankan dengan Firestore stub: sebelum perbaikan gagal, sesudahnya lulus (4 jenis, tidak dikirim, nilai tidak sah); `tsc -b` dan build lulus.
+
 ## 2026-12-07 — Sinkron tugas ke Penilaian: peringatan bila jenis berubah dan pesan hasil pembersihan (basis: package.json 0.1.0)
 
 - **Peringatan di tab Nilai tugas:** bila jenis penilaian tugas kini berbeda dari jenis saat sinkron terakhir (mis. SLM → SAS), tampil catatan agar menekan «Sinkron ke Penilaian» lagi. Catatan hilang setelah sinkron (tugas dimuat ulang).

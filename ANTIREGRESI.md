@@ -2602,3 +2602,13 @@ Padanan sisi klien dari §Sinkron.UbahJenis di ANTIREGRESI SDM01Penilaian (logik
 3. **Field `dibersihkan` dan `cakupan` pada `HasilSinkronNilaiTugas` bersifat opsional** agar klien tetap kompatibel bila function lama masih terpasang. Jangan dijadikan wajib.
 4. **Urutan deploy:** functions DAHULU, baru hosting LMS.
 5. **Belum:** pesan sinkron kuis (`HasilKuisPanel`) belum menampilkan rincian pembersihan/cakupan.
+
+## §Tugas.UbahJenisPenilaian — jenis penilaian tugas harus tersimpan saat diubah (2026-12-07c)
+
+Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lama setelah dimuat ulang.
+
+1. **`updateTugas` memakai daftar field eksplisit.** Field baru di form (`simpanPengaturan`) yang tidak ditambahkan ke `updateTugas` DIABAIKAN tanpa galat dan tampak «tersimpan». `jenisPenilaian` pernah hilang karena ini. Setiap field `TugasInput` yang dikirim form WAJIB punya baris di `updateTugas`; periksa saat menambah field.
+2. **Mengubah jenis tidak dibatasi oleh nilai/sinkron.** Tugas yang sudah bernilai atau sudah disinkron boleh berpindah jenis; nilai dipindahkan oleh sinkron ulang (§Sinkron.UbahJenis di ANTIREGRESI SDM01Penilaian + peringatan di tab Nilai). Jangan menambah penolakan/pembekuan jenis.
+3. Nilai tidak sah dinormalisasi ke `slm` (sama dengan dokumen lama tanpa field); jenis yang tidak dikirim tidak menimpa dokumen.
+4. `updateKuis` tidak terkena (menyalin seluruh `data` ke payload); `rules` `lms_tugas` tidak membatasi `jenisPenilaian`.
+5. **Uji:** bundel `src/lib/tugas.ts` dengan esbuild (plugin menggantikan `./firebase`, `firebase/firestore`, `firebase/storage` dengan stub; stub `updateDoc` mencatat payload ke `globalThis`), lalu panggil `updateTugas('T1', { jenisPenilaian })` untuk `sas/sts/slm/latihan`: payload harus memuat nilainya; tanpa field → tidak ada; nilai tidak sah → `slm`.

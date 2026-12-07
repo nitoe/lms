@@ -498,6 +498,9 @@ export async function updateTugas(
   if (data.kelas !== undefined) payload.kelas = String(data.kelas).toUpperCase()
   if (data.mapel !== undefined) payload.mapel = data.mapel.trim()
   if (data.jenis !== undefined) payload.jenis = data.jenis === 'proyek' ? 'proyek' : 'mapel'
+  // Tujuan penilaian (SLM/STS/SAS/latihan). WAJIB ikut tersimpan: dulu field ini diabaikan sehingga perubahan
+  // jenis «berhasil disimpan» tetapi kembali ke nilai lama (ANTIREGRESI §Tugas.UbahJenisPenilaian).
+  if (data.jenisPenilaian !== undefined) payload.jenisPenilaian = normalisasiJenisPenilaian(data.jenisPenilaian)
   if (data.mapelLain !== undefined) {
     payload.mapelLain = data.mapelLain.map((m) => m.trim()).filter(Boolean)
   }
