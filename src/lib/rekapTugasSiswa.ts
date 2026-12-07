@@ -447,6 +447,20 @@ export async function bangunMatriksRekapKelas(
 
 /* ─────────────────────────── HTML / PDF ─────────────────────────── */
 
+/** Versi cetak: lengkap (umpan balik + catatan) atau ringkas (hemat kertas). */
+export type VersiCetakRekap = 'lengkap' | 'ringkas'
+
+const LABEL_STATUS_REKAP_RINGKAS: Record<StatusRekapTugas, string> = {
+  dinilai: 'Sudah dinilai',
+  perbaikan: 'Perbaikan',
+  terkumpul_belum_nilai: 'Terkumpul',
+  penilaian_offline: 'Penilaian langsung',
+  belum_kumpul: 'Belum kumpul',
+  lewat_tanpa_kumpul: 'Lewat tenggat',
+  ditutup_tanpa_kumpul: 'Ditutup',
+  tidak_dihitung: '—',
+}
+
 const CSS_REKAP = `
   * { box-sizing: border-box; }
   body {
@@ -513,36 +527,84 @@ const CSS_REKAP = `
   }
   .paraf .kotak { min-height: 70px; }
   .footer-cetak { margin-top: 12px; font-size: 8pt; color: #94a3b8; text-align: center; }
+
+  /* ── Versi ringkas: hemat kertas ── */
+  body.mode-ringkas { font: 9pt/1.3 "Segoe UI", system-ui, sans-serif; }
+  body.mode-ringkas .lembar {
+    min-height: 0; padding: 8mm 8mm 6mm; margin: 8px auto;
+  }
+  body.mode-ringkas .kop { padding-bottom: 4px; margin-bottom: 6px; }
+  body.mode-ringkas .kop .sekolah { font-size: 11pt; }
+  body.mode-ringkas .kop .judul { font-size: 10pt; margin-top: 2px; }
+  body.mode-ringkas .kop .meta { font-size: 8pt; }
+  body.mode-ringkas .identitas {
+    gap: 2px 12px; margin: 4px 0 8px; font-size: 9pt;
+  }
+  body.mode-ringkas .kartu { gap: 4px; margin-bottom: 8px; }
+  body.mode-ringkas .kartu .k { padding: 4px 6px; border-radius: 4px; }
+  body.mode-ringkas .kartu .k .n { font-size: 12pt; }
+  body.mode-ringkas .kartu .k .l { font-size: 7.5pt; }
+  body.mode-ringkas table.rekap { font-size: 8pt; }
+  body.mode-ringkas table.rekap th,
+  body.mode-ringkas table.rekap td { padding: 2px 4px; }
+  body.mode-ringkas .catatan-kecil { font-size: 7.5pt; }
+  body.mode-ringkas .legenda {
+    margin-top: 8px; padding: 6px 8px; font-size: 7.5pt;
+  }
+  body.mode-ringkas .legenda h4 { font-size: 8pt; margin-bottom: 3px; }
+  body.mode-ringkas .paraf {
+    margin-top: 10px; gap: 16px; font-size: 8pt;
+  }
+  body.mode-ringkas .paraf .kotak { min-height: 36px; }
+  body.mode-ringkas .footer-cetak { margin-top: 6px; font-size: 7pt; }
+
   @media print {
     body { background: #fff; }
     .no-print { display: none !important; }
-    .lembar { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; page-break-after: always; }
+    .lembar {
+      width: auto; min-height: 0; margin: 0; padding: 0;
+      box-shadow: none; page-break-after: always;
+    }
+    body.mode-ringkas .lembar { page-break-after: always; }
     .lembar:last-child { page-break-after: auto; }
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
 `
 
-export function htmlRekapSiswa(d: RekapSiswaDokumen): string {
+export function htmlRekapSiswa(
+  d: RekapSiswaDokumen,
+  versi: VersiCetakRekap = 'lengkap',
+): string {
+  const ringkas = versi === 'ringkas'
   const r = d.ringkas
+  const labelSt = (s: StatusRekapTugas) =>
+    ringkas ? LABEL_STATUS_REKAP_RINGKAS[s] : LABEL_STATUS_REKAP[s]
+
   const baris = d.sel
     .map((s, i) => {
       const nilaiTeks = s.nilai === null ? '—' : fmtAngka(s.nilai)
       const pred = s.predikat ? esc(s.predikat) : '—'
-      const cat = [s.catatan, s.komentar ? `Umpan balik: ${s.komentar}` : '']
-        .filter(Boolean)
-        .join(' · ')
+      // Versi lengkap: catatan pengumpulan + umpan balik guru. Ringkas: tidak.
+      const cat = ringkas
+        ? ''
+        : [s.catatan, s.komentar ? `Umpan balik: ${s.komentar}` : '']
+            .filter(Boolean)
+            .join(' · ')
+      const metaTugas = ringkas
+        ? `${esc(s.mapel)} · ${esc(s.jenisPenilaian.toUpperCase())}${s.selesai ? ' · selesai' : ''}`
+        : `${esc(s.mapel)} · ${esc(s.labelJenisPenilaian)}${s.arsip ? ' · arsip' : ''}${s.selesai ? ' · selesai' : ''}`
       return `<tr class="st-${s.status}">
         <td>${i + 1}</td>
-        <td><b>${esc(s.judul)}</b><div class="catatan-kecil">${esc(s.mapel)} · ${esc(s.labelJenisPenilaian)}${s.arsip ? ' · arsip' : ''}${s.selesai ? ' · selesai' : ''}</div></td>
+        <td><b>${esc(s.judul)}</b><div class="catatan-kecil">${metaTugas}</div></td>
         <td>${esc(s.tenggatTeks)}</td>
-        <td class="st">${esc(s.labelStatus)}${cat ? `<div class="catatan-kecil">${esc(cat)}</div>` : ''}</td>
+        <td class="st">${esc(labelSt(s.status))}${cat ? `<div class="catatan-kecil">${esc(cat)}</div>` : ''}</td>
         <td class="nilai">${nilaiTeks}</td>
         <td class="nilai">${pred}</td>
       </tr>`
     })
     .join('\n')
 
-  const legendaItems = (
+  const legendaLengkap = (
     [
       'dinilai',
       'perbaikan',
@@ -556,11 +618,47 @@ export function htmlRekapSiswa(d: RekapSiswaDokumen): string {
     .map((k) => `<li><b>${esc(LABEL_STATUS_REKAP[k])}:</b> ${esc(KETERANGAN_STATUS_REKAP[k])}</li>`)
     .join('')
 
+  const legendaHtml = ringkas
+    ? `<div class="legenda">
+    <h4>Keterangan singkat</h4>
+    <p style="margin:0">
+      <b>Sudah dinilai</b> = nilai tersimpan.
+      <b>Terkumpul</b> = bukti masuk, belum dinilai.
+      <b>Penilaian langsung</b> = aktif guru (tanpa kumpul LMS).
+      <b>Belum kumpul</b> = masih ada waktu (bukan nilai gagal).
+      <b>Lewat/Ditutup</b> = tanpa bukti setelah tenggat atau tugas ditutup.
+      Hanya nilai tersimpan yang dicetak.
+    </p>
+  </div>`
+    : `<div class="legenda">
+    <h4>Keterangan status (agar tidak disalahartikan)</h4>
+    <ul>${legendaLengkap}</ul>
+    <p style="margin:8px 0 0">
+      Nilai yang ditampilkan hanya yang <b>sudah disimpan</b> guru. Draf penilaian di layar guru tidak ikut tercetak.
+      «Belum mengumpulkan (masih ada waktu)» bukan nilai gagal — siswa masih dapat mengirim sebelum tenggat/penutupan.
+    </p>
+  </div>`
+
+  const parafHtml = ringkas
+    ? `<div class="paraf">
+    <div class="kotak">Mengetahui,<br>Kepala Sekolah / Wali Kelas<br><br>________________</div>
+    <div class="kotak">Guru<br>${esc(d.namaGuru || '')}<br><br>________________</div>
+  </div>`
+    : `<div class="paraf">
+    <div class="kotak">Mengetahui,<br>Kepala Sekolah / Wali Kelas<br><br><br><br>________________</div>
+    <div class="kotak">Guru mapel / pembuat tugas<br>${esc(d.namaGuru || '')}<br><br><br><br>________________</div>
+  </div>`
+
+  const badgeVersi = ringkas
+    ? '<div class="meta">Versi ringkas (tanpa umpan balik · hemat kertas)</div>'
+    : ''
+
   return `<section class="lembar">
   <header class="kop">
     <div class="sekolah">${esc(NAMA_SEKOLAH)}</div>
     <div class="judul">Rekap tugas siswa</div>
     <div class="meta">Tahun pelajaran ${esc(d.tahunPelajaran)} · Semester ${d.semester === 'ganjil' ? 'Ganjil' : 'Genap'}</div>
+    ${badgeVersi}
   </header>
   <div class="identitas">
     <div><b>Nama siswa</b><br>${esc(d.siswaNama)}</div>
@@ -576,41 +674,37 @@ export function htmlRekapSiswa(d: RekapSiswaDokumen): string {
   </div>
   <p class="catatan-kecil" style="margin:0 0 8px">
     Rata-rata nilai tersimpan: <b>${r.rataNilai === null ? '—' : fmtAngka(r.rataNilai)}</b>
-    (hanya dari tugas yang sudah dinilai; latihan dan yang belum dinilai tidak dihitung).
-    Jumlah tugas dalam rekap: <b>${d.sel.length}</b>.
+    (hanya dari tugas yang sudah dinilai). Jumlah tugas: <b>${d.sel.length}</b>.
   </p>
   <table class="rekap">
     <thead>
       <tr>
         <th style="width:28px">No</th>
         <th>Tugas</th>
-        <th style="width:88px">Tenggat</th>
+        <th style="width:${ringkas ? '72' : '88'}px">Tenggat</th>
         <th>Status</th>
-        <th style="width:52px">Nilai</th>
-        <th style="width:64px">Predikat</th>
+        <th style="width:48px">Nilai</th>
+        <th style="width:56px">Predikat</th>
       </tr>
     </thead>
     <tbody>
       ${baris || '<tr><td colspan="6">Tidak ada tugas yang dihitung untuk siswa ini.</td></tr>'}
     </tbody>
   </table>
-  <div class="legenda">
-    <h4>Keterangan status (agar tidak disalahartikan)</h4>
-    <ul>${legendaItems}</ul>
-    <p style="margin:8px 0 0">
-      Nilai yang ditampilkan hanya yang <b>sudah disimpan</b> guru. Draf penilaian di layar guru tidak ikut tercetak.
-      «Belum mengumpulkan (masih ada waktu)» bukan nilai gagal — siswa masih dapat mengirim sebelum tenggat/penutupan.
-    </p>
-  </div>
-  <div class="paraf">
-    <div class="kotak">Mengetahui,<br>Kepala Sekolah / Wali Kelas<br><br><br><br>________________</div>
-    <div class="kotak">Guru mapel / pembuat tugas<br>${esc(d.namaGuru || '')}<br><br><br><br>________________</div>
-  </div>
-  <p class="footer-cetak">${esc(NAMA_SEKOLAH)} · Rekap tugas LMS · dicetak ${esc(d.dicetakPada)}</p>
+  ${legendaHtml}
+  ${parafHtml}
+  <p class="footer-cetak">${esc(NAMA_SEKOLAH)} · Rekap tugas LMS${ringkas ? ' · versi ringkas' : ''} · dicetak ${esc(d.dicetakPada)}</p>
 </section>`
 }
 
-function dokumenCetak(args: { judulBerkas: string; subjudul: string; lembar: string[] }): string {
+function dokumenCetak(args: {
+  judulBerkas: string
+  subjudul: string
+  lembar: string[]
+  versi: VersiCetakRekap
+}): string {
+  const modeClass = args.versi === 'ringkas' ? ' mode-ringkas' : ''
+  const labelVersi = args.versi === 'ringkas' ? ' (versi ringkas)' : ' (versi lengkap)'
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -619,15 +713,19 @@ function dokumenCetak(args: { judulBerkas: string; subjudul: string; lembar: str
 <title>${esc(args.judulBerkas)}</title>
 <style>${CSS_REKAP}</style>
 </head>
-<body>
+<body class="${args.versi === 'ringkas' ? 'mode-ringkas' : ''}">
 <div class="no-print bar-atas">
   <div>
-    <strong>Pratinjau rekap tugas siswa</strong>
+    <strong>Pratinjau rekap tugas siswa${labelVersi}</strong>
     <span>${esc(args.subjudul)}</span>
   </div>
   <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
 </div>
-<p class="no-print petunjuk">Pilih tujuan <b>Simpan sebagai PDF</b>, kertas <b>A4</b>, skala <b>100%</b>, aktifkan <b>Grafik latar belakang</b>.</p>
+<p class="no-print petunjuk">Pilih tujuan <b>Simpan sebagai PDF</b>, kertas <b>A4</b>, skala <b>100%</b>, aktifkan <b>Grafik latar belakang</b>.${
+    args.versi === 'ringkas'
+      ? ' Versi <b>ringkas</b>: tanpa umpan balik guru dan catatan pengumpulan — lebih hemat kertas.'
+      : ' Versi <b>lengkap</b>: memuat umpan balik guru dan catatan pengumpulan.'
+  }</p>
 ${args.lembar.join('\n')}
 </body>
 </html>`
@@ -665,16 +763,23 @@ function bersihNamaBerkas(s: string): string {
 
 /**
  * PDF satu siswa. `win` harus dibuka SINKRON di handler klik (`window.open('about:blank','_blank')`).
+ * @param versi `lengkap` (default) memuat umpan balik & catatan; `ringkas` hemat kertas.
  */
-export function cetakRekapSiswaPdf(win: Window | null, dok: RekapSiswaDokumen): void {
+export function cetakRekapSiswaPdf(
+  win: Window | null,
+  dok: RekapSiswaDokumen,
+  versi: VersiCetakRekap = 'lengkap',
+): void {
   const w = pastikanJendela(win)
   tulisPesan(w, 'Menyiapkan rekap…')
+  const suf = versi === 'ringkas' ? ' ringkas' : ''
   tulisDokumen(
     w,
     dokumenCetak({
-      judulBerkas: bersihNamaBerkas(`Rekap tugas ${dok.siswaNama} ${dok.kelas}`),
+      judulBerkas: bersihNamaBerkas(`Rekap tugas${suf} ${dok.siswaNama} ${dok.kelas}`),
       subjudul: `${dok.siswaNama} · Kelas ${dok.kelas} · ${dok.sel.length} tugas`,
-      lembar: [htmlRekapSiswa(dok)],
+      lembar: [htmlRekapSiswa(dok, versi)],
+      versi,
     }),
   )
 }
@@ -686,17 +791,20 @@ export function cetakRekapKelasPdf(
   win: Window | null,
   daftar: RekapSiswaDokumen[],
   kelas: string,
+  versi: VersiCetakRekap = 'lengkap',
 ): void {
   const w = pastikanJendela(win)
   tulisPesan(w, 'Menyiapkan rekap kelas…')
   const urut = [...daftar].sort((a, b) => a.siswaNama.localeCompare(b.siswaNama, 'id'))
   if (!urut.length) throw new Error('Tidak ada siswa untuk dicetak.')
+  const suf = versi === 'ringkas' ? ' ringkas' : ''
   tulisDokumen(
     w,
     dokumenCetak({
-      judulBerkas: bersihNamaBerkas(`Rekap tugas kelas ${kelas}`),
-      subjudul: `Kelas ${kelas} · ${urut.length} siswa`,
-      lembar: urut.map(htmlRekapSiswa),
+      judulBerkas: bersihNamaBerkas(`Rekap tugas${suf} kelas ${kelas}`),
+      subjudul: `Kelas ${kelas} · ${urut.length} siswa · versi ${versi}`,
+      lembar: urut.map((d) => htmlRekapSiswa(d, versi)),
+      versi,
     }),
   )
 }

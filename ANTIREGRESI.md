@@ -1,6 +1,6 @@
 
 
-## §Tugas.RekapSiswa — rekap lintas tugas + PDF per siswa (2026-12-07f)
+## §Tugas.RekapSiswa — rekap lintas tugas + PDF per siswa (2026-12-07f / dual cetak 2026-12-07g)
 
 1. **Bukan analisis satu tugas.** Analisis rinci rubrik per tugas tetap di `exportAnalisisTugas.ts` (tab nilai TugasDetail). Rekap ini = matriks **semua tugas guru** untuk satu kelas/siswa (`rekapTugasSiswa.ts` + panel di dashboard).
 2. **Jangan masukkan draf murni.** `tugasMasukRekap`: `statusTugas === draf` dan belum `selesai` → tidak dihitung. Jangan menampilkan draf sebagai «belum mengumpulkan» — itu merugikan siswa.
@@ -10,6 +10,7 @@
 6. **Cetak PDF:** `window.open('about:blank')` SINKRON di klik, lalu isi HTML (pola §Kuis.ExportAnalisis / §Tugas.ExportAnalisis). Pop-up async setelah await akan diblokir.
 7. **Query:** pengumpulan/nilai per tugas dengan filter mapel+kelas yang sudah dipakai rules; kegagalan satu rombel tidak menggugurkan seluruh rekap (best-effort + warn).
 8. **Arsip:** default tidak disertakan; opsi «Sertakan arsip» eksplisit di UI.
+9. **Dua versi cetak (2026-12-07g):** `lengkap` (default) memuat catatan pengumpulan + umpan balik; `ringkas` menghapus keduanya, memendekkan label status, dan memakai CSS `body.mode-ringkas` (padding/font lebih kecil) agar hemat kertas. Jangan menghapus versi lengkap — ortu sering membutuhkan umpan balik. Parameter `versi` pada `cetakRekapSiswaPdf` / `cetakRekapKelasPdf`.
 
 ## §Tugas.FilterSelesaiTerpisah — filter Draf/Aktif tidak mencampur selesai (2026-12-07e)
 

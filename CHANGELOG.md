@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-07g — Rekap tugas PDF: dua versi cetak (lengkap & ringkas hemat kertas) (basis: package.json 0.1.0)
+
+- **Versi lengkap (default):** sama seperti 2026-12-07f — status, nilai, predikat, **catatan pengumpulan** (kelompok / unggah guru), dan **umpan balik guru**.
+- **Versi ringkas:** tanpa catatan pengumpulan dan tanpa umpan balik; label status dipendekkan; tipografi/padding dipadatkan (`body.mode-ringkas`) agar 33 tugas muat lebih sedikit halaman.
+- UI: radio «Versi cetak PDF» di panel rekap; tombol PDF siswa & «Cetak PDF kelas» mengikuti pilihan.
+- File: `src/lib/rekapTugasSiswa.ts`, `src/components/RekapTugasSiswaPanel.tsx`, `src/styles/tugas.css`, `CHANGELOG.md`, `ANTIREGRESI.md`. Deploy hosting LMS saja.
+- Antiregresi: §Tugas.RekapSiswa butir 9.
+
 ## 2026-12-07f — Rekap semua tugas guru + ekspor PDF per siswa (basis: package.json 0.1.0)
 
 - **Fitur:** panel **Rekap tugas per siswa** di dashboard Tugas. Guru memilih kelas (opsional mapel, sertakan arsip), memuat matriks siswa×tugas, lalu mengekspor **PDF per siswa** atau **PDF sekelas** (satu lembar per siswa).

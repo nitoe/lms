@@ -9,11 +9,11 @@ import {
   bangunRekapSiswa,
   cetakRekapKelasPdf,
   cetakRekapSiswaPdf,
-  LABEL_STATUS_REKAP,
   ringkasDariSel,
   type MatriksRekapKelas,
   type OpsiRekapTugas,
   type StatusRekapTugas,
+  type VersiCetakRekap,
 } from '../lib/rekapTugasSiswa'
 
 type Props = {
@@ -44,6 +44,8 @@ export default function RekapTugasSiswaPanel({ list, namaGuru, opsiKelas }: Prop
   const [galat, setGalat] = useState('')
   const [info, setInfo] = useState('')
   const [q, setQ] = useState('')
+  /** lengkap = umpan balik + catatan; ringkas = hemat kertas */
+  const [versiCetak, setVersiCetak] = useState<VersiCetakRekap>('lengkap')
 
   // Sinkron kelas bila opsi berubah
   useEffect(() => {
@@ -113,7 +115,7 @@ export default function RekapTugasSiswaPanel({ list, namaGuru, opsiKelas }: Prop
     const dok = bangunRekapSiswa({ siswa, sel, opsi: opsiMuat })
     const win = window.open('about:blank', '_blank')
     try {
-      cetakRekapSiswaPdf(win, dok)
+      cetakRekapSiswaPdf(win, dok, versiCetak)
     } catch (e) {
       win?.close()
       setGalat(e instanceof Error ? e.message : `Gagal cetak PDF ${siswaNama}.`)
@@ -131,7 +133,7 @@ export default function RekapTugasSiswaPanel({ list, namaGuru, opsiKelas }: Prop
     )
     const win = window.open('about:blank', '_blank')
     try {
-      cetakRekapKelasPdf(win, daftar, matriks.kelas)
+      cetakRekapKelasPdf(win, daftar, matriks.kelas, versiCetak)
     } catch (e) {
       win?.close()
       setGalat(e instanceof Error ? e.message : 'Gagal cetak PDF kelas.')
@@ -200,12 +202,45 @@ export default function RekapTugasSiswaPanel({ list, namaGuru, opsiKelas }: Prop
           />
           Sertakan arsip
         </label>
+        <fieldset className="tg-rekap-versi" disabled={busy}>
+          <legend>Versi cetak PDF</legend>
+          <label className="tg-rekap-cek">
+            <input
+              type="radio"
+              name="versi-cetak-rekap"
+              checked={versiCetak === 'lengkap'}
+              onChange={() => setVersiCetak('lengkap')}
+            />
+            Lengkap
+            <span className="tg-rekap-versi-hint">+ umpan balik</span>
+          </label>
+          <label className="tg-rekap-cek">
+            <input
+              type="radio"
+              name="versi-cetak-rekap"
+              checked={versiCetak === 'ringkas'}
+              onChange={() => setVersiCetak('ringkas')}
+            />
+            Ringkas
+            <span className="tg-rekap-versi-hint">hemat kertas</span>
+          </label>
+        </fieldset>
         <button type="button" className="tg-btn tg-btn--utama" disabled={busy || !kelas} onClick={() => void muat()}>
           {busy ? 'Memuat…' : matriks ? 'Muat ulang' : 'Muat rekap'}
         </button>
         {matriks && matriks.siswa.length > 0 && matriks.tugas.length > 0 && (
-          <button type="button" className="tg-btn" disabled={busy} onClick={cetakSemua} title="Satu PDF, satu lembar per siswa">
-            Cetak PDF kelas
+          <button
+            type="button"
+            className="tg-btn"
+            disabled={busy}
+            onClick={cetakSemua}
+            title={
+              versiCetak === 'ringkas'
+                ? 'PDF kelas versi ringkas (tanpa umpan balik, hemat kertas)'
+                : 'PDF kelas versi lengkap (dengan umpan balik & catatan)'
+            }
+          >
+            Cetak PDF kelas ({versiCetak === 'ringkas' ? 'ringkas' : 'lengkap'})
           </button>
         )}
       </div>
@@ -272,7 +307,11 @@ export default function RekapTugasSiswaPanel({ list, namaGuru, opsiKelas }: Prop
                           type="button"
                           className="tg-btn tg-btn--kecil"
                           onClick={() => cetakSatu(s.id, s.nama)}
-                          title={`Cetak rekap PDF — ${s.nama}`}
+                          title={
+                            versiCetak === 'ringkas'
+                              ? `PDF ringkas — ${s.nama}`
+                              : `PDF lengkap — ${s.nama}`
+                          }
                         >
                           PDF
                         </button>
@@ -284,13 +323,10 @@ export default function RekapTugasSiswaPanel({ list, namaGuru, opsiKelas }: Prop
             </table>
           </div>
           <p className="tg-rekap-footnote">
-            *Terkumpul = bukti sudah masuk, belum ada nilai tersimpan. Kolom «Belum (waktu)» = tenggat
-            masih terbuka — bukan nilai gagal. Status lengkap ada di legenda PDF.
-            {Object.entries(LABEL_STATUS_REKAP)
-              .filter(([k]) => k !== 'tidak_dihitung')
-              .length
-              ? ''
-              : ''}
+            *Terkumpul = bukti sudah masuk, belum ada nilai tersimpan. «Belum (waktu)» = tenggat masih
+            terbuka — bukan nilai gagal. Pilih versi cetak di atas:{' '}
+            <b>Lengkap</b> memuat umpan balik guru & catatan pengumpulan; <b>Ringkas</b> hanya status,
+            nilai, dan predikat (hemat kertas).
           </p>
         </>
       )}

@@ -1351,3 +1351,30 @@ a.tg-kumpul:focus-visible { outline: 2px solid var(--tg-a, var(--color-muh-600))
   font-size: 0.78rem;
   border-radius: 0.4rem;
 }
+
+/* Versi cetak PDF rekap */
+.tg-rekap-versi {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  margin: 0;
+  padding: 0.35rem 0.65rem 0.45rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.55rem;
+  background: #fff;
+}
+.tg-rekap-versi legend {
+  padding: 0 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+.tg-rekap-versi-hint {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-left: 0.15rem;
+}
