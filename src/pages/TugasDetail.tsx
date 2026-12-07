@@ -39,6 +39,7 @@ import {
   penilaianTugas,
 } from '../lib/tugasUi'
 import {
+  hapusNilaiTugas,
   hitungRataRata,
   mintaPerbaikanTugas,
   muatBarisNilaiTugas,
@@ -1300,12 +1301,65 @@ export default function TugasDetail() {
       perAngka[k.id] = n
     }
     const rata = hitungRataRata(perAngka, kategoriAktif)
+    const nilaiAkhirKosong = d.nilaiAkhir.trim() === ''
     let akhir = Number(String(d.nilaiAkhir).replace(',', '.'))
-    if (d.nilaiAkhir.trim() === '' || Number.isNaN(akhir)) {
+    if (nilaiAkhirKosong || Number.isNaN(akhir)) {
       if (rata !== null) akhir = Math.round(rata)
       else {
-        setError(`Isi skor kategori atau nilai akhir untuk ${siswaNama}.`)
-        return false
+        // Tidak ada skor sama sekali → hapus nilai tersimpan (koreksi salah input),
+        // atau tidak ada yang perlu disimpan bila belum pernah dinilai.
+        const baris = barisNilai?.find((r) => r.siswaId === siswaId)
+        if (!baris?.sudahAda) {
+          if (!opsi?.diam) setError(`Isi skor kategori atau nilai akhir untuk ${siswaNama}.`)
+          return false
+        }
+        if (!opsi?.diam) {
+          setMenyimpanSiswaId(siswaId)
+          setError('')
+          setSukses('')
+        }
+        try {
+          await hapusNilaiTugas({ tugasId: tugas.id, siswaId })
+          const perLokal: Record<string, number | null> = {}
+          for (const k of kategoriAktif) perLokal[k.id] = null
+          setBarisNilai((prev) =>
+            (prev || []).map((r) =>
+              r.siswaId === siswaId
+                ? {
+                    ...r,
+                    sudahAda: false,
+                    perKategori: perLokal,
+                    rataRata: null,
+                    nilaiAkhir: null,
+                    predikat: '',
+                    komentar: '',
+                    poin: '',
+                    percobaanKe: 0,
+                    nilaiDipakai: null,
+                    bukaPerbaikan: false,
+                    riwayat: [],
+                    dibukaMs: 0,
+                  }
+                : r,
+            ),
+          )
+          setDraft((prev) => ({
+            ...prev,
+            [siswaId]: {
+              perKategori: Object.fromEntries(kategoriAktif.map((k) => [k.id, ''])),
+              nilaiAkhir: '',
+              predikat: '',
+              komentar: '',
+            },
+          }))
+          if (!opsi?.diam) setSukses(`Nilai ${siswaNama} dihapus.`)
+          return true
+        } catch (e) {
+          if (!opsi?.diam) setError(e instanceof Error ? e.message : 'Gagal menghapus nilai.')
+          return false
+        } finally {
+          if (!opsi?.diam) setMenyimpanSiswaId(null)
+        }
       }
     }
     if (akhir < 0 || akhir > 100) {

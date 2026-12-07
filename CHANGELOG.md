@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-07d — Perbaikan: nilai tugas yang dikosongkan bisa disimpan (hapus nilai salah) (basis: package.json 0.1.0)
+
+- **Gejala:** guru salah input nilai seorang siswa, mengosongkan kolom skor/nilai akhir, lalu menekan Simpan → muncul error «Isi skor kategori atau nilai akhir…» dan nilai lama tetap ada. Status baris sudah «Belum disimpan» (draf kosong + `sudahAda`), tetapi jalur simpan menolak nilai kosong.
+- **Penyebab:** `simpanSatuNilai` (TugasDetail) dan `simpanNilaiTugas` mewajibkan angka 0–100; tidak ada jalur hapus dokumen `lms_nilai_tugas` dari UI daftar nilai.
+- **Perbaikan:** bila skor kategori dan nilai akhir kosong **dan** baris sudah pernah tersimpan (`sudahAda`), Simpan memanggil `hapusNilaiTugas` (deleteDoc) lalu soft-update baris lokal menjadi belum dinilai. Bila belum pernah dinilai, tetap meminta isi skor (perilaku lama). «Simpan semua» dan «Simpan kelompok» ikut memakai jalur yang sama.
+- Rules sudah mengizinkan `delete` pada `lms_nilai_tugas` untuk guru penugasan mapel×kelas / admin — tidak diubah.
+- File LMS: `src/lib/nilaiTugas.ts` (`hapusNilaiTugas`), `src/pages/TugasDetail.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`. Hanya deploy hosting LMS.
+- Antiregresi: §Tugas.HapusNilaiKosong.
+- **Pengujian:** `tsc -b` (setelah perubahan); uji manual disarankan: isi nilai → Simpan → kosongkan skor → Simpan → status «Belum dinilai», dokumen hilang di Firestore; siswa tanpa nilai + Simpan kosong tetap ditolak.
+
 ## 2026-12-07c — Perbaikan: jenis penilaian tugas (SLM/STS/SAS/latihan) tidak tersimpan saat diubah (basis: package.json 0.1.0)
 
 - **Gejala:** tugas SLM diubah ke SAS → «Perubahan disimpan» tetapi setelah dimuat ulang kembali ke jenis lama. Sinkron ke Penilaian tetap memakai jenis lama, sehingga nilai tidak masuk SAS dan tidak keluar dari SLM.

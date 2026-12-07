@@ -381,6 +381,17 @@ Menggantikan butir 1, 4 dan 9 §Kuis.ExportAnalisis (format .doc, objektif benar
 6. **Salinan antar penentu hanya DRAF:** menyunting wakil mengubah draf ketua (status «Belum disimpan») tetapi tidak menulis ke server sampai «Simpan»/«Simpan kelompok». Jangan menyimpan otomatis.
 7. **Uji (skenario di modul murni, tanpa Firebase):** (a) ketua kosong + W upload, isi lewat W → ketua, W, M1, M2 sama; (b) W diisi 70 lalu ketua 90 → semua 90 (dulu W tertinggal 70); (c) M1 disesuaikan lalu W diubah → M1 tetap; (d) ketua upload + M1 kirim mandiri → M1 tidak ikut; (e) W dan M1 sama-sama upload, ketua kosong → ambigu, isi W tidak menyebar; (f) M2 tersimpan berbeda tidak tertimpa, tersimpan sama ikut; (g) «Simpan kelompok» dari W berurutan ketua, W, pengikut dan tidak melewati W; (h) «Samakan» dari W mencakup ketua dan pengikut tetapi bukan pengirim mandiri. Manual: pada kelompok seperti ini, buka baris W lalu baris ketua di Menilai per siswa dan di tabel — keduanya harus menampilkan nilai kelompok yang sama.
 
+
+## §Tugas.HapusNilaiKosong — mengosongkan skor lalu Simpan harus menghapus nilai tersimpan (2026-12-07d)
+
+1. **Gejala yang dicegah:** guru salah input nilai, menghapus isi kolom skor/nilai akhir, menekan Simpan → error «Isi skor…» dan nilai lama tetap di Firestore. Status baris sudah «Belum disimpan» karena `statusDraftBaris` menganggap draf kosong + `sudahAda` = `ubah`, tetapi simpan menolak kosong.
+2. **Aturan:** bila **tidak ada skor kategori terisi** dan **nilai akhir kosong** dan baris `sudahAda`, Simpan memanggil `hapusNilaiTugas` (deleteDoc `lms_nilai_tugas/{tugasId_siswaId}`), lalu soft-update baris lokal: `sudahAda: false`, skor/predikat/komentar/poin/riwayat dikosongkan. Bila belum `sudahAda`, tetap tolak dengan pesan isi skor (jangan membuat dokumen kosong).
+3. **Jangan** mengizinkan `simpanNilaiTugas` menerima `nilai: null` atau string kosong — rules create/update mewajibkan `nilai is number`. Hapus = delete dokumen, bukan tulis nilai 0 atau field kosong.
+4. **Soft-update wajib** setelah hapus (sama pola soft-update setelah simpan) agar draf siswa lain dan status baris langsung «Belum dinilai» tanpa muat ulang penuh.
+5. **«Simpan semua» / «Simpan kelompok»** memakai `simpanSatuNilai` — jalur hapus ikut otomatis. Jangan menambah tombol hapus terpisah yang melewati validasi skor.
+6. **Rules:** `allow delete` pada `lms_nilai_tugas` sudah ada (guru penugasan mapel×kelas / admin). Jangan menghapus izin delete itu.
+7. **Uji:** (a) siswa sudah dinilai → kosongkan semua skor + nilai akhir → Simpan → sukses «Nilai X dihapus», status «Belum dinilai», dokumen hilang; (b) siswa belum dinilai + Simpan kosong → error isi skor; (c) kosongkan nilai akhir tetapi isi satu kategori → tetap simpan angka (bukan hapus); (d) Simpan semua dengan campuran ubah+hapus berjalan per baris.
+
 ## §Tugas.StatusSimpan — status baris «Daftar nilai» harus kembali «Tersimpan» setelah Simpan (2026-11-26)
 
 1. **Gejala yang dicegah:** nilai tersimpan tetapi baris tetap «Belum disimpan», tombol «Simpan» tetap aktif dan hanya berkedip («…» lalu «Simpan»). Penyebab lama: `draftSamaDenganServer` membandingkan `poin` draf dengan poin server padahal draf muat ulang / salinan ketua / hasil generate predikat tidak membawa `poin` (`undefined` = «jangan sentuh»), sehingga draf selalu «berbeda» dan simpan tidak pernah menyelesaikannya.

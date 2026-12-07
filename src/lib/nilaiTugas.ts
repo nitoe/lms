@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -399,6 +400,22 @@ export async function simpanNilaiTugas(input: {
 
   await setDoc(ref, payload, { merge: true })
   return hasil
+}
+
+/**
+ * Hapus nilai siswa untuk tugas ini (dokumen lms_nilai_tugas).
+ * Dipakai saat guru mengosongkan skor yang salah dan menekan Simpan.
+ * Rules: allow delete bila guru punya penugasan mapel×kelas (atau admin).
+ */
+export async function hapusNilaiTugas(input: {
+  tugasId: string
+  siswaId: string
+}): Promise<void> {
+  const uid = auth.currentUser?.uid
+  if (!uid) throw new Error('Anda harus masuk terlebih dahulu.')
+  if (!input.tugasId || !input.siswaId) throw new Error('Data tugas/siswa tidak lengkap.')
+  const ref = doc(db, 'lms_nilai_tugas', idNilai(input.tugasId, input.siswaId))
+  await deleteDoc(ref)
 }
 
 /**
