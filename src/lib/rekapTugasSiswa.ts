@@ -223,7 +223,7 @@ export function bangunSelRekap(input: {
   catatan?: string
   sekarang?: number
 }): SelRekapTugas {
-  const { tugas, terkumpul, nilai } = input
+  const { tugas, nilai } = input
   const status = klasifikasiStatusRekap(input)
   const jenisPenilaian = (tugas.jenisPenilaian ?? 'slm') as JenisPenilaianTugas
   const tenggatMs = msDari(tugas.tenggat)
@@ -325,7 +325,7 @@ export async function muatDataTugasRekap(
   let kelompok: TugasKelompokDok[] = []
   if (tugas.modeKelompok) {
     try {
-      kelompok = await daftarKelompokTugas(tugas.id)
+      kelompok = await daftarKelompokTugas(tugas.id, kelasU)
     } catch (e) {
       console.warn('rekap: daftarKelompokTugas', tugas.id, e)
       kelompok = []

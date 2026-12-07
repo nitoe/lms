@@ -15,6 +15,7 @@
 - Deploy: hosting LMS saja. Rules tidak berubah (memakai query pengumpulan/nilai/siswa yang sudah ada).
 - Antiregresi: §Tugas.RekapSiswa.
 - **Pengujian disarankan:** muat rekap kelas berisi campuran aktif_siswa + aktif_guru + selesai; cetak PDF satu siswa yang sebagian belum kumpul (cek legenda); tugas kelompok; siswa tanpa nilai tidak mendapat rata-rata 0.
+- **Hotfix deploy:** `daftarKelompokTugas(tugasId, kelas)` wajib dua argumen; hapus variabel `terkumpul` tak terpakai di `bangunSelRekap` (TS6133/TS2554).
 
 ## 2026-12-07e — Filter status tugas: Draf / Aktif guru / Aktif siswa / Segera tidak lagi mencampur yang sudah «Selesai» (basis: package.json 0.1.0)
 
