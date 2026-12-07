@@ -1622,11 +1622,27 @@ export default function TugasDetail() {
     setSukses('')
     try {
       const h = await sinkronNilaiTugasKePenilaian({ tugasId: tugas.id, overwrite: true })
+      const bersih = h.dibersihkan
+      const nBersih = bersih ? bersih.slmDiperbarui + bersih.slmDihapus + bersih.asesmenDihapus : 0
       setSukses(
         `Sinkron OK → ${h.koleksi}: ${h.ditulis} nilai ditulis` +
           (h.dilewati ? `, ${h.dilewati} dilewati` : '') +
-          ` · ${h.nSiswa} siswa · ${h.nTp} TP · sem ${h.semester} · ${h.tahunAjaran}`,
+          ` · ${h.nSiswa} siswa · ${h.nTp} TP · sem ${h.semester} · ${h.tahunAjaran}` +
+          (h.cakupan && h.cakupan.tpDitambah > 0
+            ? ` · ${h.cakupan.tpDitambah} TP dimasukkan ke materi ${h.jenis.toUpperCase()} di Penilaian`
+            : '') +
+          (nBersih > 0 ? ` · ${nBersih} nilai jenis lama dibersihkan` : '') +
+          (bersih && bersih.slmDilewatiManual > 0
+            ? ` · ${bersih.slmDilewatiManual} nilai SLM yang sudah Anda ubah manual di Penilaian tidak disentuh`
+            : ''),
       )
+      // Muat ulang tugas agar peringatan «jenis berubah» hilang (terakhirSinkronRingkas baru ditulis function).
+      try {
+        const t = await ambilTugas(tugas.id)
+        if (t) setTugas(t)
+      } catch {
+        /* pesan sukses tetap berlaku; peringatan hilang setelah halaman dimuat ulang */
+      }
     } catch (e) {
       const msg =
         e && typeof e === 'object' && 'message' in e
@@ -2914,6 +2930,17 @@ export default function TugasDetail() {
                         ))}
                     </div>
                   </div>
+
+                  {tugas?.terakhirSinkronRingkas?.jenis &&
+                    tugas.jenisPenilaian &&
+                    tugas.terakhirSinkronRingkas.jenis !== tugas.jenisPenilaian && (
+                      <p className="tg-pesan tg-pesan--info" role="status">
+                        Jenis penilaian tugas ini kini <b>{tugas.jenisPenilaian.toUpperCase()}</b>, sedangkan sinkron
+                        terakhir ke Penilaian sebagai <b>{tugas.terakhirSinkronRingkas.jenis.toUpperCase()}</b>. Tekan{' '}
+                        «Sinkron ke Penilaian» lagi agar nilai lama dibersihkan dan nilai masuk ke{' '}
+                        {tugas.jenisPenilaian.toUpperCase()}.
+                      </p>
+                    )}
 
                   {loadingNilai && <div className="td-skel-card" aria-busy="true" />}
 

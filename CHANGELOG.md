@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-07 — Sinkron tugas ke Penilaian: peringatan bila jenis berubah dan pesan hasil pembersihan (basis: package.json 0.1.0)
+
+- **Peringatan di tab Nilai tugas:** bila jenis penilaian tugas kini berbeda dari jenis saat sinkron terakhir (mis. SLM → SAS), tampil catatan agar menekan «Sinkron ke Penilaian» lagi. Catatan hilang setelah sinkron (tugas dimuat ulang).
+- **Pesan hasil sinkron** kini menyebut jumlah TP yang dimasukkan ke materi STS/SAS di Penilaian dan jumlah nilai jenis lama yang dibersihkan, serta nilai SLM yang diubah manual dan tidak disentuh.
+- File LMS: `src/pages/TugasDetail.tsx`, `src/lib/sinkronNilaiTugas.ts` (tipe `dibersihkan`, `cakupan`), `src/types/tugas.ts` (`terakhirSinkronRingkas`), `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Bagian utama perbaikan ada di functions repo SDM01Penilaian (lihat CHANGELOG SDM01Penilaian 2026-12-07b). Deploy functions DAHULU, baru hosting LMS.
+- Antiregresi: §Sinkron.UbahJenis.
+- **Pengujian:** `tsc -b` dan build lulus. Pesan sinkron versi kuis (`HasilKuisPanel`) belum menampilkan rincian baru.
+
 ## 2026-12-06b — Export analisis TUGAS (PDF) per siswa dan per kelas, kop sama dengan analisis kuis (basis: package.json 0.1.0)
 
 - **Tombol baru di tab Nilai tugas → Daftar nilai:** «Cetak analisis kelas (PDF)» di bilah aksi atas dan tombol «PDF» di tiap baris siswa yang sudah punya nilai tersimpan. Cara kerja sama dengan analisis kuis: jendela cetak browser («Cetak / Simpan PDF», A4, nama berkas terisi otomatis), tanpa library PDF.

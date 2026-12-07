@@ -2592,3 +2592,13 @@ Padanan tugas dari §Kuis.ExportAnalisis. `src/lib/exportAnalisisTugas.ts`; tomb
 8. **Bukti pengumpulan:** status dari `fotoIds` (slot dibaca dari akhiran ID, mirror `slotDariFotoId`), `buktiSlots`, dan `videos` — aturan sama dengan `buktiWajibKurang`; «Tepat waktu/Terlambat» membandingkan `diubahMs` (atau `dibuatMs`) dengan `tenggat`. Tanpa `ambilPengumpulan` (data pengumpulan belum dimuat) bagian ini tidak dicetak dan kolom «Kumpul» pada ringkasan kelas berisi «—», BUKAN «Belum».
 9. **Uji:** bundel dengan `npx esbuild src/lib/exportAnalisisTugas.ts --bundle --platform=node --format=esm` lalu jalankan skenario (nilai dipakai, peringkat, bobot, tahap, TP, bukti terlambat, poin perbaikan, siswa belum dinilai, escape HTML, tugas tanpa rubrik/TP/bukti, PDF kelas = ringkasan + siswa, galat tanpa nilai/jendela diblokir). Periksa visual dengan Chromium (`page.pdf`) setelah mengubah CSS: kolom «Status» bukti dan «Kumpul» pernah terpotong.
 10. **Batas yang diketahui:** pencetakan mengandalkan dialog cetak browser (pengaturan «Grafik latar belakang» harus aktif agar batang dan warna tercetak); belum dicoba dengan kelas nyata (>30 siswa) dan di perangkat guru. Analisis AI tidak ikut dicetak (hanya umpan balik/poin yang sudah disimpan guru).
+
+## §Sinkron.UbahJenis — peringatan dan pesan hasil di LMS (2026-12-07)
+
+Padanan sisi klien dari §Sinkron.UbahJenis di ANTIREGRESI SDM01Penilaian (logika pembersihan ada di functions repo itu).
+
+1. **`terakhirSinkronRingkas` hanya ditulis Cloud Function.** Klien hanya membacanya (`types/tugas.ts`) dan tidak boleh menulisnya.
+2. **Peringatan «jenis berubah»** di `TugasDetail.tsx` muncul bila `terakhirSinkronRingkas.jenis` dan `jenisPenilaian` sama-sama ada dan berbeda. Tugas lama tanpa ringkasan tidak menampilkan apa pun. Setelah sinkron sukses, tugas dimuat ulang (`ambilTugas`) agar peringatan hilang; kegagalan muat ulang tidak boleh mengubah pesan sukses.
+3. **Field `dibersihkan` dan `cakupan` pada `HasilSinkronNilaiTugas` bersifat opsional** agar klien tetap kompatibel bila function lama masih terpasang. Jangan dijadikan wajib.
+4. **Urutan deploy:** functions DAHULU, baru hosting LMS.
+5. **Belum:** pesan sinkron kuis (`HasilKuisPanel`) belum menampilkan rincian pembersihan/cakupan.

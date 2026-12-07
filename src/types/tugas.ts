@@ -206,6 +206,12 @@ export interface TugasLms {
   jenis: JenisTugas
   /** Tujuan penilaian (SLM/STS/SAS/latihan). Default legacy = slm. */
   jenisPenilaian?: JenisPenilaianTugas
+  /**
+   * Ringkasan sinkron terakhir ke Penilaian (ditulis HANYA oleh Cloud Function `sinkronNilaiTugasLms`).
+   * `jenis` = jenis penilaian saat sinkron terakhir; dipakai untuk mendeteksi tugas yang berpindah jenis
+   * (SLM ↔ STS/SAS) sejak sinkron terakhir (ANTIREGRESI §Sinkron.UbahJenis).
+   */
+  terakhirSinkronRingkas?: { jenis?: string }
   /** Daftar TP yang dilampirkan (boleh lebih dari satu). */
   tpList?: TpTugas[]
   /** Field lama (kompatibilitas baca); prefer `tpList`. */
