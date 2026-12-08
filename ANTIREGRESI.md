@@ -1,5 +1,17 @@
 
 
+## §RekapNilai.IkhtisarTp — penanda TP bernilai & ikhtisar semua TP (2026-12-08a)
+
+1. **Satu sumber deteksi.** Penentuan sumber SLM/STS/SAS satu TP HARUS lewat `pilihSumberSlm` / `pilihSumberStsSas` (`src/lib/rekapNilai.ts`). Dilarang menulis ulang logika pencocokan TP (id ATAU nama TP, `jenisPenilaian`, kelas) di komponen/fitur lain — Ikhtisar dan Detail akan berbeda angka.
+2. **Angka Ikhtisar = angka Detail.** SLM memakai `gabungSumberDenganBobot` + `bangunNilaiSlmSiswa`; STS/SAS memakai rata-rata sederhana (bobot 1) seperti `muatNilaiStsSas`. `ringkasJenisDariNilai` meniru `ringkasNilai` di halaman. Saat Detail selesai dimuat / bobot disimpan, entri TP itu di Ikhtisar ditimpa dari data Detail.
+3. **«Bernilai» = ada ≥1 siswa dengan nilai akhir angka** (bukan sekadar ada tugas/kuis). Sumber ada tanpa nilai = «Belum ada nilai»; tanpa sumber = «Tanpa sumber». Jangan menyamakan ketiganya dan jangan mengisi 0 untuk yang belum dinilai.
+4. **Konteks data.** Efek ikhtisar memakai `konteksData` ({kelas, mapel} saat `tpList`/`siswa` dimuat), BUKAN state `kelas`/`mapel` yang sudah berubah — jika tidak, TP mapel lama dipasangkan ke mapel baru. `konteksData` di-set bersamaan dengan `tpList` & `siswa`.
+5. **Pembatalan.** Efek memakai flag `batal` (cleanup) dan `muatIkhtisarTp` menerima `batal()`; hasil lama tidak boleh menimpa konteks baru. Pemuatan nilai memakai `jalankanBerbatas` (maks 4 paralel) — jangan diganti `Promise.all` semua sumber (lonjakan query Firestore).
+6. **Dedup sumber.** Satu tugas/kuis bisa terhubung ke banyak TP; nilai dimuat sekali per `sumber.id` unik lalu dipakai ulang tiap TP.
+7. **Filter** baru berlaku setelah pemeriksaan selesai (`filterBerlaku`); selama memuat semua TP tampil. TP yang sedang dibuka tetap ada di tab Detail walau tidak cocok filter.
+8. **Jangan mengubah `idBobotSlm`** (ID dokumen `lms_bobot_slm`) — peringatan lint `no-useless-escape` di fungsi itu sengaja dibiarkan; mengubah regex dapat mengubah ID dan memutus bobot tersimpan.
+9. **Tanpa perubahan rules/function:** fitur hanya membaca koleksi yang sudah dipakai Detail (`lms_bobot_slm`, tugas, kuis, nilai tugas, jawaban kuis).
+
 ## §Tugas.RekapSiswa — rekap lintas tugas + PDF per siswa (2026-12-07f / dual cetak 2026-12-07g)
 
 1. **Bukan analisis satu tugas.** Analisis rinci rubrik per tugas tetap di `exportAnalisisTugas.ts` (tab nilai TugasDetail). Rekap ini = matriks **semua tugas guru** untuk satu kelas/siswa (`rekapTugasSiswa.ts` + panel di dashboard).

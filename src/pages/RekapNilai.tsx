@@ -2,8 +2,9 @@
  * Rekap Nilai — pusat agregasi nilai TP (SLM / STS / SAS) per mapel×kelas.
  * Tahap 2: sumber otomatis tugas/kuis, bobot SLM live; daftar kelas×mapel = penugasan + perluasan wali.
  * Belum: tulis cache nilai akhir + Cloud Function sinkron ke Penilaian.
+ * 2026-12-08: Ikhtisar TP (penanda TP bernilai / belum dinilai / tanpa sumber) + filter + tab bertanda.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getTpMapelKelas } from '../lib/tpData'
 import { muatSiswaKelas, type SiswaDasar } from '../lib/siswaAuth'
@@ -18,6 +19,10 @@ import {
   muatNilaiStsSas,
   hitungNilaiBerbobot,
   jumlahPersen,
+  muatIkhtisarTp,
+  ringkasJenisDariNilai,
+  type IkhtisarTp,
+  type RingkasJenisTp,
 } from '../lib/rekapNilai'
 import { daftarRuangKelas } from '../lib/kelasLms'
 import { muatRuangGuru } from '../lib/ruangGuru'
@@ -72,6 +77,57 @@ function ringkasNilai(nilai: NilaiSiswaTp[] | null): {
   }
 }
 
+type FilterTp = 'semua' | 'bernilai' | 'belum' | 'kosong'
+type StatusTp = 'memuat' | 'bernilai' | 'belum' | 'kosong' | 'takTahu'
+type Tampilan = 'ikhtisar' | 'detail'
+
+const JENIS_URUT: SubTab[] = ['slm', 'sts', 'sas']
+
+/** Status TP dari ikhtisar: bernilai = ada ≥1 nilai; belum = ada sumber tapi belum ada nilai; kosong = tanpa sumber. */
+function statusTp(ik: IkhtisarTp | undefined, sedangMemuat: boolean): StatusTp {
+  if (!ik) return sedangMemuat ? 'memuat' : 'takTahu'
+  const adaSumber = ik.slm.jumlahSumber + ik.sts.jumlahSumber + ik.sas.jumlahSumber > 0
+  if (!adaSumber) return 'kosong'
+  if (!ik.nilaiDimuat) return sedangMemuat ? 'memuat' : 'takTahu'
+  return ik.slm.terisi + ik.sts.terisi + ik.sas.terisi > 0 ? 'bernilai' : 'belum'
+}
+
+const LABEL_STATUS: Record<StatusTp, string> = {
+  memuat: 'Memeriksa…',
+  bernilai: 'Ada nilai',
+  belum: 'Belum ada nilai',
+  kosong: 'Tanpa sumber',
+  takTahu: 'Belum diperiksa',
+}
+
+function statusDotClass(st: StatusTp): string {
+  switch (st) {
+    case 'bernilai':
+      return 'bg-emerald-500'
+    case 'belum':
+      return 'bg-amber-400'
+    case 'kosong':
+      return 'bg-white ring-1 ring-slate-300'
+    case 'memuat':
+      return 'bg-sky-300 animate-pulse'
+    default:
+      return 'bg-slate-200'
+  }
+}
+
+function statusChipClass(st: StatusTp): string {
+  switch (st) {
+    case 'bernilai':
+      return 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80'
+    case 'belum':
+      return 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
+    case 'memuat':
+      return 'bg-sky-50 text-sky-800 ring-1 ring-sky-200/80'
+    default:
+      return 'bg-slate-100 text-slate-500 ring-1 ring-slate-200/80'
+  }
+}
+
 export default function RekapNilai() {
   const { profil } = useAuth()
 
@@ -122,6 +178,15 @@ export default function RekapNilai() {
   const [busyNilai, setBusyNilai] = useState(false)
   const [pesan, setPesan] = useState('')
 
+  // Ikhtisar semua TP (penanda TP bernilai)
+  /** kelas×mapel yang datanya (tpList/siswa) sedang tampil — mencegah ikhtisar memakai TP lama. */
+  const [konteksData, setKonteksData] = useState<{ kelas: string; mapel: string } | null>(null)
+  const [ikhtisar, setIkhtisar] = useState<Record<string, IkhtisarTp> | null>(null)
+  const [busyIkhtisar, setBusyIkhtisar] = useState(false)
+  const [tampilan, setTampilan] = useState<Tampilan>('ikhtisar')
+  const [filterTp, setFilterTp] = useState<FilterTp>('semua')
+  const tabAktifRef = useRef<HTMLButtonElement | null>(null)
+
   // SLM state
   const [sumberSlm, setSumberSlm] = useState<SumberNilaiSlm[]>([])
   const [nilaiSlm, setNilaiSlm] = useState<NilaiSiswaTp[] | null>(null)
@@ -161,6 +226,7 @@ export default function RekapNilai() {
       setTpList([])
       setSiswa([])
       setTpAktifId(null)
+      setKonteksData(null)
       return
     }
     setBusy(true)
@@ -172,6 +238,7 @@ export default function RekapNilai() {
       ])
       setTpList(tps)
       setSiswa(roster)
+      setKonteksData({ kelas, mapel })
       setTpAktifId((prev) => {
         if (prev && tps.some((t) => t.id === prev)) return prev
         return tps[0]?.id ?? null
@@ -179,6 +246,7 @@ export default function RekapNilai() {
     } catch (e) {
       setTpList([])
       setSiswa([])
+      setKonteksData(null)
       setError(e instanceof Error ? e.message : 'Gagal memuat TP / roster siswa.')
     } finally {
       setBusy(false)
@@ -212,6 +280,7 @@ export default function RekapNilai() {
     try {
       const roster = siswa.map((s) => ({ id: s.id, nama: s.nama }))
 
+      let nSlm: NilaiSiswaTp[] | null = null
       // SLM
       const [terdeteksi, bobotDok] = await Promise.all([
         temukanSumberSlm(kelas, mapel, tpAktifId, tpAktif?.namaTp),
@@ -221,27 +290,47 @@ export default function RekapNilai() {
       setSumberSlm(sumber)
       if (sumber.length) {
         const perSrc = await muatNilaiPerSumberSlm(kelas, mapel, sumber)
-        setNilaiSlm(bangunNilaiSlmSiswa(roster, sumber, perSrc))
+        nSlm = bangunNilaiSlmSiswa(roster, sumber, perSrc)
+        setNilaiSlm(nSlm)
       } else {
-        setNilaiSlm(
-          roster.map((s) => ({
-            siswaId: s.id,
-            siswaNama: s.nama,
-            perSumber: {},
-            nilaiAkhir: null,
-          })),
-        )
+        nSlm = roster.map((s) => ({
+          siswaId: s.id,
+          siswaNama: s.nama,
+          perSumber: {},
+          nilaiAkhir: null,
+        }))
+        setNilaiSlm(nSlm)
       }
 
       // STS
       const srcSts = await temukanSumberStsSas(kelas, mapel, tpAktifId, 'sts', tpAktif?.namaTp)
       setSumberSts(srcSts)
-      setNilaiSts(await muatNilaiStsSas(kelas, mapel, srcSts, roster))
+      const nSts = await muatNilaiStsSas(kelas, mapel, srcSts, roster)
+      setNilaiSts(nSts)
 
       // SAS
       const srcSas = await temukanSumberStsSas(kelas, mapel, tpAktifId, 'sas', tpAktif?.namaTp)
       setSumberSas(srcSas)
-      setNilaiSas(await muatNilaiStsSas(kelas, mapel, srcSas, roster))
+      const nSas = await muatNilaiStsSas(kelas, mapel, srcSas, roster)
+      setNilaiSas(nSas)
+
+      // Selaraskan ikhtisar dengan data detail yang baru dimuat (angka selalu sama dengan tab detail).
+      const tpIdIni = tpAktifId
+      const jumlah = roster.length
+      setIkhtisar((prev) =>
+        prev
+          ? {
+              ...prev,
+              [tpIdIni]: {
+                tpId: tpIdIni,
+                slm: ringkasJenisDariNilai(sumber.length, nSlm, jumlah),
+                sts: ringkasJenisDariNilai(srcSts.length, nSts, jumlah),
+                sas: ringkasJenisDariNilai(srcSas.length, nSas, jumlah),
+                nilaiDimuat: true,
+              },
+            }
+          : prev,
+      )
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memuat nilai TP.')
       setNilaiSlm(null)
@@ -255,6 +344,112 @@ export default function RekapNilai() {
   useEffect(() => {
     void muatNilaiTp()
   }, [muatNilaiTp])
+
+  // Ikhtisar semua TP: dimuat otomatis setiap daftar TP/roster berubah (juga saat «Muat ulang»).
+  useEffect(() => {
+    if (!konteksData || !tpList || !siswa || tpList.length === 0) {
+      setIkhtisar(null)
+      setBusyIkhtisar(false)
+      return
+    }
+    let batal = false
+    setIkhtisar(null)
+    setBusyIkhtisar(true)
+    ;(async () => {
+      try {
+        const hasil = await muatIkhtisarTp({
+          kelas: konteksData.kelas,
+          mapel: konteksData.mapel,
+          tpList: tpList.map((t) => ({ id: t.id, namaTp: t.namaTp })),
+          siswa: siswa.map((x) => ({ id: x.id, nama: x.nama })),
+          onSebagian: (h) => {
+            if (!batal) setIkhtisar(h)
+          },
+          batal: () => batal,
+        })
+        if (!batal) setIkhtisar(hasil)
+      } catch (e) {
+        console.warn('Ikhtisar TP gagal dimuat:', e)
+      } finally {
+        if (!batal) setBusyIkhtisar(false)
+      }
+    })()
+    return () => {
+      batal = true
+    }
+  }, [konteksData, tpList, siswa])
+
+  const statusPerTp = useMemo(() => {
+    const m = new Map<string, StatusTp>()
+    for (const t of tpList ?? []) m.set(t.id, statusTp(ikhtisar?.[t.id], busyIkhtisar))
+    return m
+  }, [tpList, ikhtisar, busyIkhtisar])
+
+  const hitungStatus = useMemo(() => {
+    const c = { semua: 0, bernilai: 0, belum: 0, kosong: 0 }
+    for (const st of statusPerTp.values()) {
+      c.semua += 1
+      if (st === 'bernilai') c.bernilai += 1
+      else if (st === 'belum') c.belum += 1
+      else if (st === 'kosong') c.kosong += 1
+    }
+    return c
+  }, [statusPerTp])
+
+  /** Filter baru berlaku setelah pemeriksaan selesai — saat memuat, semua TP tetap tampil. */
+  const filterBerlaku: FilterTp = busyIkhtisar || !ikhtisar ? 'semua' : filterTp
+
+  const tpIkhtisar = useMemo(
+    () =>
+      (tpList ?? []).filter(
+        (t) => filterBerlaku === 'semua' || statusPerTp.get(t.id) === filterBerlaku,
+      ),
+    [tpList, statusPerTp, filterBerlaku],
+  )
+
+  /** Tab detail: sama dengan filter, tetapi TP yang sedang dibuka tidak boleh hilang dari tab. */
+  const tpTab = useMemo(
+    () =>
+      (tpList ?? []).filter(
+        (t) =>
+          filterBerlaku === 'semua' ||
+          statusPerTp.get(t.id) === filterBerlaku ||
+          t.id === tpAktifId,
+      ),
+    [tpList, statusPerTp, filterBerlaku, tpAktifId],
+  )
+
+  /** Jenis penilaian pertama yang punya nilai (lalu yang punya sumber) agar detail langsung relevan. */
+  const jenisAwal = useCallback(
+    (tpId: string): SubTab => {
+      const ik = ikhtisar?.[tpId]
+      if (!ik) return 'slm'
+      const denganNilai = JENIS_URUT.find((j) => ik[j].terisi > 0)
+      if (denganNilai) return denganNilai
+      const denganSumber = JENIS_URUT.find((j) => ik[j].jumlahSumber > 0)
+      return denganSumber ?? 'slm'
+    },
+    [ikhtisar],
+  )
+
+  const bukaDetailTp = (tpId: string, jenis?: SubTab) => {
+    setTpAktifId(tpId)
+    setSubTab(jenis ?? jenisAwal(tpId))
+    setTampilan('detail')
+  }
+
+  const geserTp = (arah: -1 | 1) => {
+    if (!tpTab.length) return
+    const i = tpTab.findIndex((t) => t.id === tpAktifId)
+    const berikut = tpTab[i + arah]
+    if (berikut) bukaDetailTp(berikut.id)
+  }
+
+  // Tab TP aktif selalu terlihat saat daftar TP panjang (geser horizontal otomatis).
+  useEffect(() => {
+    if (tampilan !== 'detail') return
+    tabAktifRef.current?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [tpAktifId, tampilan])
 
   const ubahBobot = (sumberId: string, bobotBaru: number) => {
     setSumberSlm((prev) =>
@@ -311,6 +506,18 @@ export default function RekapNilai() {
       })
       setBobotDirty(false)
       setPesan('Bobot SLM disimpan.')
+      // Bobot berubah → rata-rata SLM di ikhtisar ikut diperbarui.
+      const idTp = tpAktifId
+      setIkhtisar((prev) => {
+        if (!prev || !prev[idTp] || !nilaiSlm) return prev
+        return {
+          ...prev,
+          [idTp]: {
+            ...prev[idTp],
+            slm: ringkasJenisDariNilai(sumberSlm.length, nilaiSlm, siswa?.length ?? nilaiSlm.length),
+          },
+        }
+      })
     } catch (e) {
       setError(
         e instanceof Error
@@ -473,31 +680,153 @@ export default function RekapNilai() {
 
       {tpList && tpList.length > 0 && (
         <>
-          {/* TP tabs */}
-          <div
-            className="lms-tabs overflow-x-auto pb-px"
-            role="tablist"
-            aria-label="Tujuan Pembelajaran"
-          >
-            {tpList.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tpAktifId === t.id}
-                onClick={() => {
-                  setTpAktifId(t.id)
-                  setSubTab('slm')
-                }}
-                className={`lms-tab whitespace-nowrap ${tpAktifId === t.id ? 'lms-tab--active' : ''}`}
-                title={t.namaTp}
-              >
-                TP {t.nomorTp || '—'}
-              </button>
-            ))}
+          {/* Toolbar: pilih tampilan + filter status TP */}
+          <div className="card-soft flex flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-3 sm:px-4">
+            <div
+              className="inline-flex rounded-lg bg-slate-100 p-0.5"
+              role="tablist"
+              aria-label="Tampilan rekap"
+            >
+              {(
+                [
+                  ['ikhtisar', 'Ikhtisar TP'],
+                  ['detail', 'Detail TP'],
+                ] as [Tampilan, string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={tampilan === k}
+                  onClick={() => setTampilan(k)}
+                  className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+                    tampilan === k
+                      ? 'bg-white text-muh-800 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Saring TP">
+              {(
+                [
+                  ['semua', 'Semua', hitungStatus.semua],
+                  ['bernilai', 'Ada nilai', hitungStatus.bernilai],
+                  ['belum', 'Belum ada nilai', hitungStatus.belum],
+                  ['kosong', 'Tanpa sumber', hitungStatus.kosong],
+                ] as [FilterTp, string, number][]
+              ).map(([k, label, n]) => {
+                const aktif = filterTp === k
+                const terkunci = busyIkhtisar && k !== 'semua'
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={aktif}
+                    disabled={terkunci}
+                    onClick={() => setFilterTp(k)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition-colors disabled:opacity-50 ${
+                      aktif
+                        ? 'bg-muh-600 text-white ring-muh-600'
+                        : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {k !== 'semua' && (
+                      <span
+                        className={`h-2 w-2 rounded-full ${statusDotClass(k)}`}
+                        aria-hidden
+                      />
+                    )}
+                    {label}
+                    <span
+                      className={`tabular-nums ${aktif ? 'text-white/80' : 'text-slate-400'}`}
+                    >
+                      {busyIkhtisar && k !== 'semua' ? '…' : n}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {busyIkhtisar && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                <Spinner small /> Memeriksa nilai semua TP…
+              </span>
+            )}
           </div>
 
-          {tpAktif && (
+          {tampilan === 'ikhtisar' && (
+            <IkhtisarTabel
+              tpList={tpIkhtisar}
+              ikhtisar={ikhtisar}
+              statusPerTp={statusPerTp}
+              dimuat={!busyIkhtisar}
+              tpAktifId={tpAktifId}
+              onBuka={bukaDetailTp}
+              adaFilter={filterBerlaku !== 'semua'}
+            />
+          )}
+
+          {tampilan === 'detail' && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="lms-btn-secondary shrink-0 px-2.5 text-sm"
+                aria-label="TP sebelumnya"
+                disabled={tpTab.findIndex((t) => t.id === tpAktifId) <= 0}
+                onClick={() => geserTp(-1)}
+              >
+                ‹
+              </button>
+              <div
+                className="lms-tabs min-w-0 flex-1 overflow-x-auto pb-px"
+                role="tablist"
+                aria-label="Tujuan Pembelajaran"
+              >
+                {tpTab.map((t) => {
+                  const st = statusPerTp.get(t.id) ?? 'takTahu'
+                  return (
+                    <button
+                      key={t.id}
+                      ref={tpAktifId === t.id ? tabAktifRef : undefined}
+                      type="button"
+                      role="tab"
+                      aria-selected={tpAktifId === t.id}
+                      onClick={() => bukaDetailTp(t.id)}
+                      className={`lms-tab whitespace-nowrap ${tpAktifId === t.id ? 'lms-tab--active' : ''}`}
+                      title={`${t.namaTp} — ${LABEL_STATUS[st]}`}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass(st)}`}
+                          aria-hidden
+                        />
+                        TP {t.nomorTp || '—'}
+                        <span className="sr-only">({LABEL_STATUS[st]})</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <button
+                type="button"
+                className="lms-btn-secondary shrink-0 px-2.5 text-sm"
+                aria-label="TP berikutnya"
+                disabled={(() => {
+                  const i = tpTab.findIndex((t) => t.id === tpAktifId)
+                  return i < 0 || i >= tpTab.length - 1
+                })()}
+                onClick={() => geserTp(1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
+
+          {tampilan === 'detail' && tpAktif && (
             <div className="space-y-4">
               {/* Konteks TP */}
               <div className="card-soft overflow-hidden">
@@ -772,6 +1101,158 @@ export default function RekapNilai() {
             </p>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function SelJenis({ r, dimuat }: { r: RingkasJenisTp; dimuat: boolean }) {
+  if (r.jumlahSumber === 0) {
+    return (
+      <span className="text-slate-300" title="Belum ada sumber (tugas/kuis) untuk jenis ini">
+        —
+      </span>
+    )
+  }
+  if (!dimuat) return <Spinner small />
+  if (r.terisi === 0) {
+    return (
+      <span className="inline-flex flex-col items-center leading-tight">
+        <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80">
+          Belum dinilai
+        </span>
+        <span className="mt-0.5 text-[10px] text-slate-400">{r.jumlahSumber} sumber</span>
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex flex-col items-center leading-tight">
+      <span
+        className={`inline-flex min-w-[2.5rem] justify-center rounded-md px-2 py-0.5 text-sm font-bold tabular-nums ${skorBadgeClass(r.rata)}`}
+      >
+        {formatNilai(r.rata)}
+      </span>
+      <span className="mt-0.5 text-[10px] tabular-nums text-slate-500">
+        {r.terisi}/{r.total} siswa
+      </span>
+    </span>
+  )
+}
+
+function IkhtisarTabel({
+  tpList,
+  ikhtisar,
+  statusPerTp,
+  dimuat,
+  tpAktifId,
+  onBuka,
+  adaFilter,
+}: {
+  tpList: { id: string; nomorTp?: number | string; namaTp: string }[]
+  ikhtisar: Record<string, IkhtisarTp> | null
+  statusPerTp: Map<string, StatusTp>
+  dimuat: boolean
+  tpAktifId: string | null
+  onBuka: (tpId: string, jenis?: SubTab) => void
+  adaFilter: boolean
+}) {
+  if (tpList.length === 0) {
+    return (
+      <div className="lms-empty">
+        <p className="font-medium text-slate-800">
+          {adaFilter ? 'Tidak ada TP pada kategori ini' : 'Belum ada TP'}
+        </p>
+        {adaFilter && (
+          <p className="mx-auto mt-1 max-w-md text-sm">
+            Pilih «Semua» untuk menampilkan seluruh TP mapel ini.
+          </p>
+        )}
+      </div>
+    )
+  }
+  const kosongJenis: RingkasJenisTp = { jumlahSumber: 0, terisi: 0, total: 0, rata: null }
+  return (
+    <div className="card-soft overflow-hidden">
+      <div className="border-b border-slate-100 px-4 py-2.5 text-xs text-muted">
+        Klik baris TP atau angka nilai untuk membuka detail. Rata-rata dihitung dari siswa yang
+        sudah punya nilai; «—» berarti belum ada tugas/kuis yang terhubung ke TP itu.
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50/90 text-left text-[11px] uppercase tracking-wide text-slate-500">
+              <th className="sticky left-0 z-10 min-w-[14rem] bg-slate-50/95 px-3 py-2.5 font-semibold">
+                Tujuan Pembelajaran
+              </th>
+              {JENIS_URUT.map((j) => (
+                <th key={j} className="px-3 py-2.5 text-center font-semibold">
+                  {NAMA_JENIS_NILAI_TP[j]}
+                </th>
+              ))}
+              <th className="px-3 py-2.5 text-center font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tpList.map((t) => {
+              const ik = ikhtisar?.[t.id]
+              const st = statusPerTp.get(t.id) ?? 'takTahu'
+              return (
+                <tr
+                  key={t.id}
+                  onClick={() => onBuka(t.id)}
+                  className={`cursor-pointer border-b border-slate-100 transition-colors last:border-0 hover:bg-muh-50/40 ${
+                    tpAktifId === t.id ? 'bg-muh-50/30' : ''
+                  }`}
+                >
+                  <td className="sticky left-0 z-10 bg-white px-3 py-2.5">
+                    <button
+                      type="button"
+                      className="flex w-full items-start gap-2 text-left"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onBuka(t.id)
+                      }}
+                    >
+                      <span
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${statusDotClass(st)}`}
+                        aria-hidden
+                      />
+                      <span className="min-w-0">
+                        <span className="text-xs font-bold text-muh-700">TP {t.nomorTp || '—'}</span>
+                        <span
+                          className="mt-0.5 line-clamp-2 block text-sm font-medium leading-snug text-slate-800"
+                          title={t.namaTp}
+                        >
+                          {t.namaTp}
+                        </span>
+                      </span>
+                    </button>
+                  </td>
+                  {JENIS_URUT.map((j) => (
+                    <td
+                      key={j}
+                      className="px-3 py-2.5 text-center"
+                      onClick={(e) => {
+                        if (!ik || ik[j].jumlahSumber === 0) return
+                        e.stopPropagation()
+                        onBuka(t.id, j)
+                      }}
+                    >
+                      <SelJenis r={ik?.[j] ?? kosongJenis} dimuat={dimuat && !!ik?.nilaiDimuat} />
+                    </td>
+                  ))}
+                  <td className="px-3 py-2.5 text-center">
+                    <span
+                      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusChipClass(st)}`}
+                    >
+                      {LABEL_STATUS[st]}
+                    </span>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   )

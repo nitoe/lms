@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-08a — Rekap Nilai: Ikhtisar TP + penanda TP yang sudah/belum bernilai (basis: package.json 0.1.0)
+
+- **Masalah:** guru harus membuka TP satu per satu untuk tahu TP mana yang sudah punya nilai.
+- **Tab baru «Ikhtisar TP» (default):** tabel semua TP mapel×kelas dengan kolom SLM / STS / SAS (rata-rata + jumlah siswa terisi, mis. `27/30 siswa`) dan chip status **Ada nilai / Belum ada nilai / Tanpa sumber**. Klik baris atau angka → membuka Detail TP pada jenis yang relevan. «—» = belum ada tugas/kuis terhubung; «Belum dinilai» = sumber ada tetapi belum ada nilai.
+- **Penanda di tab TP (Detail TP):** titik warna hijau (ada nilai), kuning (sumber ada, belum dinilai), kosong (tanpa sumber), biru berdenyut (sedang diperiksa). Ditambah tombol ‹ › antar-TP, tab aktif otomatis tergeser ke tengah, dan pembuka detail langsung memilih jenis (SLM/STS/SAS) yang sudah bernilai.
+- **Filter status:** Semua / Ada nilai / Belum ada nilai / Tanpa sumber (dengan hitungan) — berlaku di Ikhtisar dan tab Detail (TP yang sedang dibuka tidak ikut hilang dari tab).
+- **Pemuatan:** daftar tugas/kuis dimuat SEKALI untuk semua TP, nilai tiap sumber unik dimuat paralel terbatas (4). Penanda «ada sumber» muncul lebih dulu, angka nilai menyusul. Angka di Ikhtisar selalu diselaraskan dengan tab Detail (dimuat ulang saat TP dibuka / bobot SLM disimpan).
+- **Refaktor tanpa ubah perilaku:** `temukanSumberSlm` & `temukanSumberStsSas` kini memanggil fungsi murni `pilihSumberSlm` / `pilihSumberStsSas` yang juga dipakai Ikhtisar.
+- File: `src/lib/rekapNilai.ts`, `src/pages/RekapNilai.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`. Deploy hosting LMS saja (tanpa perubahan rules/function).
+- Antiregresi: §RekapNilai.IkhtisarTp.
+
 ## 2026-12-07g — Rekap tugas PDF: dua versi cetak (lengkap & ringkas hemat kertas) (basis: package.json 0.1.0)
 
 - **Versi lengkap (default):** sama seperti 2026-12-07f — status, nilai, predikat, **catatan pengumpulan** (kelompok / unggah guru), dan **umpan balik guru**.

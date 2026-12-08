@@ -167,31 +167,32 @@ function samaKelas(kelas: string, k: { kelas?: string; kelasList?: string[] }): 
 }
 
 /**
- * Temukan sumber SLM untuk satu TP: tugas yang terhubung TP + kuis jenis=slm.
- * Tidak memuat nilai — hanya metadata sumber.
- * Termasuk tugas/kuis buatan guru ini yang mapel utamanya berbeda (proyek lintas mapel)
- * dan yang TP-nya disimpan lewat nama.
+ * Gabungkan daftar tugas/kuis dari beberapa sumber query (tanpa duplikat) lalu saring kelas.
+ * Dipakai bersama oleh detail TP dan Ikhtisar TP agar deteksi sumber SELALU identik.
  */
-export async function temukanSumberSlm(
-  kelas: string,
-  mapel: string,
-  tpId: string,
-  tpNama?: string,
-): Promise<SumberNilaiSlm[]> {
-  const kelasU = String(kelas).toUpperCase()
-  const [tugasA, tugasB, kuisA, kuisB] = await Promise.all([
-    daftarTugas(kelasU, mapel).catch(() => [] as TugasLms[]),
-    daftarTugasGuru([{ kelas: kelasU, mapel }]).catch(() => [] as TugasLms[]),
-    daftarKuis(kelasU, mapel).catch(() => [] as KuisLms[]),
-    daftarKuisDibuatOleh().catch(() => [] as KuisLms[]),
-  ])
+function gabungTugasKuisSlm(
+  kelasU: string,
+  tugasA: TugasLms[],
+  tugasB: TugasLms[],
+  kuisA: KuisLms[],
+  kuisB: KuisLms[],
+): { tugasList: TugasLms[]; kuisList: KuisLms[] } {
   const tugasList = [...new Map([...tugasA, ...tugasB].map((t) => [t.id, t])).values()].filter((t) =>
     samaKelas(kelasU, t),
   )
   const kuisList = [...new Map([...kuisA, ...kuisB].map((k) => [k.id, k])).values()].filter((k) =>
     samaKelas(kelasU, k),
   )
+  return { tugasList, kuisList }
+}
 
+/** Pilih sumber SLM satu TP dari daftar tugas/kuis yang sudah dimuat (fungsi murni). */
+function pilihSumberSlm(
+  tugasList: TugasLms[],
+  kuisList: KuisLms[],
+  tpId: string,
+  tpNama?: string,
+): SumberNilaiSlm[] {
   const sumber: SumberNilaiSlm[] = []
 
   for (const t of tugasList) {
@@ -229,6 +230,29 @@ export async function temukanSumberSlm(
     return a.judul.localeCompare(b.judul, 'id')
   })
   return sumber
+}
+
+/**
+ * Temukan sumber SLM untuk satu TP: tugas yang terhubung TP + kuis jenis=slm.
+ * Tidak memuat nilai — hanya metadata sumber.
+ * Termasuk tugas/kuis buatan guru ini yang mapel utamanya berbeda (proyek lintas mapel)
+ * dan yang TP-nya disimpan lewat nama.
+ */
+export async function temukanSumberSlm(
+  kelas: string,
+  mapel: string,
+  tpId: string,
+  tpNama?: string,
+): Promise<SumberNilaiSlm[]> {
+  const kelasU = String(kelas).toUpperCase()
+  const [tugasA, tugasB, kuisA, kuisB] = await Promise.all([
+    daftarTugas(kelasU, mapel).catch(() => [] as TugasLms[]),
+    daftarTugasGuru([{ kelas: kelasU, mapel }]).catch(() => [] as TugasLms[]),
+    daftarKuis(kelasU, mapel).catch(() => [] as KuisLms[]),
+    daftarKuisDibuatOleh().catch(() => [] as KuisLms[]),
+  ])
+  const { tugasList, kuisList } = gabungTugasKuisSlm(kelasU, tugasA, tugasB, kuisA, kuisB)
+  return pilihSumberSlm(tugasList, kuisList, tpId, tpNama)
 }
 
 /** Muat dokumen bobot SLM; null jika belum ada. */
@@ -412,22 +436,14 @@ export function bangunNilaiSlmSiswa(
   })
 }
 
-/**
- * Temukan kuis STS atau SAS yang terhubung ke TP (atau semua STS/SAS mapel×kelas
- * jika kuis multi-TP / tanpa filter ketat — prioritaskan yang memuat tpId).
- */
-export async function temukanSumberStsSas(
-  kelas: string,
-  mapel: string,
+/** Pilih sumber STS/SAS satu TP dari daftar kuis/tugas yang sudah dimuat (fungsi murni). */
+function pilihSumberStsSas(
+  kuisList: KuisLms[],
+  tugasList: TugasLms[],
   tpId: string,
   jenis: 'sts' | 'sas',
   tpNama?: string,
-): Promise<SumberNilaiSlm[]> {
-  const kelasU = String(kelas).toUpperCase()
-  const [kuisList, tugasList] = await Promise.all([
-    daftarKuis(kelasU, mapel).catch(() => [] as KuisLms[]),
-    daftarTugas(kelasU, mapel).catch(() => [] as TugasLms[]),
-  ])
+): SumberNilaiSlm[] {
   const sumber: SumberNilaiSlm[] = []
 
   for (const k of kuisList) {
@@ -460,6 +476,25 @@ export async function temukanSumberStsSas(
 }
 
 /**
+ * Temukan kuis STS atau SAS yang terhubung ke TP (atau semua STS/SAS mapel×kelas
+ * jika kuis multi-TP / tanpa filter ketat — prioritaskan yang memuat tpId).
+ */
+export async function temukanSumberStsSas(
+  kelas: string,
+  mapel: string,
+  tpId: string,
+  jenis: 'sts' | 'sas',
+  tpNama?: string,
+): Promise<SumberNilaiSlm[]> {
+  const kelasU = String(kelas).toUpperCase()
+  const [kuisList, tugasList] = await Promise.all([
+    daftarKuis(kelasU, mapel).catch(() => [] as KuisLms[]),
+    daftarTugas(kelasU, mapel).catch(() => [] as TugasLms[]),
+  ])
+  return pilihSumberStsSas(kuisList, tugasList, tpId, jenis, tpNama)
+}
+
+/**
  * Nilai STS/SAS per siswa. Jika banyak sumber, rata-rata sederhana
  * (biasanya hanya satu event).
  */
@@ -489,4 +524,175 @@ export type RingkasRekapTp = {
   nilaiSlm: number | null
   nilaiSts: number | null
   nilaiSas: number | null
+}
+
+// ───────────────────────── Ikhtisar semua TP (penanda TP bernilai) ─────────────────────────
+
+/** Ringkasan satu jenis (SLM/STS/SAS) pada satu TP. */
+export type RingkasJenisTp = {
+  /** Jumlah sumber (tugas/kuis) yang terhubung ke TP untuk jenis ini. */
+  jumlahSumber: number
+  /** Siswa yang sudah punya nilai akhir (angka). */
+  terisi: number
+  /** Jumlah siswa pada roster kelas. */
+  total: number
+  /** Rata-rata nilai akhir siswa yang terisi (1 desimal); null jika belum ada nilai. */
+  rata: number | null
+}
+
+/** Ikhtisar satu TP: tiga jenis penilaian sekaligus. */
+export type IkhtisarTp = {
+  tpId: string
+  slm: RingkasJenisTp
+  sts: RingkasJenisTp
+  sas: RingkasJenisTp
+  /** false = baru tahu ada/tidaknya sumber; nilai belum dihitung. */
+  nilaiDimuat: boolean
+}
+
+/** Ringkas daftar nilai akhir siswa menjadi RingkasJenisTp (logika sama dengan tabel detail). */
+export function ringkasJenisDariNilai(
+  jumlahSumber: number,
+  nilai: NilaiSiswaTp[] | null,
+  totalSiswa?: number,
+): RingkasJenisTp {
+  const total = typeof totalSiswa === 'number' ? totalSiswa : (nilai?.length ?? 0)
+  const angka = (nilai ?? [])
+    .map((r) => r.nilaiAkhir)
+    .filter((n): n is number => typeof n === 'number' && !Number.isNaN(n))
+  if (!angka.length) return { jumlahSumber, terisi: 0, total, rata: null }
+  const sum = angka.reduce((a, b) => a + b, 0)
+  return {
+    jumlahSumber,
+    terisi: angka.length,
+    total,
+    rata: Math.round((sum / angka.length) * 10) / 10,
+  }
+}
+
+/** Jalankan fn untuk semua item dengan paralelisme terbatas (hemat kuota Firestore). */
+async function jalankanBerbatas<T>(
+  items: T[],
+  batas: number,
+  fn: (x: T) => Promise<void>,
+  batal?: () => boolean,
+): Promise<void> {
+  let idx = 0
+  const pekerja = Array.from({ length: Math.max(1, Math.min(batas, items.length)) }, async () => {
+    while (idx < items.length) {
+      if (batal?.()) return
+      const x = items[idx++]
+      await fn(x)
+    }
+  })
+  await Promise.all(pekerja)
+}
+
+/**
+ * Muat ikhtisar SEMUA TP satu mapel×kelas dalam dua tahap:
+ * 1) daftar tugas/kuis dimuat SEKALI lalu sumber tiap TP dipilih lewat fungsi murni yang sama dengan
+ *    detail TP (cepat → penanda «ada sumber» muncul lebih dulu, lewat onSebagian);
+ * 2) bobot SLM per TP + nilai tiap sumber unik dimuat (paralel terbatas) → rata-rata & jumlah terisi.
+ * Hasil akhir identik dengan angka di tab detail karena memakai fungsi hitung yang sama.
+ */
+export async function muatIkhtisarTp(input: {
+  kelas: string
+  mapel: string
+  tpList: { id: string; namaTp?: string }[]
+  siswa: { id: string; nama: string }[]
+  onSebagian?: (hasil: Record<string, IkhtisarTp>) => void
+  batal?: () => boolean
+}): Promise<Record<string, IkhtisarTp>> {
+  const { kelas, mapel, tpList, siswa, onSebagian, batal } = input
+  const kelasU = String(kelas).toUpperCase()
+  const totalSiswa = siswa.length
+
+  const [tugasA, tugasB, kuisA, kuisB] = await Promise.all([
+    daftarTugas(kelasU, mapel).catch(() => [] as TugasLms[]),
+    daftarTugasGuru([{ kelas: kelasU, mapel }]).catch(() => [] as TugasLms[]),
+    daftarKuis(kelasU, mapel).catch(() => [] as KuisLms[]),
+    daftarKuisDibuatOleh().catch(() => [] as KuisLms[]),
+  ])
+  const { tugasList, kuisList } = gabungTugasKuisSlm(kelasU, tugasA, tugasB, kuisA, kuisB)
+
+  const sumberTp = new Map<
+    string,
+    { slm: SumberNilaiSlm[]; sts: SumberNilaiSlm[]; sas: SumberNilaiSlm[] }
+  >()
+  const hasil: Record<string, IkhtisarTp> = {}
+  const kosong = (n: number): RingkasJenisTp => ({ jumlahSumber: n, terisi: 0, total: totalSiswa, rata: null })
+
+  for (const tp of tpList) {
+    const slm = pilihSumberSlm(tugasList, kuisList, tp.id, tp.namaTp)
+    // STS/SAS memakai daftar mapel×kelas saja (sama dengan temukanSumberStsSas).
+    const sts = pilihSumberStsSas(kuisA, tugasA, tp.id, 'sts', tp.namaTp)
+    const sas = pilihSumberStsSas(kuisA, tugasA, tp.id, 'sas', tp.namaTp)
+    sumberTp.set(tp.id, { slm, sts, sas })
+    hasil[tp.id] = {
+      tpId: tp.id,
+      slm: kosong(slm.length),
+      sts: kosong(sts.length),
+      sas: kosong(sas.length),
+      nilaiDimuat: false,
+    }
+  }
+  if (batal?.()) return hasil
+  onSebagian?.({ ...hasil })
+
+  // Tahap 2a: bobot SLM per TP (hanya TP yang punya sumber SLM).
+  const bobotTp = new Map<string, BobotSlmDok | null>()
+  await jalankanBerbatas(
+    tpList.filter((tp) => (sumberTp.get(tp.id)?.slm.length ?? 0) > 0),
+    4,
+    async (tp) => {
+      bobotTp.set(tp.id, await muatBobotSlm(kelasU, mapel, tp.id))
+    },
+    batal,
+  )
+  if (batal?.()) return hasil
+
+  // Tahap 2b: nilai tiap sumber UNIK (satu tugas/kuis bisa terhubung ke banyak TP).
+  const unik = new Map<string, SumberNilaiSlm>()
+  for (const v of sumberTp.values()) {
+    for (const s of [...v.slm, ...v.sts, ...v.sas]) if (!unik.has(s.id)) unik.set(s.id, s)
+  }
+  const nilaiPerSumber: Record<string, Record<string, number | null>> = {}
+  await jalankanBerbatas(
+    [...unik.values()],
+    4,
+    async (s) => {
+      const part = await muatNilaiPerSumberSlm(kelasU, mapel, [s])
+      nilaiPerSumber[s.id] = part[s.id] ?? {}
+    },
+    batal,
+  )
+  if (batal?.()) return hasil
+
+  for (const tp of tpList) {
+    const v = sumberTp.get(tp.id)
+    if (!v) continue
+    const roster = siswa.map((x) => ({ id: x.id, nama: x.nama }))
+
+    const slmBerbobot = gabungSumberDenganBobot(v.slm, bobotTp.get(tp.id) ?? null)
+    const nilaiSlm = slmBerbobot.length
+      ? bangunNilaiSlmSiswa(roster, slmBerbobot, nilaiPerSumber)
+      : null
+    const rataSederhana = (src: SumberNilaiSlm[]) =>
+      src.length
+        ? bangunNilaiSlmSiswa(
+            roster,
+            src.map((s) => ({ ...s, bobot: 1 })),
+            nilaiPerSumber,
+          )
+        : null
+
+    hasil[tp.id] = {
+      tpId: tp.id,
+      slm: ringkasJenisDariNilai(v.slm.length, nilaiSlm, totalSiswa),
+      sts: ringkasJenisDariNilai(v.sts.length, rataSederhana(v.sts), totalSiswa),
+      sas: ringkasJenisDariNilai(v.sas.length, rataSederhana(v.sas), totalSiswa),
+      nilaiDimuat: true,
+    }
+  }
+  return hasil
 }
