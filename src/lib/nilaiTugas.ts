@@ -14,6 +14,7 @@ import { auth, db } from './firebase'
 import { muatSiswaKelas, type SiswaDasar } from './siswaAuth'
 import type { KategoriPenilaian, NilaiDipakaiTugas } from '../types/tugas'
 import { idPengumpulan } from './pengumpulan'
+import { hapusCacheDinilai } from './dinilaiTugas'
 import {
   dibukaMs,
   msDariTs,
@@ -399,6 +400,7 @@ export async function simpanNilaiTugas(input: {
   }
 
   await setDoc(ref, payload, { merge: true })
+  hapusCacheDinilai(input.tugasId) // §Tugas.Dinilai: angka «Dinilai» di dashboard
   return hasil
 }
 
@@ -416,6 +418,7 @@ export async function hapusNilaiTugas(input: {
   if (!input.tugasId || !input.siswaId) throw new Error('Data tugas/siswa tidak lengkap.')
   const ref = doc(db, 'lms_nilai_tugas', idNilai(input.tugasId, input.siswaId))
   await deleteDoc(ref)
+  hapusCacheDinilai(input.tugasId) // §Tugas.Dinilai
 }
 
 /**

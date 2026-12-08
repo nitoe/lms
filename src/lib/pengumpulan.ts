@@ -15,6 +15,7 @@ import { kompresGambar, BATAS_KARAKTER_FOTO_BUKTI, PROFIL_FOTO_BUKTI } from './g
 import { akhiranDiagnostik, kodeGalat, langkahGalat } from './diagnostik'
 import type { TugasLms } from '../types/tugas'
 import { adaBukti, adaBuktiVideo } from './buktiTugas'
+import { hapusCacheDinilai } from './dinilaiTugas'
 import {
   hapusVideoTugas,
   pathVideoAman,
@@ -640,6 +641,7 @@ export async function hapusPengumpulanSiswa(
   if (opsi?.hapusNilai) {
     try {
       await deleteDoc(doc(db, 'lms_nilai_tugas', `${tugas.id}_${dok.siswaId}`))
+      hapusCacheDinilai(tugas.id) // §Tugas.Dinilai
     } catch (e) {
       console.warn('hapus nilai tugas saat reset', e)
     }

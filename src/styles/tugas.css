@@ -213,6 +213,10 @@
 .tg-kumpul b { font-size: 1.35rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: #0f172a; font-variant-numeric: tabular-nums; }
 .tg-kumpul span { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
 .tg-kumpul--nol b { color: #94a3b8; }
+/* Dua angka bersisian: Terkumpul (bukti) + Dinilai (nilai tersimpan). §Tugas.Dinilai */
+.tg-angka { display: flex; gap: 0.4rem; align-items: stretch; }
+.tg-angka .tg-kumpul { min-width: 4rem; padding: 0.4rem 0.55rem; }
+.tg-kumpul--dinilai:not(.tg-kumpul--nol) b { color: #047857; }
 
 .tg-kaki {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
@@ -247,6 +251,7 @@
   .tg-judul-halaman { font-size: 1.2rem; }
   .tg-jumlah { margin-left: 0; }
   .tg-panel { grid-template-columns: minmax(0, 1fr); }
+  .tg-angka .tg-kumpul { flex: 1 1 0; }
   .tg-kumpul { flex-direction: row; justify-content: flex-start; gap: 0.5rem; }
   .tg-kaki { padding-left: 1.1rem; }
 }

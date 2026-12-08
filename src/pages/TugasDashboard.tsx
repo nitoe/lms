@@ -15,6 +15,7 @@ import { getDaftarMapel } from '../lib/mapelData'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import { buatTugas, daftarTugasGuru, hapusTugas, updateTugas } from '../lib/tugas'
 import { hitungTerkumpulTugasCache, terkumpulDiCache } from '../lib/terkumpulTugas'
+import { hitungDinilaiTugasCache, dinilaiDiCache } from '../lib/dinilaiTugas'
 import {
   BATAS_HARI_SEGERA,
   infoTenggat,
@@ -176,6 +177,8 @@ export default function TugasDashboard() {
    * ANTIREGRESI §Tugas.Terkumpul.
    */
   const [terkumpul, setTerkumpul] = useState<Record<string, number | null>>({})
+  /** Jumlah SISWA yang sudah DINILAI per tugas (angka «Dinilai»; tidak bergantung unggahan bukti). §Tugas.Dinilai. */
+  const [dinilai, setDinilai] = useState<Record<string, number | null>>({})
 
   const ruang = useMemo(() => daftarRuangKelas(profil), [profil])
 
@@ -345,6 +348,49 @@ export default function TugasDashboard() {
       batal = true
     }
   }, [list])
+
+  // Hitung siswa yang sudah DINILAI (lms_nilai_tugas) — terpisah dari «Terkumpul» karena banyak tugas
+  // dinilai langsung di kelas tanpa bukti unggahan. 3 paralel, cache 90 dtk. §Tugas.Dinilai.
+  useEffect(() => {
+    if (!list) return
+    const target = list.filter((t) => {
+      const st = normalisasiStatusTugas(t.statusTugas, t.aktif)
+      if (st === 'draf' && !t.selesai && !t.arsip) return false
+      return true
+    })
+    const awal: Record<string, number | null> = {}
+    for (const t of target) {
+      const c = dinilaiDiCache(t.id)
+      if (c !== undefined) awal[t.id] = c
+    }
+    if (Object.keys(awal).length) setDinilai((p) => ({ ...p, ...awal }))
+    let batal = false
+    let i = 0
+    const pekerja = async () => {
+      while (!batal) {
+        const t = target[i++]
+        if (!t) return
+        try {
+          const n = await hitungDinilaiTugasCache(t)
+          if (!batal) setDinilai((p) => ({ ...p, [t.id]: n }))
+        } catch (e) {
+          console.warn('Dashboard: hitung dinilai gagal', t.id, e)
+          if (!batal) setDinilai((p) => ({ ...p, [t.id]: null }))
+        }
+      }
+    }
+    void Promise.all([pekerja(), pekerja(), pekerja()])
+    return () => {
+      batal = true
+    }
+  }, [list])
+
+  /** Angka «Dinilai»: number | undefined (menghitung) | null (gagal). Draf murni = 0. */
+  const jumlahDinilai = (t: TugasLms): number | null | undefined => {
+    const st = normalisasiStatusTugas(t.statusTugas, t.aktif)
+    if (st === 'draf' && !t.selesai && !t.arsip) return 0
+    return dinilai[t.id]
+  }
 
   /** Angka «Terkumpul» sebuah tugas: number | undefined (menghitung) | null (gagal).
    * Dihitung untuk aktif_siswa, aktif_guru, selesai, dan arsip.
@@ -826,6 +872,8 @@ export default function TugasDashboard() {
             const tp = t.tpList ?? []
             const jmlKumpul = jumlahTerkumpul(t)
             const kumpul = typeof jmlKumpul === 'number' ? jmlKumpul : 0
+            const jmlDinilai = jumlahDinilai(t)
+            const sudahDinilai = typeof jmlDinilai === 'number' ? jmlDinilai : 0
             const sibuk = busyId === t.id
             const gaya = { '--tg-a': aksen.bar } as CSSProperties
             return (
@@ -908,14 +956,24 @@ export default function TugasDashboard() {
                           <small>Ditutup otomatis untuk siswa</small>
                         )}
                       </div>
-                      <Link
-                        to={`/tugas/${t.id}?tab=kumpul`}
-                        className={`tg-kumpul${kumpul === 0 ? ' tg-kumpul--nol' : ''}`}
-                        title="Siswa yang sudah mengumpulkan (anggota kelompok ikut dihitung) — klik untuk melihat"
-                      >
-                        <b>{jmlKumpul === undefined ? '…' : jmlKumpul === null ? '—' : jmlKumpul}</b>
-                        <span>Terkumpul</span>
-                      </Link>
+                      <div className="tg-angka">
+                        <Link
+                          to={`/tugas/${t.id}?tab=kumpul`}
+                          className={`tg-kumpul${kumpul === 0 ? ' tg-kumpul--nol' : ''}`}
+                          title="Siswa yang sudah mengumpulkan (anggota kelompok ikut dihitung) — klik untuk melihat"
+                        >
+                          <b>{jmlKumpul === undefined ? '…' : jmlKumpul === null ? '—' : jmlKumpul}</b>
+                          <span>Terkumpul</span>
+                        </Link>
+                        <Link
+                          to={`/tugas/${t.id}?tab=nilai`}
+                          className={`tg-kumpul tg-kumpul--dinilai${sudahDinilai === 0 ? ' tg-kumpul--nol' : ''}`}
+                          title="Siswa yang sudah diberi nilai (termasuk tugas yang dinilai langsung tanpa unggah bukti) — klik untuk menilai"
+                        >
+                          <b>{jmlDinilai === undefined ? '…' : jmlDinilai === null ? '—' : jmlDinilai}</b>
+                          <span>Dinilai</span>
+                        </Link>
+                      </div>
                     </div>
                   </div>
 

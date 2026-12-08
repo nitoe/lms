@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-08b — Kartu tugas: angka «Dinilai» di samping «Terkumpul» (basis: package.json 0.1.0)
+
+- **Masalah:** kartu tugas hanya menampilkan «Terkumpul» (bukti unggahan). Banyak guru menilai langsung di kelas tanpa unggah bukti, sehingga kartu tampak «0 terkumpul» padahal siswa sudah dinilai.
+- **Baru:** ubin kedua **«Dinilai»** (jumlah siswa yang sudah punya nilai tersimpan) di sebelah «Terkumpul». Klik → tab Nilai. Angka hijau bila > 0, abu-abu bila 0. Dihitung untuk semua tugas non-draf (aktif siswa/guru, selesai, arsip); draf = 0.
+- **Cara hitung:** agregat `count` pada `lms_nilai_tugas` per kelas × mapel tugas (termasuk mapel lain pada proyek lintas mapel), 3 paralel, cache 90 dtk. Cache dibuang otomatis saat nilai disimpan/dihapus atau nilai direset bersama pengumpulan, sehingga angka benar saat guru kembali ke dashboard.
+- Tata letak: dua ubin bersisian (`.tg-angka`); di layar sempit keduanya berbagi lebar baris.
+- File: `src/lib/dinilaiTugas.ts` (baru), `src/lib/nilaiTugas.ts`, `src/lib/pengumpulan.ts`, `src/pages/TugasDashboard.tsx`, `src/styles/tugas.css`, `CHANGELOG.md`, `ANTIREGRESI.md`. Deploy hosting LMS saja (tanpa perubahan rules/function).
+- Antiregresi: §Tugas.Dinilai.
+
 ## 2026-12-08a — Rekap Nilai: Ikhtisar TP + penanda TP yang sudah/belum bernilai (basis: package.json 0.1.0)
 
 - **Masalah:** guru harus membuka TP satu per satu untuk tahu TP mana yang sudah punya nilai.

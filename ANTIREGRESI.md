@@ -1,5 +1,15 @@
 
 
+## §Tugas.Dinilai — angka «Dinilai» di kartu tugas, terpisah dari «Terkumpul» (2026-12-08b)
+
+1. **Dua angka, dua sumber.** «Terkumpul» = dokumen `lms_pengumpulan` (bukti), «Dinilai» = dokumen `lms_nilai_tugas`. Jangan menurunkan salah satunya dari yang lain: guru sering menilai langsung di kelas tanpa bukti unggahan (Terkumpul 0, Dinilai penuh), dan sebaliknya bukti masuk tetapi belum dinilai.
+2. **Hitung lewat `hitungDinilaiTugasCache` (`src/lib/dinilaiTugas.ts`)**, bukan field di dokumen tugas dan bukan membaca semua dokumen nilai. Query WAJIB `tugasId` + `kelas` (huruf besar) + `mapel`, per kombinasi `kelasList × semuaMapelTugas` (proyek lintas mapel menyimpan nilai di mapel utama ATAU mapel lain). Hapus salah satu filter → ditolak rules / hasil salah.
+3. **Kegagalan:** kombinasi yang ditolak dilewati; bila SEMUA gagal → `null` → ubin menampilkan «—» (bukan 0). Jangan menampilkan 0 untuk galat.
+4. **Invalidasi cache wajib.** Setiap kode yang menulis/menghapus `lms_nilai_tugas` harus memanggil `hapusCacheDinilai(tugasId)` (kini: `simpanNilaiTugas`, `hapusNilaiTugas`, reset pengumpulan dengan `hapusNilai` di `pengumpulan.ts`). Kode baru yang menulis nilai tugas wajib ikut memanggilnya, atau dashboard menampilkan angka usang hingga 90 dtk.
+5. **Draf murni = 0 tanpa query**; selesai/arsip tetap dihitung agar angka historis tampil (selaras §Tugas.Terkumpul butir 4).
+6. **Layout:** dua ubin di dalam `.tg-angka` (flex). Jangan mengembalikan `.tg-kumpul` tunggal langsung di `.tg-panel`; di ≤520px `.tg-panel` satu kolom dan ubin berbagi lebar (`flex: 1 1 0`).
+7. Tidak ada perubahan rules/function; hanya membaca koleksi yang sudah dipakai `daftarNilaiTugas`.
+
 ## §RekapNilai.IkhtisarTp — penanda TP bernilai & ikhtisar semua TP (2026-12-08a)
 
 1. **Satu sumber deteksi.** Penentuan sumber SLM/STS/SAS satu TP HARUS lewat `pilihSumberSlm` / `pilihSumberStsSas` (`src/lib/rekapNilai.ts`). Dilarang menulis ulang logika pencocokan TP (id ATAU nama TP, `jenisPenilaian`, kelas) di komponen/fitur lain — Ikhtisar dan Detail akan berbeda angka.
