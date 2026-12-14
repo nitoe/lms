@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-15 — Panduan AI Tugas LMS v1.0 + template kosong netral
+
+- **Masalah:** template unduhan («Unduh template») dan contoh JSON memuat tugas spesifik (observasi tanaman). AI/guru yang menyalin template sering mengimpor konten contoh tanpa diganti, menimbulkan kerancuan.
+- **Baru — dokumen:** `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` — peran AI, larangan, format teknis impor, backward design TP→bukti→rubrik, standar instruksi/bukti/kategori, jenis penilaian, checklist QA, anti-pola.
+- **Baru — template statis:** `docs/template-tugas-lms-kosong.json` — semua field memakai placeholder `[GANTI …]`, tanpa isi tugas spesifik; `_panduan` diperjelas.
+- **Kode:** `buatTemplateTugasKosong()` di `src/lib/exportImportTugas.ts` diselaraskan dengan template netral yang sama (tombol «Unduh template» di dashboard).
+- **Tidak berubah:** skema impor (`versi` 1), matching kategori lewat nama, perilaku draf baru, ekspor tugas yang sudah ada.
+- File: `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md`, `docs/template-tugas-lms-kosong.json`, `src/lib/exportImportTugas.ts`.
+- Antiregresi: §Tugas.TemplateKosong.
+- Deploy: hosting LMS saja bila `exportImportTugas.ts` ikut di-push (`npm run deploy`). Dokumen saja tidak wajib deploy.
+
 ## 2026-12-08b — Kartu tugas: angka «Dinilai» di samping «Terkumpul» (basis: package.json 0.1.0)
 
 - **Masalah:** kartu tugas hanya menampilkan «Terkumpul» (bukti unggahan). Banyak guru menilai langsung di kelas tanpa unggah bukti, sehingga kartu tampak «0 terkumpul» padahal siswa sudah dinilai.

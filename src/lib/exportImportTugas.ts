@@ -132,30 +132,43 @@ function idBukti(): string {
 }
 
 /** Template kosong yang kaya contoh + panduan. */
+/**
+ * Template kosong netral (bukan contoh tugas spesifik).
+ * Semua field berisi placeholder yang harus diganti sebelum impor.
+ * Lihat PANDUAN_AI_TUGAS_LMS_v1.0.md untuk prinsip penyusunan.
+ */
 export function buatTemplateTugasKosong(): FileExportTugas {
   return {
     versi: VERSI_EXPORT_TUGAS,
     jenis: JENIS_EXPORT_TUGAS,
     dieksporPada: new Date().toISOString(),
     _panduan: [
-      'Isi field di objek «tugas». Hapus komentar panduan ini sebelum impor bila mengganggu.',
+      'INI TEMPLATE KOSONG. Ganti semua placeholder [GANTI …] sebelum impor.',
       'Impor selalu membuat tugas BARU berstatus DRAF di kelas & mapel yang dipilih di UI.',
-      'TP: isi nomor + nama. Sistem mencoba mencocokkan ke TP master mapel target; bila tidak ketemu, nama tetap disimpan.',
-      'buktiList.kategoriNama harus sama persis (huruf besar/kecil) dengan nama di pengaturanPenilaian.kategori.',
+      'TP: isi nomor + nama lengkap sesuai master mapel. Sistem mencoba mencocokkan; bila tidak ketemu, nama tetap disimpan.',
+      'buktiList.kategoriNama harus SAMA PERSIS (huruf besar/kecil) dengan nama di pengaturanPenilaian.kategori.',
+      'Jumlah bobot kategori sebaiknya tepat 100. Sumber kategori: «bukti» (dinilai dari unggahan) atau «observasi» (dinilai guru tanpa bukti).',
       'lampiranList hanya metadata — berkas Storage tidak ikut. Unggah ulang di tab Isi tugas setelah impor.',
-      'tenggatHariDariSekarang: angka hari ke depan dari hari impor (mis. 7). Kosongkan bila tanpa tenggat.',
+      'tenggatHariDariSekarang: angka hari ke depan dari hari impor (mis. 7). Hapus field atau null bila tanpa tenggat.',
       'Jenis penilaian: latihan | slm | sts | sas. Jenis tugas: mapel | proyek.',
+      'tahap bukti/kategori: persiapan | proses | hasil (opsional, untuk mengelompokkan).',
+      'Field _panduan dihapus otomatis saat impor; aman dibiarkan.',
+      'Panduan lengkap: docs/PANDUAN_AI_TUGAS_LMS_v1.0.md',
     ],
     tugas: {
-      judul: 'Contoh: Observasi pertumbuhan tanaman (ganti judul)',
-      deskripsi: 'Ringkasan singkat untuk kartu daftar tugas (opsional).',
+      judul: '[GANTI] Judul tugas singkat dan jelas',
+      deskripsi:
+        '[GANTI opsional] Ringkasan 1–2 kalimat untuk kartu daftar tugas. Boleh dikosongkan.',
       instruksi:
-        '<p>Tuliskan instruksi lengkap di sini. Boleh HTML sederhana (paragraf, daftar, tebal).</p><ol><li>Siapkan pot dan media tanam.</li><li>Foto kondisi awal (bukti 1).</li><li>Catat tinggi tanaman setiap hari.</li></ol>',
+        '<p>[GANTI] Jelaskan tujuan dan konteks singkat.</p><p><strong>Langkah kerja:</strong></p><ol><li>[GANTI] Langkah 1</li><li>[GANTI] Langkah 2 — sertakan bukti sesuai label di bawah</li><li>[GANTI] Langkah 3</li></ol><p>[GANTI opsional] Catatan keselamatan / bahan / batasan waktu.</p>',
       jenis: 'mapel',
       jenisPenilaian: 'slm',
-      mapel: 'IPAS',
+      mapel: '[GANTI] Nama mapel sesuai sistem (contoh: IPAS, Matematika, Bahasa Indonesia)',
       tpList: [
-        { nomor: 1, nama: 'Menganalisis hubungan antara struktur organ tumbuhan dan fungsinya' },
+        {
+          nomor: 1,
+          nama: '[GANTI] Rumusan TP lengkap sesuai master mapel',
+        },
       ],
       tenggatHariDariSekarang: 7,
       tutupSetelahTenggat: true,
@@ -165,55 +178,57 @@ export function buatTemplateTugasKosong(): FileExportTugas {
       kelompokMaxAnggota: 4,
       buktiList: [
         {
-          label: 'Foto kondisi awal tanaman',
-          petunjuk: 'Tampak seluruh tanaman + penggaris/skala di samping. Pencahayaan cukup.',
+          label: '[GANTI] Label bukti 1 (terlihat siswa saat mengumpulkan)',
+          petunjuk:
+            '[GANTI] Petunjuk operasional: apa yang harus tampak di foto/video, sudut, kelengkapan.',
           jenis: 'foto',
           tahap: 'persiapan',
           wajib: true,
-          kategoriNama: ['Kelengkapan data awal'],
+          kategoriNama: ['[GANTI] Nama kategori A'],
         },
         {
-          label: 'Foto hasil pengukuran hari ke-7',
-          petunjuk: 'Tinggi tanaman terbaca jelas; sertakan label nama siswa bila kelompok.',
+          label: '[GANTI] Label bukti 2',
+          petunjuk: '[GANTI] Petunjuk operasional untuk bukti 2.',
           jenis: 'foto',
           tahap: 'hasil',
           wajib: true,
-          kategoriNama: ['Ketepatan pengukuran', 'Kerapihan laporan'],
+          kategoriNama: ['[GANTI] Nama kategori B', '[GANTI] Nama kategori C'],
         },
       ],
       pengaturanPenilaian: {
         kategori: [
           {
-            nama: 'Kelengkapan data awal',
-            deskripsi: 'Foto dan catatan kondisi awal lengkap sesuai petunjuk.',
-            bobot: 25,
+            nama: '[GANTI] Nama kategori A',
+            deskripsi: '[GANTI] Apa yang diamati / kriteria skor penuh untuk kategori ini.',
+            bobot: 30,
             tahap: 'persiapan',
             sumber: 'bukti',
           },
           {
-            nama: 'Ketepatan pengukuran',
-            deskripsi: 'Angka tinggi konsisten dengan foto; satuan benar.',
+            nama: '[GANTI] Nama kategori B',
+            deskripsi: '[GANTI] Kriteria kategori B.',
             bobot: 40,
             tahap: 'hasil',
             sumber: 'bukti',
           },
           {
-            nama: 'Kerapihan laporan',
-            deskripsi: 'Tabel/catatan rapi, terbaca, tanpa coretan berlebih.',
-            bobot: 35,
+            nama: '[GANTI] Nama kategori C',
+            deskripsi: '[GANTI] Kriteria kategori C.',
+            bobot: 30,
             tahap: 'hasil',
             sumber: 'bukti',
           },
         ],
         rentangPredikat: RENTANG_PREDIKAT_DEFAULT.map((r) => ({ ...r })),
         rentangTerkunci: false,
-        catatan: 'Nilai akhir = rata-rata tertimbang kategori. KKM/KKTP 70.',
+        catatan: 'Nilai akhir = rata-rata tertimbang kategori. KKM/KKTP 70. Sesuaikan bila perlu.',
       },
       lampiranList: [
         {
-          nama: 'Lembar observasi.xlsx',
+          nama: '[GANTI opsional] nama-berkas.xlsx',
           jenis: 'spreadsheet',
-          keterangan: 'Template tabel tinggi tanaman (unggah ulang setelah impor)',
+          keterangan:
+            '[GANTI] Keterangan singkat. Berkas tidak ikut impor — unggah ulang di tab Isi tugas.',
         },
       ],
     },

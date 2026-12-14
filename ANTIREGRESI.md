@@ -1,4 +1,12 @@
 
+## §Tugas.TemplateKosong — template unduhan harus netral, bukan contoh tugas spesifik (2026-12-15)
+
+1. **Fungsi `buatTemplateTugasKosong()`** dan file `docs/template-tugas-lms-kosong.json` wajib memakai placeholder eksplisit (`[GANTI …]`), **bukan** judul/instruksi/bukti dari satu tugas contoh (mis. observasi tanaman). Contoh spesifik di template kosong menimbulkan impor tanpa revisi.
+2. **Matching kategori** tetap lewat **nama string exact** (`buktiList.kategoriNama` ↔ `pengaturanPenilaian.kategori.nama`). Jangan kembali ke ID di file ekspor/impor.
+3. **Lampiran** di template/ekspor hanya metadata; jangan menyimpan `url` / `storagePath` seolah berkas ikut tersalin.
+4. **Impor** selalu `statusTugas: draf` di kelas×mapel UI — jangan mengisi status/aktif/selesai di payload template.
+5. **Panduan AI** (`docs/PANDUAN_AI_TUGAS_LMS_v1.0.md`) adalah acuan saat generate tugas lewat AI; setiap perubahan skema field template harus memperbarui panduan + checklist QA di dokumen itu.
+6. **Ekspor tugas berjalan** (dari detail tugas) tetap boleh berisi data nyata; yang dilarang adalah template *kosong* yang sudah terisi topik tertentu.
 
 ## §Tugas.Dinilai — angka «Dinilai» di kartu tugas, terpisah dari «Terkumpul» (2026-12-08b)
 
