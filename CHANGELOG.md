@@ -1,5 +1,24 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-15c — Panduan AI Tugas v1.2: bukti ↔ rubrik optimal (bukan 1:1)
+
+- **Masalah:** tanpa panduan, AI cenderung membuat satu slot bukti per kriteria rubrik → unggahan berlebih, artefak sama diulang, beban siswa naik tanpa menambah validitas.
+- **Prinsip baru (§3.4.1–3.4.2):** mulai dari rubrik; rancang **bukti minimal** yang memungkinkan penilaian adil; satu bukti boleh multi-`kategoriNama`; kategori `observasi` tanpa unggahan; setiap kategori `bukti` wajib tertaut ≥1 bukti.
+- **Dokumen:** `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` v1.2 (tetap memuat §2.4 teks polos instruksi dari v1.1).
+- **Template / kode:** catatan di `_panduan` template kosong + `buatTemplateTugasKosong()`.
+- Antiregresi: §Tugas.BuktiRubrikOptimal.
+- Deploy: hosting bila `exportImportTugas.ts` ikut; dokumen saja tidak wajib.
+
+## 2026-12-15b — Panduan AI Tugas v1.1: format instruksi teks polos
+
+- **Masalah:** AI mengisi `instruksi` dengan HTML (`<p><strong>Tujuan kegiatan:</strong>…</p>` + `<ol>`). Karena field sudah berisi tag, `instruksiKeHtml` **melewati** konversi teks polos → judul tidak menjadi `h3` beraksen kiri, tampilan pratinjau/siswa terlihat datar.
+- **Perilaku sistem (tidak diubah):** `htmlInstruksiSiswa` / `instruksiKeHtml` (`src/lib/instruksiTugas.ts`) mengonversi teks polos (`Judul:`, `1.`, `-`, `**tebal**`) menjadi HTML bergaya `.sw-ins`; HTML mentah hanya disanitasi.
+- **Dokumen:** `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` → v1.1 — §2.4 menjelaskan format teks polos, anti-pola HTML, contoh siap pakai.
+- **Template:** `docs/template-tugas-lms-kosong.json` dan `buatTemplateTugasKosong()` memakai kerangka **teks polos**, bukan HTML.
+- File: `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md`, `docs/template-tugas-lms-kosong.json`, `src/lib/exportImportTugas.ts`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Tugas.InstruksiTeksPolos.
+- Deploy: hosting LMS bila `exportImportTugas.ts` ikut (`npm run deploy`).
+
 ## 2026-12-15 — Panduan AI Tugas LMS v1.0 + template kosong netral
 
 - **Masalah:** template unduhan («Unduh template») dan contoh JSON memuat tugas spesifik (observasi tanaman). AI/guru yang menyalin template sering mengimpor konten contoh tanpa diganti, menimbulkan kerancuan.

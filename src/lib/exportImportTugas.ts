@@ -153,14 +153,18 @@ export function buatTemplateTugasKosong(): FileExportTugas {
       'Jenis penilaian: latihan | slm | sts | sas. Jenis tugas: mapel | proyek.',
       'tahap bukti/kategori: persiapan | proses | hasil (opsional, untuk mengelompokkan).',
       'Field _panduan dihapus otomatis saat impor; aman dibiarkan.',
-      'Panduan lengkap: docs/PANDUAN_AI_TUGAS_LMS_v1.0.md',
+      'Panduan lengkap: docs/PANDUAN_AI_TUGAS_LMS_v1.0.md (v1.1+).',
+      'instruksi: UTAMAKAN TEKS POLOS (bukan HTML). Judul bagian diakhiri «:», langkah «1. 2.», tebal «**teks**». LMS (instruksiKeHtml) mengubahnya jadi h3 beraksen + daftar bernomor di tampilan siswa.',
+      'Jangan membungkus instruksi dalam <p><strong>Judul:</strong>…</p> — konversi teks polos dilewati dan tampilan menjadi datar.',
+      'buktiList TIDAK harus satu item per kategori rubrik. Satu bukti boleh mengisi beberapa kategori (kategoriNama berisi beberapa nama). Kategori sumber «observasi» boleh tanpa unggahan.',
+      'Setiap kategori sumber «bukti» wajib muncul di kategoriNama minimal satu bukti. Jumlah bukti = minimal yang cukup untuk penilaian adil, biasanya 1–3 untuk SD.',
     ],
     tugas: {
       judul: '[GANTI] Judul tugas singkat dan jelas',
       deskripsi:
         '[GANTI opsional] Ringkasan 1–2 kalimat untuk kartu daftar tugas. Boleh dikosongkan.',
       instruksi:
-        '<p>[GANTI] Jelaskan tujuan dan konteks singkat.</p><p><strong>Langkah kerja:</strong></p><ol><li>[GANTI] Langkah 1</li><li>[GANTI] Langkah 2 — sertakan bukti sesuai label di bawah</li><li>[GANTI] Langkah 3</li></ol><p>[GANTI opsional] Catatan keselamatan / bahan / batasan waktu.</p>',
+        'Tujuan kegiatan:\n[GANTI] Satu–dua kalimat tujuan yang dapat dipahami siswa.\n\nPersiapan:\n[GANTI opsional] Bahan atau yang perlu disiapkan.\n\nLangkah kerja:\n1. [GANTI] Langkah pertama.\n2. [GANTI] Langkah kedua — unggah ke **[GANTI label bukti 1]**.\n3. [GANTI] Langkah ketiga — unggah ke **[GANTI label bukti 2]** bila ada.\n4. Periksa kembali hasilmu sebelum mengumpulkan.\n\nCatatan:\n[GANTI opsional] Batasan, kerja mandiri/kelompok, atau hal yang tidak perlu dilakukan.',
       jenis: 'mapel',
       jenisPenilaian: 'slm',
       mapel: '[GANTI] Nama mapel sesuai sistem (contoh: IPAS, Matematika, Bahasa Indonesia)',

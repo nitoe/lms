@@ -1,4 +1,22 @@
 
+## §Tugas.BuktiRubrikOptimal — jumlah bukti tidak harus sama dengan jumlah kategori (2026-12-15c)
+
+1. **Bukan 1:1.** Jangan mendesain `buktiList` agar panjangnya sama dengan `pengaturanPenilaian.kategori` secara otomatis. Satu unggahan boleh mendukung beberapa kategori lewat `kategoriNama: ["A", "B"]`.
+2. **Tutup kategori `bukti`.** Setiap kategori dengan `sumber: "bukti"` harus muncul di `kategoriNama` minimal satu item `buktiList` (exact match nama). Kategori tanpa tautan = lubang saat guru menilai.
+3. **`observasi` tanpa file.** Kategori sikap/proses kelas yang dinilai guru langsung memakai `sumber: "observasi"`; jangan memaksa slot unggahan semu.
+4. **Minimal yang cukup.** Target praktis SD: 1–3 bukti wajib untuk tugas harian/SLM; tambah hanya jika tahap waktu/artefak benar-benar terpisah.
+5. **Instruksi menyebut label bukti**, bukan “unggah untuk kategori X”. Label di instruksi = label di `buktiList`.
+6. Acuan: `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` §3.4.1–3.4.2 (v1.2+).
+
+## §Tugas.InstruksiTeksPolos — instruksi tugas disimpan teks polos, bukan HTML hiasan (2026-12-15b)
+
+1. **Sumber kebenaran tampilan:** `htmlInstruksiSiswa` → `instruksiKeHtml` → `bersihHtmlInstruksi` (`src/lib/instruksiTugas.ts`), dirender di `.sw-ins` (siswa + pratinjau guru).
+2. **Jika string mengandung tag HTML**, konversi teks polos **dilewati** (`ADA_TAG_HTML.test`). Judul `<p><strong>Bagian:</strong>` tidak mendapat gaya `h3` beraksen; daftar bisa tidak konsisten. Karena itu template kosong dan keluaran AI **wajib teks polos**.
+3. **Pola teks polos yang dikenali:** baris judul berakhir `:`, langkah `1.`/`2)`, poin `-`/`*`, tebal `**…**`, miring `*…*`, paragraf dipisah baris kosong.
+4. **HTML hanya jika diminta user:** tag boleh `p br strong b em i u s sub sup ul ol li h3`. Judul harus `<h3>`, langkah harus `<ol><li>`. Tanpa style/class/script.
+5. **Jangan “memperbaiki” tampilan** dengan menanam HTML di field instruksi dari AI generate / template — perbaiki pola teks polos atau CSS `.sw-ins`, bukan membypass konverter.
+6. Panduan: `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` §2.4 (v1.1+).
+
 ## §Tugas.TemplateKosong — template unduhan harus netral, bukan contoh tugas spesifik (2026-12-15)
 
 1. **Fungsi `buatTemplateTugasKosong()`** dan file `docs/template-tugas-lms-kosong.json` wajib memakai placeholder eksplisit (`[GANTI …]`), **bukan** judul/instruksi/bukti dari satu tugas contoh (mis. observasi tanaman). Contoh spesifik di template kosong menimbulkan impor tanpa revisi.

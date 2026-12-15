@@ -1,8 +1,11 @@
 # Panduan AI Menyusun Tugas LMS
 ## SD Muhammadiyah 01 Kukusan — Template JSON + Prinsip Asesmen
 
-**Versi:** 1.0 · 15 Desember 2026  
+**Versi:** 1.2 · 15 Desember 2026  
 **Tujuan:** Digunakan oleh guru atau AI untuk menghasilkan **template tugas** yang valid secara teknis (siap impor ke LMS) dan bermakna secara pedagogis (selaras TP, bukti operasional, rubrik dapat diamati).
+
+**v1.1:** format `instruksi` — **teks polos diutamakan** agar `instruksiKeHtml` menghasilkan judul `h3` beraksen dan daftar bernomor di tampilan siswa/pratinjau.  
+**v1.2:** hubungan **bukti ↔ rubrik** — jumlah bukti **tidak** harus sama dengan jumlah kategori; rancang minimal yang cukup agar setiap kategori terukur dengan adil (satu bukti boleh mengisi beberapa kategori; kategori observasi boleh tanpa unggahan).
 
 Dokumen ini mendampingi fitur **Export / Import template tugas** (`src/lib/exportImportTugas.ts`).  
 Gunakan bersama:
@@ -22,18 +25,21 @@ Tugas Anda menghasilkan file JSON format `tugas-lms` (versi 1) yang:
 - Mengukur **tepat** kompetensi di TP (bukan sekadar “mengerjakan proyek”).
 - Memakai bahasa dan langkah yang **proporsional** dengan jenjang SD.
 - Memiliki **bukti pengumpulan** yang operasional (siswa tahu apa yang harus diunggah).
-- Memiliki **rubrik kategori** dengan bobot jelas, nama yang cocok 1:1 dengan `kategoriNama` di bukti.
+- Memiliki **rubrik kategori** dengan bobot jelas; string `kategoriNama` di bukti **exact match** dengan `kategori.nama` (matching nama, **bukan** artinya satu bukti per kategori — lihat §3.4.1).
 - Siap diimpor: selalu jadi tugas **draf** baru di kelas × mapel yang dipilih guru di UI.
 
 **Larangan mutlak**
 
 - Mengarang nomor/nama TP yang tidak ada di master mapel (kecuali user secara eksplisit memberi rumusan baru).
 - Membuat bukti yang hanya dekoratif (siswa bisa mengumpulkan sembarang foto tanpa kriteria).
+- **Memaksa satu slot bukti untuk setiap kategori rubrik** tanpa alasan asesmen (beban unggah semu).
 - Menyebut jumlah bobot yang tidak berjumlah ~100 tanpa menjelaskan alasan.
 - Mengisi `kategoriNama` dengan string yang **tidak sama persis** dengan `pengaturanPenilaian.kategori[].nama`.
+- Membiarkan kategori `sumber: bukti` tanpa tautan ke satu pun item `buktiList`.
 - Menanam URL Storage / Base64 di `lampiranList` (hanya metadata; berkas tidak ikut impor).
 - Mengubah skema field di luar template (jangan menambah field Firestore internal seperti `statusTugas`, `aktif`, `kelasList`, id dokumen).
 - Menyalin utuh contoh tugas spesifik dari template lama (observasi tanaman, dll.) seolah itu tugas yang diminta.
+- Mengisi `instruksi` dengan HTML `<p><strong>Judul:</strong>…` padahal teks polos yang diminta (lihat §2.4).
 
 ---
 
@@ -57,7 +63,7 @@ Tugas Anda menghasilkan file JSON format `tugas-lms` (versi 1) yang:
 |-------|-------|------------|
 | `judul` | ya | Singkat, jelas, tanpa nomor kelas |
 | `deskripsi` | tidak | 1–2 kalimat untuk kartu daftar |
-| `instruksi` | sangat dianjurkan | HTML sederhana: `p`, `ol`/`ul`, `li`, `strong`, `em` |
+| `instruksi` | sangat dianjurkan | **Utama: teks polos** (baris baru + `1.` + judul `Bagian:`). HTML hanya jika terpaksa — lihat §2.4 |
 | `jenis` | ya | `mapel` \| `proyek` |
 | `jenisPenilaian` | sangat dianjurkan | `latihan` \| `slm` \| `sts` \| `sas` |
 | `mapel` | referensi | Nama mapel; impor memakai mapel yang dipilih di UI |
@@ -80,10 +86,68 @@ Tugas Anda menghasilkan file JSON format `tugas-lms` (versi 1) yang:
 4. Lampiran Storage **tidak** ikut; guru unggah ulang setelah impor.
 5. Kelas / `kelasList` / pembuat / data siswa **tidak** ada di template.
 
-### 2.4 HTML instruksi yang aman
+### 2.4 Format `instruksi` — teks polos diutamakan (penting untuk tampilan siswa)
 
-Diizinkan: `p`, `ol`, `ul`, `li`, `strong`, `em`, `br` ( sparingly ).  
-Hindari: script, style inline panjang, tabel kompleks, iframe, gambar base64.
+LMS **tidak** menampilkan field `instruksi` mentah. Sebelum tampil di siswa / pratinjau guru, teks dilewatkan `htmlInstruksiSiswa` → `instruksiKeHtml` (`src/lib/instruksiTugas.ts`), lalu disanitasi.
+
+#### Perilaku sistem (jangan dilawan)
+
+| Isi field `instruksi` | Yang terjadi |
+|-----------------------|--------------|
+| **Teks polos** (tanpa tag HTML) | Dikonversi: judul bagian → `<h3>` beraksen kiri, `1.`/`2.` → daftar bernomor, `-` → bullet, `**teks**` → tebal. **Ini yang menghasilkan tampilan rapi.** |
+| Sudah berisi tag HTML (`<p>`, `<ol>`, …) | Konversi **dilewati**; HTML dipakai apa adanya (hanya disanitasi). Judul berbentuk `<p><strong>…</strong>` **tidak** mendapat gaya `h3` beraksen → tampilan datar / “kurang sempurna”. |
+
+**Kesimpulan untuk AI:** tulis `instruksi` sebagai **teks polos**, bukan HTML lengkap.
+
+#### Pola teks polos yang dikenali konverter
+
+```
+Tujuan kegiatan:
+Kamu dapat memahami isi puisi dan menyampaikan apresiasi dengan alasan yang sesuai dengan teks.
+
+Persiapan:
+Siapkan teks puisi yang diberikan guru, buku tulis atau kertas, dan alat tulis.
+
+Langkah kerja:
+1. Bacalah puisi sampai selesai. Baca kembali jika ada bagian yang belum kamu pahami.
+2. Tuliskan nama dan judul puisi. Jika judul tidak tercantum, tuliskan bahwa puisi tidak memiliki judul yang tercantum.
+3. **Isi puisi:** Apa yang terutama dibicarakan dalam puisi? Jelaskan isinya secara singkat dengan bahasamu sendiri.
+4. **Makna larik:** Pilih satu larik (baris puisi). Salin larik tersebut, lalu jelaskan maknanya dengan bahasamu sendiri.
+5. **Bukti dari puisi:** Salin satu larik yang mendukung jawabanmu tentang isi puisi. Jelaskan mengapa larik itu mendukung jawabanmu.
+6. **Apresiasi:** Pilih satu kata atau larik yang paling menarik bagimu. Tuliskan pilihanmu, kesan, dan alasannya.
+7. Periksa kembali jawabanmu. Pastikan kutipan sama dengan teks.
+8. Foto seluruh jawaban dan unggah pada bagian **Foto lembar apresiasi puisi**. Pastikan nama, judul, dan seluruh jawaban terlihat jelas.
+
+Catatan:
+Kerjakan sendiri. Alasan harus berkaitan dengan kata atau larik dalam puisi. Jangan mengarang puisi baru atau membuat video pembacaan.
+```
+
+Aturan konversi yang relevan:
+
+1. **Judul bagian** — baris yang berakhir `:` (sedikit kata, diawali huruf kapital), atau `**Judul:**` sebaris → menjadi `<h3>`.
+2. **Langkah bernomor** — baris diawali `1.` / `2)` / `3.` → `<ol><li>`.
+3. **Poin** — baris diawali `-` / `*` / `•` → `<ul><li>` (atau anak dari langkah bernomor jika menjorok di bawahnya).
+4. **Tebal/miring inline** — `**teks**` dan `*teks*` (bukan HTML).
+5. Paragraf dipisah baris kosong.
+6. Jangan menaruh seluruh langkah dalam satu baris panjang tanpa `\n`.
+
+#### Jika terpaksa memakai HTML
+
+Hanya jika user secara eksplisit meminta HTML. Tag yang lolos sanitasi instruksi: `p`, `br`, `strong`, `b`, `em`, `i`, `u`, `s`, `sub`, `sup`, `ul`, `ol`, `li`, `h3`.
+
+- Judul bagian **wajib** `<h3>…</h3>`, **bukan** `<p><strong>Judul:</strong> …</p>`.
+- Langkah **wajib** `<ol><li>…</li></ol>`, bukan paragraf terpisah tanpa daftar.
+- Jangan `style`, `class`, `script`, tabel, gambar, iframe.
+- Hindari membungkus seluruh dokumen dalam satu `<p>`.
+
+#### Anti-pola (penyebab tampilan buruk di pratinjau)
+
+| Anti-pola | Akibat |
+|-----------|--------|
+| `<p><strong>Tujuan kegiatan:</strong> …</p>` | Tidak menjadi `h3` beraksen; terlihat datar |
+| Semua langkah sebagai `<p>` berurutan tanpa `<ol>` | Tidak ada nomor otomatis / penanda daftar |
+| HTML + teks digabung asal | Konversi teks polos dilewati; hasil tidak konsisten |
+| Satu string panjang tanpa baris baru | Sulit dibaca; konversi judul/nomor gagal |
 
 ---
 
@@ -117,18 +181,28 @@ Jangan memaksa proyek panjang jika TP hanya menuntut mengidentifikasi.
 ### 3.3 Instruksi yang dapat dikerjakan siswa SD
 
 - Bahasa aktif, kalimat pendek.
-- Langkah berurutan (ol/ul).
-- Sebut **kapan** bukti diambil dan **apa** yang harus tampak.
+- Langkah berurutan bernomor (`1.` `2.` …) dalam **teks polos** (lihat §2.4).
+- Sebut **kapan** bukti diambil dan **apa** yang harus tampak; sebut **label bukti** persis seperti di `buktiList`.
 - Hindari jargon tanpa penjelasan.
 - Panjang wajar: cukup untuk dikerjakan tanpa guru di samping, tidak menjadi esai panjang.
 
-Struktur instruksi yang disarankan:
+Struktur instruksi yang disarankan (sebagai **teks polos**, bukan HTML):
 
-1. Tujuan singkat (1–2 kalimat).
-2. Bahan / persiapan (jika perlu).
-3. Langkah kerja bernomor (rujuk label bukti).
-4. Cara mengumpulkan (foto/video, batas kesempatan).
-5. Catatan keselamatan atau batasan (opsional).
+```
+Tujuan kegiatan:
+…
+
+Persiapan:
+…
+
+Langkah kerja:
+1. …
+2. … (unggah ke **Label bukti 1**)
+3. …
+
+Catatan:
+…
+```
 
 ### 3.4 Bukti operasional, bukan formalitas
 
@@ -138,9 +212,54 @@ Setiap item `buktiList` harus:
 - **Petunjuk** yang spesifik (sudut, objek wajib, skala, durasi video, dll.).
 - **Jenis** `foto` atau `video` sesuai kebutuhan (video untuk proses gerak/ucapan; foto untuk hasil diam).
 - **`wajib`** hanya jika tanpa bukti itu nilai tidak dapat diberikan dengan adil.
-- **`kategoriNama`** menghubungkan bukti ke rubrik yang relevan (satu bukti boleh mendukung beberapa kategori).
+- **`kategoriNama`** menghubungkan bukti ke rubrik yang relevan (lihat §3.4.1).
 
 `tahap` (`persiapan` | `proses` | `hasil`) opsional tetapi membantu guru melihat alur.
+
+#### 3.4.1 Hubungan bukti ↔ rubrik: optimal, bukan 1:1
+
+**Larangan desain:** jangan otomatis membuat **satu slot bukti per kategori rubrik**. Itu membebani siswa, menghasilkan unggahan berulang, dan tidak selalu menambah validitas asesmen.
+
+**Prinsip:**
+
+1. **Mulai dari rubrik (apa yang diukur), lalu tentukan bukti minimal** yang memungkinkan guru menilai setiap kategori dengan adil.
+2. **Satu bukti boleh memasok beberapa kategori.** Contoh: satu foto lembar kerja berisi jawaban + kerapian dapat mengisi kategori “Ketepatan isi” dan “Kerapihan laporan” sekaligus (`kategoriNama: ["Ketepatan isi", "Kerapihan laporan"]`).
+3. **Beberapa bukti boleh memasok kategori yang sama** jika proses dan hasil memang terpisah secara waktu (mis. foto persiapan + foto hasil untuk “Kelengkapan prosedur”).
+4. **Kategori `sumber: observasi`** tidak wajib punya unggahan; guru menilai dari pengamatan kelas. Jangan memaksa siswa mengunggah “bukti sikap” hanya agar setiap kategori punya file.
+5. **Jumlah bukti optimal untuk SD** biasanya **1–3 slot** wajib (plus opsional bila perlu). Lebih dari 4 wajib jarang diperlukan kecuali proyek panjang yang memang multi-tahap.
+6. **Setiap kategori ber-`sumber: bukti` harus terhubung ke ≥1 bukti** lewat `kategoriNama` exact match — agar guru tahu unggahan mana yang dipakai saat menilai. Kategori tanpa tautan bukti dan tanpa `observasi` = lubang asesmen.
+7. **Instruksi harus menyebut label bukti** yang relevan (“unggah ke **Foto lembar apresiasi**”), bukan “unggah bukti kategori X”.
+
+**Contoh mapping (bukan template wajib):**
+
+| Kategori rubrik (bobot) | Sumber | Bukti yang memasok |
+|-------------------------|--------|--------------------|
+| Ketepatan isi (40) | bukti | Foto lembar apresiasi puisi |
+| Penggunaan kutipan (30) | bukti | Foto lembar apresiasi puisi (slot yang sama) |
+| Kerapihan tulisan (15) | bukti | Foto lembar apresiasi puisi (slot yang sama) |
+| Partisipasi diskusi (15) | observasi | — (tanpa unggahan) |
+
+→ **1 bukti wajib**, **4 kategori**, total bobot 100. Ini lebih baik daripada 4 foto terpisah untuk empat kriteria.
+
+**Contoh mapping multi-bukti (proses + hasil):**
+
+| Kategori | Sumber | Bukti |
+|----------|--------|-------|
+| Kelengkapan data awal (25) | bukti | Foto kondisi awal |
+| Ketepatan pengukuran (40) | bukti | Foto hasil hari ke-7 |
+| Kerapihan laporan (35) | bukti | Foto hasil hari ke-7 |
+
+→ **2 bukti**, **3 kategori**. Kategori “Kerapihan” dan “Ketepatan” berbagi satu foto hasil.
+
+#### 3.4.2 Cara AI memutuskan jumlah bukti
+
+Jawab berurutan:
+
+1. Apa saja yang **harus terlihat di unggahan** agar kategori `bukti` bisa dinilai?
+2. Bisakah beberapa kriteria dibaca dari **satu** artefak yang sama? Jika ya → gabungkan.
+3. Apakah ada tahap waktu yang **tidak bisa digabung** dalam satu foto/video? Jika ya → bukti terpisah.
+4. Apakah ada kategori yang cukup dinilai guru di kelas tanpa file? → `observasi`, tanpa slot bukti.
+5. Hasil akhir: daftar bukti sesedikit mungkin, masing-masing dengan `kategoriNama` yang menutup semua kategori `bukti`.
 
 ### 3.5 Rubrik kategori
 
@@ -148,9 +267,10 @@ Setiap item `buktiList` harus:
 - `deskripsi` = kriteria yang dapat diamati, bukan slogan.
 - `bobot` angka; **total ideal 100**.
 - `sumber`:
-  - `bukti` — skor terutama dari unggahan siswa
+  - `bukti` — skor terutama dari unggahan siswa (wajib tertaut ke ≥1 item `buktiList`)
   - `observasi` — skor dari pengamatan guru (boleh tanpa unggahan)
-- Jangan membuat 8+ kategori untuk tugas SD sederhana; 2–5 biasanya cukup.
+- Jangan membuat 8+ kategori untuk tugas SD sederhana; **2–5** biasanya cukup.
+- **Jumlah kategori ≠ jumlah bukti.** Rubrik boleh lebih banyak dari slot unggahan (lihat §3.4.1).
 - `rentangPredikat`: pakai default sekolah (KKM/KKTP 70) kecuali user meminta lain. Template kosong sudah memuat rentang standar E … A.
 
 ### 3.6 Jenis penilaian dan implikasi
@@ -174,11 +294,11 @@ Pilih sesuai keputusan guru/kurikulum, jangan mengarang `sts`/`sas` hanya agar �
 
 ## 4. Alur kerja AI yang direkomendasikan
 
-1. **Baca input user:** mapel, kelas/fase, TP (nomor + rumusan), jenis penilaian, batasan waktu, apakah kelompok, jumlah bukti yang diinginkan.
+1. **Baca input user:** mapel, kelas/fase, TP (nomor + rumusan), jenis penilaian, batasan waktu, apakah kelompok. Jumlah bukti **boleh diusulkan AI** (jangan mengasumsikan 1 bukti = 1 kategori).
 2. **Petakan bukti capaian** dari kata kerja TP (tabel singkat di catatan internal).
-3. **Rancang 2–5 kategori** + bobot = 100 + deskripsi observabel.
-4. **Rancang bukti** yang memasok kategori tersebut; samakan string nama.
-5. **Tulis instruksi** HTML singkat, langkah jelas, rujuk label bukti.
+3. **Rancang 2–5 kategori** + bobot = 100 + deskripsi observabel + `sumber` (bukti/observasi).
+4. **Rancang bukti minimal** yang menutup semua kategori `sumber: bukti` (satu bukti boleh multi-kategori; jangan 1:1 paksa). Samakan string `kategoriNama` dengan `kategori.nama`.
+5. **Tulis instruksi sebagai teks polos** (judul `Bagian:`, langkah `1.`, tebal `**…**`); jangan HTML kecuali diminta. Rujuk **label bukti**, bukan nama kategori rubrik.
 6. **Isi JSON** dari template kosong; hapus/biarkan `_panduan`.
 7. **Checklist QA** (bagian 6) sebelum menyerahkan file.
 8. Serahkan **satu file JSON** siap unduh + ringkasan 5 baris untuk guru (judul, TP, jumlah bukti, total bobot, catatan impor).
@@ -205,6 +325,7 @@ Jika informasi kurang (TP tidak lengkap, mapel ambigu), **tanyakan** sebelum men
 - [ ] JSON valid (parse tanpa error)
 - [ ] Tidak ada field internal (`id`, `statusTugas`, `aktif`, `kelas`, `dibuatOleh`, Timestamp)
 - [ ] Setiap `kategoriNama` di bukti **exact match** dengan `kategori[].nama`
+- [ ] Setiap kategori `sumber: bukti` tertaut ke ≥1 item `buktiList` (lewat nama)
 - [ ] Total bobot kategori ≈ 100 (atau ada catatan eksplisit jika sengaja tidak)
 - [ ] `jenis` hanya `mapel` | `proyek`; `jenisPenilaian` hanya `latihan` | `slm` | `sts` | `sas`
 - [ ] `buktiList[].jenis` hanya `foto` | `video` bila diisi
@@ -213,7 +334,10 @@ Jika informasi kurang (TP tidak lengkap, mapel ambigu), **tanyakan** sebelum men
 
 ### Pedagogis
 - [ ] Judul dan instruksi selaras kata kerja TP
-- [ ] Setiap bukti punya petunjuk operasional
+- [ ] `instruksi` berupa **teks polos** (judul `Bagian:`, langkah `1.`, `**tebal**`) — bukan HTML `<p><strong>…` kecuali user meminta HTML
+- [ ] Jumlah bukti **minimal yang cukup** — tidak 1 slot per kategori secara otomatis
+- [ ] Mapping bukti↔kategori masuk akal (multi-kategori per bukti diizinkan; observasi tanpa unggahan diizinkan)
+- [ ] Setiap bukti punya petunjuk operasional; **label bukti** disebut di instruksi
 - [ ] Kategori punya deskripsi yang dapat diamati
 - [ ] Instruksi dapat dikerjakan siswa jenjang tersebut tanpa menebak
 - [ ] Tidak ada tugas “esensial sama” dengan batch sebelumnya (jika user memberi konteks batch)
@@ -243,9 +367,13 @@ Jika ragu perilaku runtime, utamakan dokumentasi di CHANGELOG / ANTIREGRESI proy
 |-----------|--------------------|-----------|
 | Judul generik “Tugas IPAS 1” | Tidak informatif di dashboard | Judul menggambarkan kegiatan + fokus |
 | Satu bukti “Foto kegiatan” tanpa petunjuk | Siswa mengunggah sembarang; penilaian subjektif | Petunjuk: objek wajib, sudut, kelengkapan |
+| **Satu bukti per kategori** secara otomatis | Beban unggah berlebih; artefak sama diulang | Gabungkan kriteria yang terbaca dari satu artefak |
+| Kategori `bukti` tanpa `kategoriNama` di slot mana pun | Guru tidak tahu unggahan mana yang dinilai | Tautkan setiap kategori `bukti` ke ≥1 label |
+| Memaksa unggahan untuk kategori sikap/proses kelas | Bukti semu | Pakai `sumber: observasi` |
 | Kategori “Kerajinan”, “Kedisiplinan” tanpa kaitan TP | Mengukur sikap generik, bukan kompetensi TP | Kategori dari bukti capaian TP |
 | `kategoriNama: ["ketepatan"]` vs nama `"Ketepatan"` | Matching gagal diam-diam | Salin-tempel nama yang sama |
-| Instruksi 800 kata tanpa daftar langkah | Sulit dibaca di ponsel | Paragraf pendek + ol |
+| Instruksi 800 kata tanpa daftar langkah | Sulit dibaca di ponsel | Paragraf pendek + langkah `1.` `2.` |
+| `instruksi` HTML `<p><strong>Judul:</strong>` | Lewati konverter; tanpa `h3` beraksen | Teks polos `Judul:\n…` |
 | Menyalin template observasi tanaman untuk semua mapel | Kerancuan & tidak relevan | Mulai dari template kosong + TP aktual |
 | `jenisPenilaian: "sas"` untuk latihan harian | Mengotori rekap sumatif | Sesuaikan jenis dengan tujuan asesmen |
 
@@ -265,6 +393,8 @@ Jangan mengisi template kosong dengan data spesifik proyek lama tanpa permintaan
 ## 10. Versi dan pemeliharaan
 
 - **v1.0 (2026-12-15):** panduan awal; template kosong dinetralisasi (placeholder `[GANTI …]`); anti-pola penyalinan contoh spesifik.
+- **v1.1 (2026-12-15):** format `instruksi` — teks polos diutamakan agar `instruksiKeHtml` / `.sw-ins` menampilkan `h3` + daftar bernomor; anti-pola HTML `<p><strong>Judul:`.
+- **v1.2 (2026-12-15):** §3.4.1–3.4.2 — bukti ↔ rubrik optimal (bukan 1:1); kategori observasi tanpa unggahan; checklist & anti-pola terkait.
 - Perubahan skema JSON (`versi` > 1) harus sinkron dengan `exportImportTugas.ts` dan catatan CHANGELOG.
 
 **Deploy terkait kode:** jika hanya dokumen + template JSON statis, tidak wajib deploy.  
