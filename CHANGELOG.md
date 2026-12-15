@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-15e — Ubin Draf di ringkasan dashboard tugas
+
+- **Masalah:** filter Status sudah punya opsi «Draf», tetapi bar ubin ringkasan hanya Total / Aktif guru / Aktif siswa / Segera / Selesai / Arsip. Guru yang banyak mengimpor template atau rangkaian AI tidak punya pintasan satu klik untuk mengelompokkan draf (banyak draf tidak langsung dipakai).
+- **Perbaikan:** ubin **Draf** di `TugasDashboard` (setelah Total), klik = saring `statusTugas === draf` dan `!selesai && !arsip` (selaras §Tugas.FilterSelesaiTerpisah); klik lagi = Semua. Warna amber `.tg-ringkas-item--draf` selaras badge draf.
+- File: `src/pages/TugasDashboard.tsx`, `src/styles/tugas.css`.
+- Antiregresi: §Tugas.FilterSelesaiTerpisah (ubin Draf wajib di ringkas).
+- Deploy: hosting LMS saja (`npm run deploy`).
+
+
 ## 2026-12-15d — Panduan AI Tugas v1.3: rangkaian scaffolding menuju TP
 
 - **Baru (§4):** mode rangkaian scaffolding — AI mengurai TP menjadi maks. **3 tugas** (tangga + puncak), **mengusulkan rencana** dulu, menunggu setuju guru, lalu membuat **satu JSON per giliran**; perintah «lanjutkan» / «selanjutnya» untuk tugas berikutnya.

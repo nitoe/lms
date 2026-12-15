@@ -687,6 +687,14 @@ export default function TugasDashboard() {
             onKlik={() => setFilterStatus('semua')}
           />
           <Ubin
+            kelas="tg-ringkas-item--draf"
+            angka={hitung.draf}
+            label="Draf"
+            title="Tugas masih draf — belum dipakai siswa/guru; klik untuk mengelompokkan draf (impor, template, AI). Klik lagi = Semua."
+            aktif={filterStatus === 'draf'}
+            onKlik={() => setFilterStatus(filterStatus === 'draf' ? 'semua' : 'draf')}
+          />
+          <Ubin
             kelas="tg-ringkas-item--hijau"
             angka={hitung.aktif_guru}
             label="Aktif guru"

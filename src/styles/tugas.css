@@ -163,6 +163,8 @@
 .tg-ringkas-item--ungu b { color: #5b21b6; }
 .tg-ringkas-item--abu { background: #f3f4f6; border-color: #e5e7eb; }
 .tg-ringkas-item--abu b { color: #4b5563; }
+.tg-ringkas-item--draf { background: #fffbeb; border-color: #fde68a; --tg-s: #d97706; }
+.tg-ringkas-item--draf b { color: #92400e; }
 
 
 .tg-judul {

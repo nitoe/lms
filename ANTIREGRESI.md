@@ -69,13 +69,14 @@
 8. **Arsip:** default tidak disertakan; opsi «Sertakan arsip» eksplisit di UI.
 9. **Dua versi cetak (2026-12-07g):** `lengkap` (default) memuat catatan pengumpulan + umpan balik; `ringkas` menghapus keduanya, memendekkan label status, dan memakai CSS `body.mode-ringkas` (padding/font lebih kecil) agar hemat kertas. Jangan menghapus versi lengkap — ortu sering membutuhkan umpan balik. Parameter `versi` pada `cetakRekapSiswaPdf` / `cetakRekapKelasPdf`.
 
-## §Tugas.FilterSelesaiTerpisah — filter Draf/Aktif tidak mencampur selesai (2026-12-07e)
+## §Tugas.FilterSelesaiTerpisah — filter Draf/Aktif tidak mencampur selesai (2026-12-07e; ubin Draf 2026-12-15e)
 
 1. **Selesai ≠ statusTugas.** Field boolean `selesai` menutup penugasan untuk siswa; `statusTugas` (`draf` | `aktif_guru` | `aktif_siswa`) **tidak** diubah saat «Tandai selesai». Jangan menganggap selesai sebagai nilai keempat statusTugas.
 2. **Filter dashboard:** di `TugasDashboard`, saringan/ubin **draf**, **aktif_guru**, **aktif_siswa**, dan **segera** wajib `!t.selesai && !t.arsip` (+ status yang sesuai). **selesai** = `t.selesai && !t.arsip`. **arsip** = `t.arsip`. **semua** = `!t.arsip` (termasuk selesai).
-3. **Hitung ubin** harus selaras dengan filter di butir 2 — angka Aktif guru tidak boleh termasuk yang sudah ditandai selesai.
-4. **Jangan** memaksa `statusTugas` turun ke draf saat tandai selesai (itu menghapus konteks offline/aktif_siswa untuk buka kembali). Batalkan selesai hanya membalik `selesai: false`.
-5. Kartu tetap memakai kelas `tg-kartu--selesai` bila `selesai` (visual), terpisah dari badge status.
+3. **Hitung ubin** harus selaras dengan filter di butir 2 — angka Aktif guru tidak boleh termasuk yang sudah ditandai selesai. Angka **Draf** = `!arsip && !selesai && statusOf === 'draf'`.
+4. **Ubin ringkasan wajib memuat Draf** (bukan hanya di Segmen Status). Guru sering menumpuk draf dari impor/template/AI scaffolding; tanpa ubin, draf sulit digrupkan. Kelas CSS: `.tg-ringkas-item--draf`. Klik ubin Draf = `filterStatus = 'draf'`; klik lagi = `'semua'`.
+5. **Jangan** memaksa `statusTugas` turun ke draf saat tandai selesai (itu menghapus konteks offline/aktif_siswa untuk buka kembali). Batalkan selesai hanya membalik `selesai: false`.
+6. Kartu tetap memakai kelas `tg-kartu--selesai` bila `selesai` (visual), terpisah dari badge status.
 
 ## §Tugas.GuruUnggahKumpul — guru unggah bukti atas nama siswa (2026-12-02b)
 
