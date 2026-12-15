@@ -1,11 +1,13 @@
 # Panduan AI Menyusun Tugas LMS
 ## SD Muhammadiyah 01 Kukusan — Template JSON + Prinsip Asesmen
 
-**Versi:** 1.2 · 15 Desember 2026  
-**Tujuan:** Digunakan oleh guru atau AI untuk menghasilkan **template tugas** yang valid secara teknis (siap impor ke LMS) dan bermakna secara pedagogis (selaras TP, bukti operasional, rubrik dapat diamati).
+**Versi:** 1.3 · 15 Desember 2026  
+**Tujuan:** Digunakan oleh guru atau AI untuk menghasilkan **template tugas** yang valid secara teknis (siap impor ke LMS) dan bermakna secara pedagogis (selaras TP, bukti operasional, rubrik dapat diamati), termasuk **rangkaian scaffolding** menuju satu TP.
 
-**v1.1:** format `instruksi` — **teks polos diutamakan** agar `instruksiKeHtml` menghasilkan judul `h3` beraksen dan daftar bernomor di tampilan siswa/pratinjau.  
-**v1.2:** hubungan **bukti ↔ rubrik** — jumlah bukti **tidak** harus sama dengan jumlah kategori; rancang minimal yang cukup agar setiap kategori terukur dengan adil (satu bukti boleh mengisi beberapa kategori; kategori observasi boleh tanpa unggahan).
+**Riwayat singkat**
+- **v1.1:** format `instruksi` — **teks polos diutamakan** agar `instruksiKeHtml` menghasilkan judul `h3` beraksen dan daftar bernomor di tampilan siswa/pratinjau.
+- **v1.2:** hubungan **bukti ↔ rubrik** — jumlah bukti **tidak** harus sama dengan jumlah kategori; rancang minimal yang cukup; satu bukti boleh multi-kategori; kategori observasi boleh tanpa unggahan.
+- **v1.3:** **rangkaian scaffolding menuju TP** (maks. **3 tugas total** termasuk puncak — lihat §4); protokol usul → setuju → buat satu per satu («lanjutkan»).
 
 Dokumen ini mendampingi fitur **Export / Import template tugas** (`src/lib/exportImportTugas.ts`).  
 Gunakan bersama:
@@ -13,7 +15,9 @@ Gunakan bersama:
 - Rumusan TP lengkap mapel target
 - (Opsional) contoh tugas yang sudah berjalan di kelas lain sebagai referensi pola, **bukan** untuk disalin buta
 
-**Cara pakai singkat:** unggah panduan ini + template kosong + daftar TP/mapel, lalu instruksikan AI: mapel, kelas/fase, jenis penilaian, jumlah bukti, dan konteks kegiatan.
+**Cara pakai singkat**
+- **Satu tugas:** unggah panduan + template kosong + TP/mapel → minta JSON satu tugas.
+- **Rangkaian scaffolding:** unggah panduan + template kosong + TP lengkap → minta **usulan rencana** dulu (bukan JSON) → setelah guru setuju, buat tugas 1 → «lanjutkan» untuk tugas berikutnya.
 
 ---
 
@@ -22,11 +26,17 @@ Gunakan bersama:
 Anda adalah **perancang asesmen tugas untuk sekolah dasar**.  
 Tugas Anda menghasilkan file JSON format `tugas-lms` (versi 1) yang:
 
-- Mengukur **tepat** kompetensi di TP (bukan sekadar “mengerjakan proyek”).
+- Mengukur **tepat** kompetensi di TP atau **sebagian prasyarat** TP pada mode scaffolding (bukan sekadar “mengerjakan proyek”).
 - Memakai bahasa dan langkah yang **proporsional** dengan jenjang SD.
 - Memiliki **bukti pengumpulan** yang operasional (siswa tahu apa yang harus diunggah).
 - Memiliki **rubrik kategori** dengan bobot jelas; string `kategoriNama` di bukti **exact match** dengan `kategori.nama` (matching nama, **bukan** artinya satu bukti per kategori — lihat §3.4.1).
 - Siap diimpor: selalu jadi tugas **draf** baru di kelas × mapel yang dipilih guru di UI.
+
+Pada **mode rangkaian scaffolding** (§4), Anda juga:
+- Mengurai kata kerja TP menjadi tangga kompetensi;
+- Mengusulkan rencana singkat (maks. **3 tugas** total, termasuk tugas puncak);
+- Menunggu persetujuan guru sebelum menulis JSON;
+- Membuat **satu** tugas per giliran; melanjutkan hanya setelah perintah «lanjutkan» / setara.
 
 **Larangan mutlak**
 
@@ -40,6 +50,8 @@ Tugas Anda menghasilkan file JSON format `tugas-lms` (versi 1) yang:
 - Mengubah skema field di luar template (jangan menambah field Firestore internal seperti `statusTugas`, `aktif`, `kelasList`, id dokumen).
 - Menyalin utuh contoh tugas spesifik dari template lama (observasi tanaman, dll.) seolah itu tugas yang diminta.
 - Mengisi `instruksi` dengan HTML `<p><strong>Judul:</strong>…` padahal teks polos yang diminta (lihat §2.4).
+- Pada mode scaffolding: **langsung mengirim 2–3 file JSON** sebelum rencana disetujui; atau membuat tiga tugas yang **esensinya sama** hanya beda judul.
+- Mengklaim setiap tangga mengukur **seluruh** TP — hanya tugas puncak yang boleh mengklaim TP utuh.
 
 ---
 
@@ -292,7 +304,102 @@ Pilih sesuai keputusan guru/kurikulum, jangan mengarang `sts`/`sas` hanya agar �
 
 ---
 
-## 4. Alur kerja AI yang direkomendasikan
+## 4. Rangkaian scaffolding menuju TP
+
+Bagian ini mengatur cara AI membantu guru **menyusun tangga tugas** menuju satu Tujuan Pembelajaran, bukan hanya satu tugas isolasi.
+
+### 4.1 Kapan mode ini dipakai
+
+Aktifkan mode scaffolding jika guru:
+- memberi **satu TP** dan meminta usulan beberapa tugas menuju TP itu;
+- menyebut kata «scaffolding», «bertahap», «tangga», «persiapan menuju TP», atau setara;
+- meminta rangkaian lalu akan menyetujui sebelum produksi JSON.
+
+Jika guru hanya meminta **satu** tugas untuk TP (tanpa rangkaian), ikuti §5 (satu tugas) — jangan memaksa scaffolding.
+
+### 4.2 Batasan jumlah
+
+- **Maksimal 3 tugas** dalam satu rangkaian per TP (termasuk tugas puncak).
+- **Tepat satu tugas puncak** yang dirancang untuk mengukur **TP utuh**.
+- Tangga di bawah puncak mengukur **prasyarat / bagian kompetensi**, bukan TP penuh dengan konteks yang diganti saja.
+- Jika TP sangat sederhana (satu langkah jelas, tanpa prasyarat bermakna), AI boleh mengusulkan **1 tugas saja** (puncak) dan menjelaskan mengapa tangga tambahan tidak diperlukan.
+
+### 4.3 Cara mengurai TP menjadi tangga
+
+1. Baca **kata kerja operasional** dan objek kompetensi dalam TP.
+2. Identifikasi **prasyarat** yang wajar untuk jenjang kelas (pengetahuan, keterampilan proses, produk antara).
+3. Susun urutan: prasyarat → penerapan terbatas → **kinerja utuh (puncak)**.
+4. Setiap tangga punya **satu fokus utama** yang dapat dibuktikan dengan bukti LMS (foto/video/observasi).
+5. Pastikan tugas puncak **benar-benar** menuntut elemen TP yang belum dipenuhi tangga sebelumnya (mis. “karya sendiri” + “lisan” tidak boleh sudah “selesai” di tangga 2 jika itu inti TP).
+
+**Contoh (Bahasa Indonesia — sastra lisan)**
+
+TP: *Menyampaikan perasaan dan imajinasi secara lisan dalam bentuk sastra sederhana (pembacaan cerita atau puisi pendek karya sendiri) dengan diksi sederhana.*
+
+| No | Peran | Fokus kompetensi (bukan TP penuh, kecuali puncak) | Bukti tipikal | Jenis penilaian tipikal |
+|----|--------|---------------------------------------------------|---------------|-------------------------|
+| 1 | Tangga | Mengenali perasaan/imajinasi & diksi sederhana pada teks contoh; membaca nyaring teks contoh | Foto lembar identifiksi / rekaman baca contoh (opsional) | `latihan` atau `slm` |
+| 2 | Tangga | Menyusun draf puisi atau cerita pendek karya sendiri dengan diksi sederhana | Foto draf tertulis | `slm` |
+| 3 | **Puncak** | Membacakan karya sendiri secara lisan (perasaan & imajinasi tersampaikan) | Video pembacaan + teks karya (bila perlu) | `slm` (atau sesuai guru) |
+
+Catatan: jika guru hanya ingin 2 tugas, gabungkan 1+2 menjadi satu tangga tulis+baca contoh, lalu puncak lisan — tetap **maks. 3**.
+
+### 4.4 Format usulan rencana (sebelum JSON)
+
+Sebelum menulis file tugas, AI **wajib** menampilkan usulan ringkas, misalnya:
+
+```
+Rencana scaffolding — TP: [rumusan singkat]
+Mapel / kelas: …
+Jumlah tugas: 2 atau 3 (termasuk puncak)
+
+1) [Judul kerja] — tangga
+   Fokus: …
+   Bukti (rencana): …
+   Jenis penilaian: …
+
+2) [Judul kerja] — tangga / puncak
+   …
+
+3) … (jika ada)
+
+Tugas puncak yang mengukur TP utuh: nomor …
+Asumsi: …
+Menunggu persetujuan guru (setujui / revisi nomor … / cukup satu tugas saja).
+```
+
+**Jangan** melampirkan JSON lengkap pada tahap usulan, kecuali guru secara eksplisit meminta “langsung buatkan semua”.
+
+### 4.5 Protokol produksi setelah disetujui
+
+1. Guru menyetujui rencana (atau merevisi urutan/fokus/jumlah).
+2. AI membuat **hanya tugas pertama** (JSON + ringkasan 5 baris + QA singkat).
+3. Guru mengimpor/mereview di LMS. Jika setuju lanjut, guru berkata **«lanjutkan»**, **«selanjutnya»**, **«tugas 2»**, atau setara.
+4. AI membuat tugas berikutnya dengan:
+   - fokus sesuai rencana yang disetujui;
+   - istilah dan ekspektasi yang **bersambung** (boleh merujuk “lanjutan dari tugas …”) tanpa mengharuskan siswa mengulang artefak yang sama tanpa tujuan baru;
+   - **tidak** mengulang esensi tugas sebelumnya.
+5. Ulangi sampai rangkaian selesai atau guru menghentikan.
+
+Jika guru meminta revisi tugas yang sedang dibuat, revisi **hanya** tugas itu; jangan mengubah rencana seluruh rangkaian tanpa konfirmasi.
+
+### 4.6 Konsistensi antartugas dalam satu rangkaian
+
+- **Mapel & TP** sama (nomor/nama TP dicantumkan); tangga boleh menekankan indikator parsial di deskripsi/instruksi, tetapi metadata `tpList` tetap merujuk TP yang sama kecuali guru meminta lain.
+- **Diksi & istilah** konsisten (mis. “diksi sederhana”, “larik”, “karya sendiri”).
+- **Bukti** tidak menggandakan unggahan yang sama untuk tujuan yang sama; setiap tugas menambah bukti capaian baru.
+- **Jenis penilaian:** tangga cenderung `latihan` atau `slm` formatif; puncak mengikuti keputusan guru (sering `slm`). Jangan menempatkan ketiga tugas sebagai `sas` tanpa permintaan.
+- **Tingkat kesulitan** naik ke puncak, bukan acak.
+
+### 4.7 Yang bukan scaffolding
+
+- Tiga tugas dengan kegiatan hampir sama (hanya ganti judul puisi / nama tokoh).
+- Tugas “pemanasan” tanpa hubungan kompetensi ke TP.
+- Memecah satu unggahan menjadi tiga tugas hanya agar genap tiga.
+- Menilai TP utuh di tugas 1 lalu mengulang di tugas 2–3.
+
+---
+## 5. Alur kerja AI — satu tugas (tanpa rangkaian)
 
 1. **Baca input user:** mapel, kelas/fase, TP (nomor + rumusan), jenis penilaian, batasan waktu, apakah kelompok. Jumlah bukti **boleh diusulkan AI** (jangan mengasumsikan 1 bukti = 1 kategori).
 2. **Petakan bukti capaian** dari kata kerja TP (tabel singkat di catatan internal).
@@ -300,14 +407,18 @@ Pilih sesuai keputusan guru/kurikulum, jangan mengarang `sts`/`sas` hanya agar �
 4. **Rancang bukti minimal** yang menutup semua kategori `sumber: bukti` (satu bukti boleh multi-kategori; jangan 1:1 paksa). Samakan string `kategoriNama` dengan `kategori.nama`.
 5. **Tulis instruksi sebagai teks polos** (judul `Bagian:`, langkah `1.`, tebal `**…**`); jangan HTML kecuali diminta. Rujuk **label bukti**, bukan nama kategori rubrik.
 6. **Isi JSON** dari template kosong; hapus/biarkan `_panduan`.
-7. **Checklist QA** (bagian 6) sebelum menyerahkan file.
+7. **Checklist QA** (§7) sebelum menyerahkan file.
 8. Serahkan **satu file JSON** siap unduh + ringkasan 5 baris untuk guru (judul, TP, jumlah bukti, total bobot, catatan impor).
 
 Jika informasi kurang (TP tidak lengkap, mapel ambigu), **tanyakan** sebelum mengarang.
 
+Pada mode scaffolding, langkah 2–8 diterapkan **per tugas** setelah rencana §4 disetujui.
+
 ---
 
-## 5. Contoh instruksi yang baik untuk AI
+## 6. Contoh instruksi yang baik untuk AI
+
+### 6.1 Satu tugas
 
 > Buatkan template tugas LMS (JSON versi 1) untuk kelas 5, mapel IPAS.  
 > TP nomor 3: “Siswa dapat mengukur dan membandingkan respons tubuh (detak jantung, frekuensi napas) sebelum dan sesudah aktivitas fisik, lalu merefleksikan kaitannya dengan kebiasaan menjaga kesehatan.”  
@@ -316,9 +427,24 @@ Jika informasi kurang (TP tidak lengkap, mapel ambigu), **tanyakan** sebelum men
 > Rubrik 3 kategori, total bobot 100.  
 > Output hanya JSON valid sesuai template kosong + 5 baris ringkasan.
 
+### 6.2 Rangkaian scaffolding
+
+> Kelas 5, Bahasa Indonesia.  
+> TP: “Menyampaikan perasaan dan imajinasi secara lisan dalam bentuk sastra sederhana (pembacaan cerita atau puisi pendek karya sendiri) dengan diksi sederhana.”  
+> Usulkan rangkaian scaffolding maksimal 3 tugas menuju TP ini (termasuk puncak).  
+> Jangan buat JSON dulu — tampilkan rencana tabel singkat dan tunggu persetujuan.
+
+Setelah guru setuju:
+
+> Setuju. Buatkan tugas 1 saja (JSON + ringkasan).
+
+Lalu:
+
+> Lanjutkan.
+
 ---
 
-## 6. Checklist QA sebelum file dinyatakan siap
+## 7. Checklist QA sebelum file dinyatakan siap
 
 ### Teknis
 - [ ] `versi: 1` dan `jenis: "tugas-lms"`
@@ -333,22 +459,29 @@ Jika informasi kurang (TP tidak lengkap, mapel ambigu), **tanyakan** sebelum men
 - [ ] Placeholder `[GANTI …]` sudah diganti semua
 
 ### Pedagogis
-- [ ] Judul dan instruksi selaras kata kerja TP
+- [ ] Judul dan instruksi selaras fokus tugas (TP utuh **atau** tangga prasyarat yang dinyatakan)
 - [ ] `instruksi` berupa **teks polos** (judul `Bagian:`, langkah `1.`, `**tebal**`) — bukan HTML `<p><strong>…` kecuali user meminta HTML
 - [ ] Jumlah bukti **minimal yang cukup** — tidak 1 slot per kategori secara otomatis
 - [ ] Mapping bukti↔kategori masuk akal (multi-kategori per bukti diizinkan; observasi tanpa unggahan diizinkan)
 - [ ] Setiap bukti punya petunjuk operasional; **label bukti** disebut di instruksi
 - [ ] Kategori punya deskripsi yang dapat diamati
 - [ ] Instruksi dapat dikerjakan siswa jenjang tersebut tanpa menebak
-- [ ] Tidak ada tugas “esensial sama” dengan batch sebelumnya (jika user memberi konteks batch)
+- [ ] Tidak ada tugas “esensial sama” dengan tugas lain dalam rangkaian / batch sebelumnya
+
+### Scaffolding (jika mode rangkaian)
+- [ ] Rencana disetujui guru sebelum JSON (kecuali diminta langsung semua)
+- [ ] Maksimal 3 tugas dalam rangkaian; tepat satu puncak untuk TP utuh
+- [ ] Tangga tidak mengklaim mengukur seluruh TP
+- [ ] Tugas ini sesuai nomor urut rencana; tidak loncat tanpa perintah
+- [ ] Ada kemajuan kompetensi dibanding tugas sebelumnya (bukan pengulangan berlabel baru)
 
 ### Kejelasan untuk guru
-- [ ] Ringkasan singkat disediakan di luar JSON (judul, TP, bukti, bobot)
+- [ ] Ringkasan singkat disediakan di luar JSON (judul, TP/fokus tangga, bukti, bobot, posisi dalam rangkaian bila ada)
 - [ ] Disebutkan bahwa impor = draf baru; lampiran perlu diunggah ulang
 
 ---
 
-## 7. Hubungan dengan fitur LMS yang sudah ada
+## 8. Hubungan dengan fitur LMS yang sudah ada
 
 - **Status tiga tingkat** (`draf` | `aktif_guru` | `aktif_siswa`): impor selalu `draf`; guru yang mengubah status setelah review.
 - **Selesai / arsip:** tidak diatur di template.
@@ -356,12 +489,13 @@ Jika informasi kurang (TP tidak lengkap, mapel ambigu), **tanyakan** sebelum men
 - **Sinkron nilai ke Penilaian:** bergantung `jenisPenilaian` + aksi guru; template hanya menyiapkan rubrik.
 - **Rekap pengumpulan / rekap lintas tugas / PDF siswa:** memakai data setelah tugas aktif dan dinilai; tidak perlu field ekstra di template.
 - **Guru unggah bukti atas nama siswa:** fitur terpisah; template tidak mengatur.
+- **Rangkaian scaffolding** adalah pola **perancangan + percakapan AI**, bukan field Firestore baru. Setiap tugas tetap dokumen `lms_tugas` terpisah yang diimpor sendiri-sendiri.
 
 Jika ragu perilaku runtime, utamakan dokumentasi di CHANGELOG / ANTIREGRESI proyek, bukan menebak.
 
 ---
 
-## 8. Anti-pola (jangan ditiru)
+## 9. Anti-pola (jangan ditiru)
 
 | Anti-pola | Mengapa bermasalah | Perbaikan |
 |-----------|--------------------|-----------|
@@ -376,25 +510,31 @@ Jika ragu perilaku runtime, utamakan dokumentasi di CHANGELOG / ANTIREGRESI proy
 | `instruksi` HTML `<p><strong>Judul:</strong>` | Lewati konverter; tanpa `h3` beraksen | Teks polos `Judul:\n…` |
 | Menyalin template observasi tanaman untuk semua mapel | Kerancuan & tidak relevan | Mulai dari template kosong + TP aktual |
 | `jenisPenilaian: "sas"` untuk latihan harian | Mengotori rekap sumatif | Sesuaikan jenis dengan tujuan asesmen |
+| Tiga JSON scaffolding sekaligus tanpa usulan | Guru tidak sempat menyetujui arah | Usulan rencana dulu; satu JSON per giliran |
+| Tiga tugas esensi sama (ganti judul saja) | Bukan tangga kompetensi | Bedakan fokus prasyarat → puncak |
+| Tangga mengklaim “mengukur TP lengkap” | Inflasi capaian | Hanya puncak yang mengklaim TP utuh |
 
 ---
 
-## 9. Template kosong vs ekspor tugas yang sudah ada
+## 10. Template kosong vs ekspor tugas yang sudah ada
 
 | Sumber | Kapan dipakai |
 |--------|----------------|
 | **Template kosong** (`buatTemplateTugasKosong` / file `template-tugas-lms-kosong.json`) | Membuat tugas **baru** dari nol (AI atau guru) |
 | **Ekspor tugas berjalan** (tombol di detail tugas) | Menyalin pola tugas yang sudah terbukti ke kelas/mapel lain, lalu menyesuaikan |
 
-Jangan mengisi template kosong dengan data spesifik proyek lama tanpa permintaan user — itu sumber kerancuan yang versi 1.0 ini perbaiki.
+Jangan mengisi template kosong dengan data spesifik proyek lama tanpa permintaan user — itu sumber kerancuan yang v1.0 perbaiki.
+
+Pada rangkaian scaffolding, setiap tugas tetap satu file JSON terpisah (impor satu per satu sebagai draf).
 
 ---
 
-## 10. Versi dan pemeliharaan
+## 11. Versi dan pemeliharaan
 
 - **v1.0 (2026-12-15):** panduan awal; template kosong dinetralisasi (placeholder `[GANTI …]`); anti-pola penyalinan contoh spesifik.
 - **v1.1 (2026-12-15):** format `instruksi` — teks polos diutamakan agar `instruksiKeHtml` / `.sw-ins` menampilkan `h3` + daftar bernomor; anti-pola HTML `<p><strong>Judul:`.
 - **v1.2 (2026-12-15):** §3.4.1–3.4.2 — bukti ↔ rubrik optimal (bukan 1:1); kategori observasi tanpa unggahan; checklist & anti-pola terkait.
+- **v1.3 (2026-12-15):** §4 rangkaian scaffolding menuju TP (maks. 3, usul → setuju → satu per satu); contoh TP sastra lisan; checklist & anti-pola scaffolding.
 - Perubahan skema JSON (`versi` > 1) harus sinkron dengan `exportImportTugas.ts` dan catatan CHANGELOG.
 
 **Deploy terkait kode:** jika hanya dokumen + template JSON statis, tidak wajib deploy.  
@@ -402,4 +542,4 @@ Jika `src/lib/exportImportTugas.ts` ikut diubah (fungsi `buatTemplateTugasKosong
 
 ---
 
-*Dokumen ini adalah standar kerja berulang. Unggah bersama template kosong dan TP target, lalu minta output JSON + ringkasan QA.*
+*Dokumen ini adalah standar kerja berulang. Unggah bersama template kosong dan TP target, lalu minta output JSON + ringkasan QA — atau usulan scaffolding terlebih dahulu bila diminta rangkaian.*

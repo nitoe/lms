@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-15d — Panduan AI Tugas v1.3: rangkaian scaffolding menuju TP
+
+- **Baru (§4):** mode rangkaian scaffolding — AI mengurai TP menjadi maks. **3 tugas** (tangga + puncak), **mengusulkan rencana** dulu, menunggu setuju guru, lalu membuat **satu JSON per giliran**; perintah «lanjutkan» / «selanjutnya» untuk tugas berikutnya.
+- **Aturan:** tepat satu tugas puncak yang mengukur TP utuh; tangga hanya prasyarat; larangan tiga tugas esensi sama; bukan field Firestore baru (setiap tugas tetap dokumen impor terpisah).
+- **Contoh:** TP sastra lisan (perasaan & imajinasi, karya sendiri, diksi sederhana) → tangga kenali/baca contoh → draf karya → puncak pembacaan lisan.
+- Tetap memuat v1.1 (instruksi teks polos) dan v1.2 (bukti ↔ rubrik optimal).
+- File: `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` (isi v1.3). Antiregresi: §Tugas.ScaffoldingRangkaian.
+- Deploy: tidak wajib (dokumen saja).
+
 ## 2026-12-15c — Panduan AI Tugas v1.2: bukti ↔ rubrik optimal (bukan 1:1)
 
 - **Masalah:** tanpa panduan, AI cenderung membuat satu slot bukti per kriteria rubrik → unggahan berlebih, artefak sama diulang, beban siswa naik tanpa menambah validitas.

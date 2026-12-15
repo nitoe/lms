@@ -1,4 +1,13 @@
 
+## §Tugas.ScaffoldingRangkaian — usul rencana dulu, maks. 3, satu JSON per giliran (2026-12-15d)
+
+1. **Bukan fitur Firestore.** Rangkaian scaffolding adalah pola perancangan di panduan AI + percakapan. Setiap tugas tetap satu dokumen `lms_tugas` (impor draf terpisah).
+2. **Maksimal 3 tugas** per rangkaian menuju satu TP, termasuk puncak. Tepat **satu** puncak yang mengklaim TP utuh; tangga = prasyarat/parsial.
+3. **Protokol:** usulan rencana (tabel, tanpa JSON) → setuju guru → JSON tugas 1 → «lanjutkan» → tugas 2, dst. Jangan dump 2–3 JSON sebelum rencana disetujui (kecuali guru meminta eksplisit).
+4. **Anti-overlap:** jangan tiga kegiatan esensi sama beda judul. Setiap tangga menambah bukti capaian baru.
+5. **Metadata:** `tpList` umumnya tetap merujuk TP yang sama; fokus parsial dijelaskan di judul/instruksi/deskripsi.
+6. Acuan: `docs/PANDUAN_AI_TUGAS_LMS_v1.0.md` §4 (v1.3+).
+
 ## §Tugas.BuktiRubrikOptimal — jumlah bukti tidak harus sama dengan jumlah kategori (2026-12-15c)
 
 1. **Bukan 1:1.** Jangan mendesain `buktiList` agar panjangnya sama dengan `pengaturanPenilaian.kategori` secara otomatis. Satu unggahan boleh mendukung beberapa kategori lewat `kategoriNama: ["A", "B"]`.
