@@ -9,7 +9,7 @@ import {
   kolomDariAgregat,
   kompetensiTerlemah,
 } from './sebaranTka'
-import { LABEL_MAPEL_TKA, MAPEL_TKA, type MapelTkaNama } from './tkaAkses'
+import { LABEL_MAPEL_TKA, MAPEL_TKA, MAPEL_TKA_AKTIF, mapelTkaUntukTahap, type MapelTkaNama } from './tkaAkses'
 import { NAMA_TAHAP_TRYOUT_TKA, type TahapTryOutTka } from '../types/kuis'
 import type { BarisRekapTka } from '../types/rekapTka'
 
@@ -25,18 +25,19 @@ function sumberTeks(s: string | null | undefined): string {
   return ''
 }
 
-/** Lembar nilai akhir seluruh mata pelajaran. */
+/** Lembar nilai akhir mata pelajaran tahap (default: mapel aktif tahun ini). */
 export function susunLembarRekap(
   baris: BarisRekapTka[],
   rata: (r: BarisRekapTka) => number | null,
+  mapels: readonly MapelTkaNama[] = MAPEL_TKA_AKTIF,
 ): LembarEks {
   return {
     nama: 'Rekap Nilai Akhir',
-    kolom: ['Kelas', 'Nama Siswa', ...MAPEL_TKA.map((m) => LABEL_SINGKAT[m]), 'Rata-rata'],
+    kolom: ['Kelas', 'Nama Siswa', ...mapels.map((m) => LABEL_SINGKAT[m]), 'Rata-rata'],
     baris: baris.map((r): SelEks[] => [
       r.kelas,
       r.siswaNama,
-      ...MAPEL_TKA.map((m) => r.perMapel[m]?.nilai ?? null),
+      ...mapels.map((m) => r.perMapel[m]?.nilai ?? null),
       rata(r),
     ]),
     bekukanKolom: 2,
@@ -125,8 +126,9 @@ export function susunBerkasTka(input: {
   rata: (r: BarisRekapTka) => number | null
   tanggal?: Date
 }): LembarEks[] {
-  const lembar: LembarEks[] = [susunLembarRekap(input.baris, input.rata)]
-  for (const m of MAPEL_TKA) {
+  const mapels = mapelTkaUntukTahap(input.tahap)
+  const lembar: LembarEks[] = [susunLembarRekap(input.baris, input.rata, mapels)]
+  for (const m of mapels) {
     if (input.baris.some((r) => r.perMapel[m]?.nilai != null)) {
       lembar.push(susunLembarMapel(input.baris, m))
     }

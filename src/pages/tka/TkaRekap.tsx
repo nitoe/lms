@@ -5,6 +5,7 @@ import {
   EMAIL_AKSES_KHUSUS_TKA,
   LABEL_MAPEL_TKA,
   MAPEL_TKA,
+  mapelTkaUntukTahap,
   adalahAdminTka,
   bolehAksesTkaStaf,
   bolehPublishTkaOrtu,
@@ -80,6 +81,7 @@ export default function TkaRekap() {
 
   const [tab, setTab] = useState<TabRekap>('TKA Matematika')
   const [tahap, setTahap] = useState<TahapTryOutTka>('I')
+  const mapelTahap = mapelTkaUntukTahap(tahap)
   const [kelasFilter, setKelasFilter] = useState<string>('semua')
   const [baris, setBaris] = useState<BarisRekapTka[] | null>(null)
   const [kuisPerMapel, setKuisPerMapel] = useState<Record<MapelTkaNama, KuisLms[]> | null>(null)
@@ -161,7 +163,7 @@ export default function TkaRekap() {
     return {
       kelas: k,
       jumlah: rows.length,
-      perMapel: MAPEL_TKA.map((m) => ({
+      perMapel: mapelTkaUntukTahap(tahap).map((m) => ({
         mapel: m,
         nilai: rows.filter((r) => r.perMapel[m]?.nilai != null).length,
         sebaran: rows.filter((r) => r.perMapel[m]?.sebaran != null).length,
@@ -183,7 +185,7 @@ export default function TkaRekap() {
         setInfo(`Excel diunduh: ${lembar.length} lembar, ${tampil.length} siswa (${kelasLabel}).`)
         return
       }
-      const mapelTab = (MAPEL_TKA as readonly string[]).includes(tab) ? (tab as MapelTkaNama) : null
+      const mapelTab = (mapelTahap as readonly string[]).includes(tabEfektif) ? (tabEfektif as MapelTkaNama) : null
       const lembar = mapelTab ? susunLembarMapel(tampil, mapelTab) : susunLembarRekap(tampil, rata)
       unduhBlob(
         blobCsv(lembar),
@@ -273,10 +275,12 @@ export default function TkaRekap() {
   }
 
   const tabList: { id: TabRekap; label: string }[] = [
-    ...MAPEL_TKA.map((m) => ({ id: m as TabRekap, label: LABEL_MAPEL_TKA[m] })),
+    ...mapelTahap.map((m) => ({ id: m as TabRekap, label: LABEL_MAPEL_TKA[m] })),
     { id: 'rekap', label: 'Rekap nilai akhir' },
     { id: 'publikasi', label: 'Publikasi ke portal' },
   ]
+  // Jika tab IPA tersisa setelah ganti tahap non-II, pakai mapel pertama aktif.
+  const tabEfektif: TabRekap = tabList.some((t) => t.id === tab) ? tab : (mapelTahap[0] as TabRekap)
 
   return (
     <div className="tka-rekap space-y-4">
@@ -382,8 +386,8 @@ export default function TkaRekap() {
             key={t.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'tka-tab tka-tab--aktif' : 'tka-tab'}
+            aria-selected={tabEfektif === t.id}
+            className={tabEfektif === t.id ? 'tka-tab tka-tab--aktif' : 'tka-tab'}
             onClick={() => setTab(t.id)}
           >
             {t.label}
@@ -418,15 +422,15 @@ export default function TkaRekap() {
         <div className="lms-empty">Tidak ada siswa di kelas yang diizinkan.</div>
       )}
 
-      {baris && baris.length > 0 && (MAPEL_TKA as readonly string[]).includes(tab) && (
+      {baris && baris.length > 0 && (mapelTahap as readonly string[]).includes(tabEfektif) && (
         <TkaRekapMapel
-          key={tab}
-          mapel={tab as MapelTkaNama}
+          key={tabEfektif}
+          mapel={tabEfektif as MapelTkaNama}
           tahap={tahap}
           baris={baris}
           kelasIzin={kelasIzin}
           kelasFilter={kelasFilter}
-          kuis={kuisPerMapel?.[tab as MapelTkaNama] ?? []}
+          kuis={kuisPerMapel?.[tabEfektif as MapelTkaNama] ?? []}
           namaGuru={profil?.nama}
           onReload={muat}
           onError={setError}
@@ -434,12 +438,12 @@ export default function TkaRekap() {
         />
       )}
 
-      {tab === 'rekap' && tampil.length > 0 && (
+      {tabEfektif === 'rekap' && tampil.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm text-slate-600">
-            Rekap <strong>nilai akhir</strong> seluruh mata pelajaran. Rata-rata mengikuti aturan
+            Rekap <strong>nilai akhir</strong> mata pelajaran tahap ini. Rata-rata mengikuti aturan
             ranking portal:{' '}
-            {tahap === 'I' ? 'tahap I = BI + MTK' : `tahap ${tahap} = BI + MTK + IPA`}. Untuk melihat
+            {tahap === 'II' ? 'tahap II = BI + MTK + IPA' : `tahap ${tahap} = BI + MTK`}. Untuk melihat
             atau mengubah sebaran kompetensi, buka tab mata pelajarannya.
           </p>
           <div className="tka-rekap-stats" aria-label="Ringkasan rekap">
@@ -458,11 +462,13 @@ export default function TkaRekap() {
               <span className="tka-rekap-stat-value">{ringkas.mtk == null ? '—' : ringkas.mtk}</span>
               <span className="tka-rekap-stat-hint">skala 100</span>
             </div>
+            {tahap === 'II' && (
             <div className="tka-rekap-stat tka-rekap-stat--ipa">
               <span className="tka-rekap-stat-label">Rata-rata IPA</span>
               <span className="tka-rekap-stat-value">{ringkas.ipa == null ? '—' : ringkas.ipa}</span>
               <span className="tka-rekap-stat-hint">skala 100</span>
             </div>
+            )}
           </div>
           <div className="tka-rekap-table-wrap">
             <table className="tka-rekap-table tka-sb-table">
@@ -470,7 +476,7 @@ export default function TkaRekap() {
                 <tr>
                   <th className="tka-rekap-th-nama">Siswa</th>
                   <th>Kelas</th>
-                  {MAPEL_TKA.map((m) => {
+                  {mapelTahap.map((m) => {
                     const cls =
                       m === 'TKA Bahasa Indonesia'
                         ? 'tka-rekap-th-nilai tka-rekap-th-bi'
@@ -493,7 +499,7 @@ export default function TkaRekap() {
                     <tr key={`${r.kelas}-${r.siswaId}`}>
                       <td className="tka-rekap-nama">{r.siswaNama}</td>
                       <td className="tka-rekap-kelas">{r.kelas}</td>
-                      {MAPEL_TKA.map((m) => {
+                      {mapelTahap.map((m) => {
                         const sel = r.perMapel[m]
                         return (
                           <td key={m} className="tka-sb-hitung">
@@ -513,7 +519,7 @@ export default function TkaRekap() {
                   <td className="tka-rekap-nama" colSpan={2}>
                     Rata-rata kelas ({kelasFilter === 'semua' ? kelasIzin.join(' + ') : kelasFilter})
                   </td>
-                  {MAPEL_TKA.map((m) => {
+                  {mapelTahap.map((m) => {
                     const v = tampil
                       .map((r) => r.perMapel[m]?.nilai)
                       .filter((n): n is number => typeof n === 'number')
@@ -535,7 +541,7 @@ export default function TkaRekap() {
         </div>
       )}
 
-      {tab === 'publikasi' && (
+      {tabEfektif === 'publikasi' && (
         <div className="space-y-3">
           <div className="tka-rekap-publikasi">
             <p className="tka-rekap-publikasi-judul">Portal orang tua (kelas 6)</p>

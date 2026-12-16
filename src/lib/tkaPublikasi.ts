@@ -4,7 +4,7 @@
  * - Ranking 10 besar dari gabungan 6A+6B
  * - Saat publish satu kelas, field peringkat/rataRata di-refresh untuk KEDUA kelas
  *   agar snapshot portal tidak “nyambung” dengan top10 (bug: rank kelas lain basi).
- * - Rata tahap I: BI+MTK; tahap II–V: BI+MTK+IPA
+ * - Rata: tahap II = BI+MTK+IPA; tahap I/III/IV/V = BI+MTK (IPA hanya historis tahap II)
  * - Sebaran capaian (kompleksitas / materi / domain IPA) diambil dari rekap (`SelNilaiTka.sebaran`):
  *   hasil hitung jawaban LMS, atau data import try out di luar LMS (ANTIREGRESI §109).
  */
@@ -61,10 +61,14 @@ const ORTU_KE_MAPEL: Record<MapelOrtuTka, MapelTkaNama> = {
   IPA: 'TKA IPA',
 }
 
-/** Tahap I: 2 mapel; II–V: 3 mapel. */
+/**
+ * Mapel yang masuk perhitungan rata-rata ranking & kesiapan publikasi.
+ * Tahun ini (2026-12-16): hanya tahap II menyertakan IPA (sudah dilaksanakan).
+ * Tahap I, III, IV, V = BI + MTK saja. ANTIREGRESI §Tka.IpaTahunIni.
+ */
 export function mapelUntukRata(tahap: TahapTryOutTka): MapelOrtuTka[] {
-  if (tahap === 'I') return ['BI', 'MTK']
-  return ['BI', 'MTK', 'IPA']
+  if (tahap === 'II') return ['BI', 'MTK', 'IPA']
+  return ['BI', 'MTK']
 }
 
 export function hitungRataRata(

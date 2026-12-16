@@ -1,27 +1,45 @@
 import type { User } from 'firebase/auth'
 import type { AppUser } from '../types/user'
 import { buatRuangId } from './kelasLms'
+import type { TahapTryOutTka } from '../types/kuis'
 
 /**
- * Aturan akses menu TKA (ANTIREGRESI §76, §77, §85, §86).
+ * Aturan akses menu TKA (ANTIREGRESI §76, §77, §85, §86, §Tka.IpaTahunIni).
  *
  * TKA = ruang khusus di pipeline kuis LMS. Bank soal bersama untuk seluruh kelas 6
- * (disimpan dengan kelas kanonik «6»), mapel:
- *   «TKA Matematika» | «TKA Bahasa Indonesia» | «TKA IPA»
+ * (disimpan dengan kelas kanonik «6»).
+ *
+ * Tahun ajaran ini (keputusan 2026-12-16):
+ *   - Mapel aktif (bank, dashboard, kuis baru, siswa): «TKA Matematika» | «TKA Bahasa Indonesia»
+ *   - «TKA IPA» hanya historis — tampil di rekap/portal **hanya untuk tahap Try Out II**
+ *     (sudah dilaksanakan). Tahap I, III, IV, V tidak memakai IPA.
+ *   - UI guru tidak boleh membuka ruang bank IPA (diblok di KelasDetail).
  *
  * PENTING: fungsi ini hanya mengatur TAMPILAN. Penegak sebenarnya adalah firestore.rules
- * (tkaEmailKhusus, tkaGuruKelas6Any, ruangTka). Ubah keduanya bersamaan.
+ * (tkaEmailKhusus, tkaGuruKelas6Any, ruangTka). Data Firestore IPA tidak dihapus.
  */
 
 export const KELAS_TKA = ['6A', '6B'] as const
 export const KELAS_TKA_BANK = '6'
 export const EMAIL_AKSES_KHUSUS_TKA = 'arif.azwar79@gmail.com'
+
+/** Semua mapel TKA yang pernah dipakai (termasuk arsip IPA). Tipe & baca data lama. */
 export const MAPEL_TKA = ['TKA Matematika', 'TKA Bahasa Indonesia', 'TKA IPA'] as const
 export type MapelTkaNama = (typeof MAPEL_TKA)[number]
 
 /**
+ * Mapel TKA yang aktif tahun ini (bank, dashboard, kuis baru, daftar siswa).
+ * IPA sengaja tidak termasuk.
+ */
+export const MAPEL_TKA_AKTIF = ['TKA Matematika', 'TKA Bahasa Indonesia'] as const
+export type MapelTkaAktif = (typeof MAPEL_TKA_AKTIF)[number]
+
+/** Mapel TKA yang diarsipkan (hanya tahap historis tertentu). */
+export const MAPEL_TKA_ARSIP = ['TKA IPA'] as const
+
+/**
  * Materi tetap per mapel TKA (pengganti TP).
- * IPA mencakup Fase B dan Fase C (pola TKA resmi sering lintas fase).
+ * IPA tetap ada untuk baca data tahap II / sebaran historis.
  */
 export const MATERI_TKA: Record<MapelTkaNama, readonly string[]> = {
   'TKA Matematika': ['Bilangan', 'Geometri dan Pengukuran', 'Data'],
@@ -56,8 +74,32 @@ export type TipeSoalTka = (typeof TIPE_SOAL_TKA)[number]
 
 const ROLE_GURU_TKA = ['guru', 'guru_akademik']
 
+/** true jika string adalah salah satu mapel TKA (aktif atau arsip). */
 export function adalahMapelTka(mapel: string | null | undefined): boolean {
   return !!mapel && (MAPEL_TKA as readonly string[]).includes(mapel)
+}
+
+/** true jika mapel TKA masih aktif tahun ini (boleh bank/dashboard/kuis baru). */
+export function adalahMapelTkaAktif(mapel: string | null | undefined): boolean {
+  return !!mapel && (MAPEL_TKA_AKTIF as readonly string[]).includes(mapel)
+}
+
+/**
+ * Mapel yang dipakai untuk rekap / ranking / portal pada suatu tahap.
+ * Hanya tahap II yang menyertakan IPA (sudah dilaksanakan).
+ * Tahap I, III, IV, V = BI + Matematika saja.
+ */
+export function mapelTkaUntukTahap(tahap: TahapTryOutTka | string | null | undefined): MapelTkaNama[] {
+  if (tahap === 'II') return [...MAPEL_TKA]
+  return [...MAPEL_TKA_AKTIF]
+}
+
+/**
+ * true bila ruang bank TKA boleh dibuka dari UI guru.
+ * IPA diarsipkan: tidak boleh dibuka (ANTIREGRESI §Tka.IpaTahunIni).
+ */
+export function bolehBukaRuangTka(mapel: string | null | undefined): boolean {
+  return adalahMapelTkaAktif(mapel)
 }
 
 export function adalahKelasTka(kelas: string | null | undefined): boolean {

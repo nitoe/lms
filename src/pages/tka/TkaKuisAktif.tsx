@@ -6,13 +6,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { daftarKuis } from '../../lib/kuis'
-import { LABEL_MAPEL_TKA, MAPEL_TKA, ruangTka, type MapelTkaNama } from '../../lib/tkaAkses'
+import { LABEL_MAPEL_TKA, MAPEL_TKA_AKTIF, ruangTka, type MapelTkaAktif, type MapelTkaNama } from '../../lib/tkaAkses'
 import { NAMA_TAHAP_TRYOUT_TKA, type KuisLms } from '../../types/kuis'
 
 type Meta = { inisial: string; gradien: string; aksen: string }
 
 type Props = {
-  meta: Record<MapelTkaNama, Meta>
+  meta: Partial<Record<MapelTkaNama, Meta>> & Record<MapelTkaAktif, Meta>
 }
 
 type Status = 'berlangsung' | 'terjadwal'
@@ -56,16 +56,16 @@ function saring(list: KuisLms[], sekarang: Date): ItemAktif[] {
 }
 
 export default function TkaKuisAktif({ meta }: Props) {
-  const [data, setData] = useState<Record<MapelTkaNama, ItemAktif[]> | null>(null)
-  const [gagal, setGagal] = useState<MapelTkaNama[]>([])
+  const [data, setData] = useState<Partial<Record<MapelTkaNama, ItemAktif[]>> | null>(null)
+  const [gagal, setGagal] = useState<MapelTkaAktif[]>([])
 
   useEffect(() => {
     let batal = false
     void (async () => {
       const sekarang = new Date()
-      const gagalBaru: MapelTkaNama[] = []
+      const gagalBaru: MapelTkaAktif[] = []
       const hasil = await Promise.all(
-        MAPEL_TKA.map(async (m) => {
+        MAPEL_TKA_AKTIF.map(async (m) => {
           try {
             return saring(await daftarKuis(ruangTka(m).kelas, m), sekarang)
           } catch {
@@ -75,8 +75,8 @@ export default function TkaKuisAktif({ meta }: Props) {
         }),
       )
       if (batal) return
-      const peta = {} as Record<MapelTkaNama, ItemAktif[]>
-      MAPEL_TKA.forEach((m, i) => {
+      const peta: Partial<Record<MapelTkaNama, ItemAktif[]>> = {}
+      MAPEL_TKA_AKTIF.forEach((m, i) => {
         peta[m] = hasil[i]
       })
       setData(peta)
@@ -87,7 +87,7 @@ export default function TkaKuisAktif({ meta }: Props) {
     }
   }, [])
 
-  const total = data ? MAPEL_TKA.reduce((a, m) => a + data[m].length, 0) : 0
+  const total = data ? MAPEL_TKA_AKTIF.reduce((a, m) => a + (data[m]?.length ?? 0), 0) : 0
 
   return (
     <div>
@@ -108,7 +108,7 @@ export default function TkaKuisAktif({ meta }: Props) {
           </p>
         )}
         {data &&
-          MAPEL_TKA.filter((m) => data[m].length > 0).map((m) => {
+          MAPEL_TKA_AKTIF.filter((m) => (data[m]?.length ?? 0) > 0).map((m) => {
             const mt = meta[m]
             const ruang = ruangTka(m)
             return (
@@ -118,10 +118,10 @@ export default function TkaKuisAktif({ meta }: Props) {
                     {mt.inisial}
                   </span>
                   <span className="tka-ka-grup-nama">{LABEL_MAPEL_TKA[m]}</span>
-                  <span className="tka-ka-grup-jumlah">{data[m].length} kuis</span>
+                  <span className="tka-ka-grup-jumlah">{data[m]?.length ?? 0} kuis</span>
                 </div>
                 <ul className="tka-ka-daftar">
-                  {data[m].map(({ kuis, status, mulai, selesai }) => (
+                  {(data[m] ?? []).map(({ kuis, status, mulai, selesai }) => (
                     <li key={kuis.id} className="tka-ka-item">
                       <div className="tka-ka-info">
                         <p className="tka-ka-judul">{kuis.judul}</p>

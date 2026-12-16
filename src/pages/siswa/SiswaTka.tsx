@@ -4,7 +4,7 @@ import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firesto
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../../lib/firebase'
 import { useSiswa } from '../../context/SiswaContext'
-import { MAPEL_TKA, KELAS_TKA_BANK, adalahMapelTka, bolehTkaSiswa } from '../../lib/tkaAkses'
+import { MAPEL_TKA_AKTIF, KELAS_TKA_BANK, adalahMapelTkaAktif, bolehTkaSiswa } from '../../lib/tkaAkses'
 import type { KuisLms, SoalKuis } from '../../types/kuis'
 import { NAMA_JENIS_PENILAIAN_SISWA } from '../../types/kuis'
 import type { JawabanSoal } from '../../types/soal'
@@ -241,7 +241,7 @@ function TkaIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
         await ambil(KELAS_TKA_BANK)
       }
       const kuis = [...byId.values()].filter(
-        (k) => adalahMapelTka(k.mapel) && k.modePelaksanaan !== 'offline',
+        (k) => adalahMapelTkaAktif(k.mapel) && k.modePelaksanaan !== 'offline',
       )
       setList(kuis)
       // Hapus draf lokal jika guru sudah reset progress di server
@@ -310,7 +310,7 @@ function TkaIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
     )
   }
 
-  const perMapel = MAPEL_TKA.map((m) => ({ mapel: m, kuis: (list ?? []).filter((k) => k.mapel === m) }))
+  const perMapel = MAPEL_TKA_AKTIF.map((m) => ({ mapel: m, kuis: (list ?? []).filter((k) => k.mapel === m) }))
 
   return (
     <div className="space-y-5">

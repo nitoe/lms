@@ -1,4 +1,15 @@
 
+## §Tka.IpaTahunIni — IPA hanya historis tahap II (2026-12-16)
+
+1. **Kebijakan:** Tahun ini IPA **tidak** diujikan di TKA. Mapel aktif bank/dashboard/kuis baru/siswa = `MAPEL_TKA_AKTIF` = Matematika + Bahasa Indonesia saja.
+2. **Tahap II saja** yang menampilkan IPA di rekap LMS dan portal (`mapelTkaUntukTahap('II')` / `mapelUntukRata('II')`). Tahap I, III, IV, V = BI+MTK.
+3. **Jangan hapus data:** bank soal IPA, `lms_rekap_tka` nilai IPA, snapshot `lms_tka_hasil_ortu` tahap II tetap di Firestore. Hanya UI yang disembunyikan.
+4. **Blok UI guru:** `bolehBukaRuangTka` false untuk IPA → `KelasDetail` menolak buka ruang bank IPA (bukan 404 generik).
+5. **Portal:** `mapelUntukTahap(tahap)` di `tryout-tka.html`. Snapshot tahap II yang sudah published tidak perlu di-publish ulang.
+6. **Jangan** mengubah `mapelUntukRata` kembali ke «II–V = 3 mapel». Jangan mengembalikan kartu IPA di `TkaBeranda` / `TkaKuisAktif` / `SiswaTka` tanpa keputusan kurikulum baru.
+7. Acuan: `src/lib/tkaAkses.ts`, `src/lib/tkaPublikasi.ts`, CHANGELOG 2026-12-16.
+
+
 ## §Tugas.ScaffoldingRangkaian — usul rencana dulu, maks. 3, satu JSON per giliran (2026-12-15d)
 
 1. **Bukan fitur Firestore.** Rangkaian scaffolding adalah pola perancangan di panduan AI + percakapan. Setiap tugas tetap satu dokumen `lms_tugas` (impor draf terpisah).

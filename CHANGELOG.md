@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-16 — TKA: IPA disembunyikan (hanya tahap II historis)
+
+- **Kebijakan tahun ini:** IPA **tidak** diujikan pada TKA. Bank, dashboard, kuis baru, dan menu siswa hanya **Matematika** + **Bahasa Indonesia**.
+- **Pengecualian historis:** hasil & laporan **tahap II** (sudah dilaksanakan) tetap menampilkan IPA di rekap LMS dan portal orang tua. Snapshot tahap II yang sudah dipublikasikan **tidak diubah**.
+- **Tahap I, III, IV, V:** rata-rata ranking = BI + MTK; tab/kolom IPA disembunyikan.
+- **UI guru:** ruang bank «TKA IPA» tidak dapat dibuka (pesan jelas + tautan ke rekap). Data Firestore tidak dihapus.
+- **Portal orang tua:** kartu IPA hanya untuk tahap II; tahap lain 2 kolom (BI+MTK).
+- File LMS: `src/lib/tkaAkses.ts` (`MAPEL_TKA_AKTIF`, `mapelTkaUntukTahap`, `bolehBukaRuangTka`), `tkaPublikasi.ts`, `exportRekapTka.ts`, `TkaBeranda`, `TkaKuisAktif`, `TkaRekap`, `KelasDetail`, `SiswaTka`.
+- File portal: `tryout-tka.html`.
+- Antiregresi: §Tka.IpaTahunIni.
+- Deploy: hosting LMS + hosting portal-orangtua. **Tidak** mengubah firestore.rules / functions (ujian tahap III besok aman).
+
 ## 2026-12-15e — Ubin Draf di ringkasan dashboard tugas
 
 - **Masalah:** filter Status sudah punya opsi «Draf», tetapi bar ubin ringkasan hanya Total / Aktif guru / Aktif siswa / Segera / Selesai / Arsip. Guru yang banyak mengimpor template atau rangkaian AI tidak punya pintasan satu klik untuk mengelompokkan draf (banyak draf tidak langsung dipakai).

@@ -3,7 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { daftarRuangKelas, parseRuangId } from '../lib/kelasLms'
 import { kunciRuang, useRingkasanRuang } from '../lib/ringkasanRuang'
-import { adalahMapelTka, materiTkaUntuk } from '../lib/tkaAkses'
+import { adalahMapelTka, adalahMapelTkaAktif, bolehBukaRuangTka, materiTkaUntuk } from '../lib/tkaAkses'
 import { KELAS_LOMBA_BANK } from '../lib/lombaAkses'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import MateriPanel from '../components/MateriPanel'
@@ -71,6 +71,31 @@ export default function KelasDetail() {
 
   // Kelas bank «LB» milik modul Lomba, bukan ruang kelas: tautan lama/bookmark dialihkan ke menu Lomba.
   if (parsed?.kelas === KELAS_LOMBA_BANK) return <Navigate to="/lomba" replace />
+
+  // TKA IPA diarsipkan tahun ini — UI guru tidak boleh membuka bank/kuis IPA (ANTIREGRESI §Tka.IpaTahunIni).
+  // Data tahap II tetap ada di rekap/portal; hanya akses ruang bank yang diblok.
+  if (parsed && adalahMapelTka(parsed.mapel) && !bolehBukaRuangTka(parsed.mapel)) {
+    return (
+      <div className="rg-halaman">
+        <Link to="/tka" className="rg-link">
+          ← Kembali ke TKA
+        </Link>
+        <div className="rg-kosong">
+          <b>TKA IPA tidak diujikan tahun ini</b>
+          <p>
+            Mata pelajaran IPA tidak termasuk dalam TKA tahun ini. Bank soal dan kuis IPA
+            tidak dapat dibuka dari antarmuka guru. Hasil Try Out tahap II yang sudah
+            dilaksanakan tetap tersedia di Rekap Nilai Try Out dan portal orang tua.
+          </p>
+          <p className="mt-3">
+            <Link to="/tka/rekap" className="font-semibold text-muh-600 hover:underline">
+              Buka Rekap Nilai Try Out →
+            </Link>
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   if (!parsed) {
     return (

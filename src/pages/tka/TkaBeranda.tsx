@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import {
   EMAIL_AKSES_KHUSUS_TKA,
   LABEL_MAPEL_TKA,
-  MAPEL_TKA,
+  MAPEL_TKA_AKTIF,
   MATERI_TKA,
   bolehAksesTkaStaf,
   bolehImportRekapTka,
@@ -62,7 +62,7 @@ export default function TkaBeranda() {
           <h1 className="tka-dash-judul">Tes Kemampuan Akademik</h1>
           <p className="tka-dash-lead">
             Kelola bank soal, susun try out, pantau hasil, dan publikasikan rekap ke portal orang
-            tua. Siswa mengerjakan dari menu <strong>TKA</strong> di dashboard mereka.
+            tua (Matematika & Bahasa Indonesia). Siswa mengerjakan dari menu <strong>TKA</strong> di dashboard mereka.
             {akunUji ? ' Akun ini memiliki akses uji sistem.' : null}
           </p>
         </div>
@@ -112,7 +112,7 @@ export default function TkaBeranda() {
       <div>
         <p className="tka-dash-section-label">Mata pelajaran TKA</p>
         <section className="tka-dash-grid mt-2" aria-label="Mata pelajaran TKA">
-          {MAPEL_TKA.map((mapel) => {
+          {MAPEL_TKA_AKTIF.map((mapel) => {
             const r = ruangTka(mapel)
             const meta = META_MAPEL[mapel]
             const label = LABEL_MAPEL_TKA[mapel]
