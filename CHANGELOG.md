@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-16c — Panel perbesar gambar soal (mengambang, tidak menutupi soal)
+
+- **Masalah:** gambar soal TKA/kuis hanya tampil terbatas; tidak ada cara mudah melihat detail tanpa menutupi teks soal.
+- **Keputusan UX:** **panel mengambang** (bukan overlay gelap full-screen) — default di kiri viewport (area nav/stimulus), kolom soal tetap terlihat dan **bisa dijawab** sambil melihat gambar. Panel **bisa digeser**; posisi diingat di `sessionStorage`. Zoom ± / gulir; tombol **Tutup** jelas (+ Esc).
+- **Cakupan:** semua `GambarSoal` (stimulus, opsi, pasangan) di kuis TKA dan mapel lain — tanpa mengubah progress/kirim jawaban.
+- File: `src/components/soal/GambarPanelZoom.tsx` (baru), `GambarSoal.tsx`, `src/styles/soal.css`.
+- Antiregresi: §Soal.GambarPanelZoom.
+- Deploy: hosting LMS saja.
+
 ## 2026-12-16b — Pratinjau kuis TKA = layout pengerjaan siswa
 
 - **Masalah:** tombol «Pratinjau» di detail kuis TKA memakai `PratinjauSoal` daftar bertumpuk (mode bank), bukan tampilan satu-soal + nav + stimulus dua kolom + zoom + ragu-ragu yang dipakai murid di `SiswaTka`.

@@ -1,4 +1,14 @@
 
+## §Soal.GambarPanelZoom — perbesar gambar tanpa menutupi soal / tanpa sentuh jawaban (2026-12-16c)
+
+1. **Bukan overlay full-screen gelap.** Panel mengambang (`GambarPanelZoom`) agar kolom soal TKA tetap terbaca dan opsi tetap bisa diklik.
+2. **Tombol Tutup wajib** (siswa SD sering tidak kenal Esc). Esc boleh tetap.
+3. **Geser + ingat posisi** (`sessionStorage` `lms_gambar_panel_pos_v1`) — jangan reset ke tengah setiap buka jika siswa sudah mengatur.
+4. **Jangan** menyimpan state panel ke dokumen jawaban / progress TKA. Hanya UI lokal.
+5. Integrasi lewat `GambarSoal` saja agar stimulus & opsi ikut tanpa mengubah `SiswaTka` / `nilaiKuisLms`.
+6. Acuan: `src/components/soal/GambarPanelZoom.tsx`, `GambarSoal.tsx`.
+
+
 ## §Tka.PratinjauLayoutSiswa — pratinjau guru = layout pengerjaan TKA siswa (2026-12-16b)
 
 1. **Tombol Pratinjau** di detail kuis TKA (`KuisPanel` → `PratinjauSoal`) **wajib** menampilkan layout yang sama dengan `SiswaTka` (satu soal, nav nomor, stimulus dua kolom, zoom, ragu-ragu, tinjau), bukan daftar soal bertumpuk mode bank.

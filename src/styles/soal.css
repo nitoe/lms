@@ -1322,3 +1322,162 @@
   z-index: 70;
   border-radius: inherit;
 }
+
+
+/* —— Gambar soal: klik perbesar (panel mengambang, bukan overlay penuh) —— */
+.soal-img-tombol {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  font: inherit;
+  text-align: left;
+  border-radius: 0.6rem;
+}
+.soal-img-tombol:focus-visible {
+  outline: 2px solid var(--color-muh-600, #313083);
+  outline-offset: 2px;
+}
+.soal-img-tombol .soal-img {
+  pointer-events: none;
+}
+.soal-img-badge {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(30, 32, 55, 0.72);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.soal-img-tombol:hover .soal-img-badge,
+.soal-img-tombol:focus-visible .soal-img-badge {
+  opacity: 1;
+}
+
+.gambar-panel {
+  position: fixed;
+  z-index: 80;
+  width: min(28rem, calc(100vw - 1.5rem));
+  max-height: min(78vh, 36rem);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #c5cad8;
+  border-radius: 0.85rem;
+  box-shadow: 0 16px 48px rgba(15, 18, 40, 0.22), 0 2px 8px rgba(15, 18, 40, 0.08);
+  overflow: hidden;
+}
+@media (min-width: 900px) {
+  .gambar-panel {
+    width: min(32rem, 42vw);
+  }
+}
+.gambar-panel-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.45rem 0.55rem 0.45rem 0.75rem;
+  background: #f4f5f9;
+  border-bottom: 1px solid #e2e5ee;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.gambar-panel-kepala:active {
+  cursor: grabbing;
+}
+.gambar-panel-judul {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.gambar-panel-aksi {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.gambar-panel-btn {
+  border: 1px solid #d0d5e2;
+  background: #fff;
+  border-radius: 0.4rem;
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding: 0 0.35rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #374151;
+  cursor: pointer;
+  line-height: 1;
+}
+.gambar-panel-btn:hover:not(:disabled) {
+  background: #eef0f6;
+}
+.gambar-panel-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.gambar-panel-tutup {
+  border: 0;
+  background: #313083;
+  color: #fff;
+  border-radius: 0.45rem;
+  height: 1.85rem;
+  padding: 0 0.7rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 0.15rem;
+}
+.gambar-panel-tutup:hover {
+  background: #252562;
+}
+.gambar-panel-badan {
+  flex: 1 1 auto;
+  min-height: 8rem;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 0.65rem;
+  background: #e8eaf0;
+  -webkit-overflow-scrolling: touch;
+}
+.gambar-panel-img {
+  max-width: 100%;
+  height: auto;
+  transform-origin: center center;
+  transition: transform 0.08s ease-out;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.gambar-panel-hint {
+  margin: 0;
+  flex-shrink: 0;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.65rem;
+  color: #64748b;
+  background: #fafbfd;
+  border-top: 1px solid #e8eaf0;
+  text-align: center;
+}

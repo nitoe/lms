@@ -9,15 +9,17 @@ import {
 import { bolehGenerateSoalAi, generateDanSimpanIlustrasiSoal } from '../../lib/generateSoalAi'
 import { auth } from '../../lib/firebase'
 
-/** Menampilkan gambar soal dari `lms_gambar`. */
+/** Menampilkan gambar soal dari `lms_gambar`. Klik → panel zoom mengambang (tidak menutupi seluruh soal). */
 export function GambarSoal({ id, className = '', alt = '' }: { id?: string; className?: string; alt?: string }) {
   const [src, setSrc] = useState<string | null>(null)
   const [gagal, setGagal] = useState(false)
+  const [buka, setBuka] = useState(false)
 
   useEffect(() => {
     let batal = false
     setSrc(null)
     setGagal(false)
+    setBuka(false)
     if (!id) return
     void ambilGambar(id).then((d) => {
       if (batal) return
@@ -32,7 +34,23 @@ export function GambarSoal({ id, className = '', alt = '' }: { id?: string; clas
   if (!id) return null
   if (gagal) return <div className={`soal-img-ph ${className}`}>Gambar tidak dapat dimuat</div>
   if (!src) return <div className={`soal-img-ph soal-img-ph--load ${className}`} aria-busy />
-  return <img src={src} alt={alt} className={`soal-img ${className}`} />
+  return (
+    <>
+      <button
+        type="button"
+        className="soal-img-tombol"
+        onClick={() => setBuka(true)}
+        title="Perbesar gambar"
+        aria-label={alt ? `Perbesar gambar: ${alt}` : 'Perbesar gambar soal'}
+      >
+        <img src={src} alt={alt} className={`soal-img ${className}`} draggable={false} />
+        <span className="soal-img-badge" aria-hidden>
+          Perbesar
+        </span>
+      </button>
+      {buka && <GambarPanelZoom src={src} alt={alt} onTutup={() => setBuka(false)} />}
+    </>
+  )
 }
 
 type PickerProps = {
