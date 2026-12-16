@@ -1,4 +1,12 @@
 
+## §Tka.PratinjauLayoutSiswa — pratinjau guru = layout pengerjaan TKA siswa (2026-12-16b)
+
+1. **Tombol Pratinjau** di detail kuis TKA (`KuisPanel` → `PratinjauSoal`) **wajib** menampilkan layout yang sama dengan `SiswaTka` (satu soal, nav nomor, stimulus dua kolom, zoom, ragu-ragu, tinjau), bukan daftar soal bertumpuk mode bank.
+2. Deteksi lewat `adalahMapelTka(paket.mapel)`. Mapel non-TKA tetap boleh daftar bertumpuk.
+3. Jangan mengembalikan pratinjau TKA ke daftar bertumpuk tanpa keputusan desain baru.
+4. Acuan: `src/components/soal/PratinjauSoal.tsx`, kelas `.tka-kerja` / `.sw-kuis-*`.
+
+
 ## §Tka.IpaTahunIni — IPA hanya historis tahap II (2026-12-16)
 
 1. **Kebijakan:** Tahun ini IPA **tidak** diujikan di TKA. Mapel aktif bank/dashboard/kuis baru/siswa = `MAPEL_TKA_AKTIF` = Matematika + Bahasa Indonesia saja.

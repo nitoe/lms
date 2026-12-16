@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-16b — Pratinjau kuis TKA = layout pengerjaan siswa
+
+- **Masalah:** tombol «Pratinjau» di detail kuis TKA memakai `PratinjauSoal` daftar bertumpuk (mode bank), bukan tampilan satu-soal + nav + stimulus dua kolom + zoom + ragu-ragu yang dipakai murid di `SiswaTka`.
+- **Perbaikan:** bila `paket.mapel` adalah mapel TKA, pratinjau beralih ke layout `tka-kerja` (sama kelas CSS dengan siswa): navigasi nomor, progress, zoom A−/A+, penanda ragu, panel stimulus terpisah, tinjau sebelum periksa. Mapel non-TKA tetap daftar bertumpuk.
+- Lightbox memakai `soal-modal-kotak--lebar` agar dua kolom bacaan+soal lega.
+- File: `src/components/soal/PratinjauSoal.tsx`, `src/styles/soal.css`.
+- Antiregresi: §Tka.PratinjauLayoutSiswa.
+- Deploy: hosting LMS saja.
+
 ## 2026-12-16 — TKA: IPA disembunyikan (hanya tahap II historis)
 
 - **Kebijakan tahun ini:** IPA **tidak** diujikan pada TKA. Bank, dashboard, kuis baru, dan menu siswa hanya **Matematika** + **Bahasa Indonesia**.
