@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-16d — Panel gambar: resize tepi/pojok + gambar menyesuaikan ukuran
+
+- Panel perbesar gambar bisa **diubah ukuran** dengan menyeret tepi atau pojok (8 handle); ukuran diingat di `sessionStorage` bersama posisi.
+- Gambar memakai `object-fit: contain` di area panel sehingga **mengikuti ukuran jendela**; zoom ±/gulir tetap di atas itu.
+- Indikator visual di pojok kanan-bawah agar mudah ditemukan di perangkat sentuh.
+- File: `GambarPanelZoom.tsx`, `soal.css`. Tidak mengubah progress/kirim TKA.
+- Deploy: hosting LMS saja.
+
 ## 2026-12-16c — Panel perbesar gambar soal (mengambang, tidak menutupi soal)
 
 - **Masalah:** gambar soal TKA/kuis hanya tampil terbatas; tidak ada cara mudah melihat detail tanpa menutupi teks soal.

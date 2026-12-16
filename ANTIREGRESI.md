@@ -3,7 +3,7 @@
 
 1. **Bukan overlay full-screen gelap.** Panel mengambang (`GambarPanelZoom`) agar kolom soal TKA tetap terbaca dan opsi tetap bisa diklik.
 2. **Tombol Tutup wajib** (siswa SD sering tidak kenal Esc). Esc boleh tetap.
-3. **Geser + ingat posisi** (`sessionStorage` `lms_gambar_panel_pos_v1`) — jangan reset ke tengah setiap buka jika siswa sudah mengatur.
+3. **Geser + resize + ingat** posisi (`lms_gambar_panel_pos_v1`) dan ukuran (`lms_gambar_panel_size_v1`) — jangan reset setiap buka jika siswa sudah mengatur. Resize via handle tepi/pojok; gambar `object-fit: contain` mengikuti panel.
 4. **Jangan** menyimpan state panel ke dokumen jawaban / progress TKA. Hanya UI lokal.
 5. Integrasi lewat `GambarSoal` saja agar stimulus & opsi ikut tanpa mengubah `SiswaTka` / `nilaiKuisLms`.
 6. Acuan: `src/components/soal/GambarPanelZoom.tsx`, `GambarSoal.tsx`.
