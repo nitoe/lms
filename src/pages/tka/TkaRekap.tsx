@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext'
 import {
   EMAIL_AKSES_KHUSUS_TKA,
   LABEL_MAPEL_TKA,
-  MAPEL_TKA,
   mapelTkaUntukTahap,
   adalahAdminTka,
   bolehAksesTkaStaf,

@@ -9,7 +9,7 @@ import {
   kolomDariAgregat,
   kompetensiTerlemah,
 } from './sebaranTka'
-import { LABEL_MAPEL_TKA, MAPEL_TKA, MAPEL_TKA_AKTIF, mapelTkaUntukTahap, type MapelTkaNama } from './tkaAkses'
+import { LABEL_MAPEL_TKA, MAPEL_TKA_AKTIF, mapelTkaUntukTahap, type MapelTkaNama } from './tkaAkses'
 import { NAMA_TAHAP_TRYOUT_TKA, type TahapTryOutTka } from '../types/kuis'
 import type { BarisRekapTka } from '../types/rekapTka'
 
