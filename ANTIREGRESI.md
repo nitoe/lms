@@ -1,11 +1,12 @@
 
-## §Tka.NilaiTanpaOverrideManual — nilai akhir rekap tidak diedit di tabel (2026-12-17d)
+## §Tka.NilaiTanpaOverrideManual — nilai akhir rekap tidak diedit di tabel (2026-12-17e)
 
-1. **Sumber nilai:** kuis LMS (`sumber: otomatis`). Jangan sediakan «Ubah» / «+ Isi manual» pada sel nilai akhir di `TkaRekapMapel`.
-2. **Override lama** (import / input dulu): boleh tampil badge `manual` + **Hapus manual** saja (nilai → null di `lms_rekap_tka`, UI kembali ke otomatis bila ada).
-3. **Try out di luar LMS:** impor admin (`TkaImportRekap`) atau panel sebaran kompetensi manual — bukan edit angka di tabel per siswa.
-4. `simpanNilaiManualTka` tetap ada untuk hapus override & jalur impor/sebaran; jangan menghidupkan lagi UI edit bebas di tabel.
-5. Acuan: `TkaRekapMapel.tsx`, `rekapTka.ts`.
+1. **Sumber nilai:** kuis LMS (`sumber: otomatis`) atau impor. Jangan sediakan «Ubah» / «+ Isi manual» pada sel nilai akhir di `TkaRekapMapel`.
+2. **Tahap I & II terkunci:** nilai manual/impor (migrasi portal lama + try out pihak luar) adalah **nilai akhir tetap**. Tidak ada tombol «Hapus manual», tidak ada panel «Input sebaran kompetensi manual». Badge `manual` boleh tetap tampil sebagai penanda sumber.
+3. **Tahap III+ — override lama:** boleh tampil badge `manual` + **Hapus manual** saja (nilai → null di `lms_rekap_tka`, UI kembali ke otomatis bila ada). Panel input sebaran tetap untuk try out di luar LMS.
+4. **Try out di luar LMS (III+):** impor admin (`TkaImportRekap`) atau panel sebaran kompetensi manual — bukan edit angka di tabel per siswa.
+5. `simpanNilaiManualTka` tetap ada untuk hapus override (III+) & jalur impor/sebaran; jangan menghidupkan lagi UI edit bebas di tabel; jangan biarkan hapus/input sebaran pada tahap I–II.
+6. Acuan: `TkaRekapMapel.tsx`, `TkaRekap.tsx`, `rekapTka.ts`.
 
 ## §Tka.RankingUnikL3 — ranking tanpa rank ganda; pemecah seri L3→L2→L1 (2026-12-17c)
 

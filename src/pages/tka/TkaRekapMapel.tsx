@@ -3,8 +3,11 @@
  * - Sebaran kompetensi: kompetensi dasar (L1–L3) dan kompetensi materi (tipe materi; IPA = domain)
  * - Tabel siswa: nilai akhir + capaian per kompetensi
  * - Nilai akhir dari kuis LMS (otomatis). Tidak ada «Ubah / Isi manual» di tabel
- *   (ANTIREGRESI §Tka.NilaiTanpaOverrideManual) — hanya «Hapus manual» bila masih ada override lama.
- * ANTIREGRESI §109.
+ *   (ANTIREGRESI §Tka.NilaiTanpaOverrideManual).
+ * - Tahap I & II: nilai manual/impor terkunci (tidak bisa Hapus manual / input sebaran baru) —
+ *   data migrasi & try out pihak luar, sudah dipublish sebagai nilai akhir tetap.
+ * - Tahap III+: override lama masih boleh «Hapus manual»; panel input sebaran tetap ada.
+ * ANTIREGRESI §109, §Tka.NilaiTanpaOverrideManual.
  */
 import { useMemo, useState } from 'react'
 import { simpanNilaiManualTka } from '../../lib/rekapTka'
@@ -89,8 +92,10 @@ export default function TkaRekapMapel({
   onInfo,
 }: Props) {
   const label = LABEL_MAPEL_TKA[mapel]
+  /** Try Out I & II: nilai impor/migrasi sudah final — tidak hapus manual, tidak input sebaran baru. */
+  const tahapTerkunci = tahap === 'I' || tahap === 'II'
   const [busy, setBusy] = useState(false)
-  /** Panel sebaran manual (try out di luar LMS) — tetap ada; nilai akhir di tabel tidak diedit. */
+  /** Panel sebaran manual (try out di luar LMS, tahap III+). */
   const [inputSebaran, setInputSebaran] = useState(false)
 
   const kelasScope = useMemo(
@@ -158,6 +163,7 @@ export default function TkaRekapMapel({
 
   /** Hapus override manual → nilai kembali ke otomatis LMS (bila ada). */
   async function hapusOverrideManual(row: BarisRekapTka) {
+    if (tahapTerkunci) return
     const sel = row.perMapel[mapel]
     if (sel?.sumber !== 'manual') return
     if (
@@ -287,7 +293,7 @@ export default function TkaRekapMapel({
         </div>
       )}
 
-      {rowsTabel.length > 0 && !inputSebaran && (
+      {rowsTabel.length > 0 && !inputSebaran && !tahapTerkunci && (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="lms-btn-secondary text-sm" onClick={() => setInputSebaran(true)}>
             + Input sebaran kompetensi manual
@@ -295,6 +301,12 @@ export default function TkaRekapMapel({
           <span className="text-xs text-slate-500">
             Untuk try out di luar LMS: isi poin per kompetensi, nilai akhir ikut terhitung.
           </span>
+        </div>
+      )}
+      {tahapTerkunci && adaNilaiManual && (
+        <div className="tka-rekap-hint-manual" role="note">
+          Nilai Try Out {tahap} berasal dari migrasi / import (bukan kuis LMS) dan sudah menjadi{' '}
+          <strong>nilai akhir tetap</strong>. Tidak dapat diubah atau dihapus manual.
         </div>
       )}
 
@@ -376,7 +388,7 @@ export default function TkaRekapMapel({
                               </span>
                             )}
                           </div>
-                          {sel?.sumber === 'manual' && (
+                          {sel?.sumber === 'manual' && !tahapTerkunci && (
                             <button
                               type="button"
                               className="tka-rekap-btn-hapus text-xs"
@@ -415,7 +427,8 @@ export default function TkaRekapMapel({
           <p className="text-xs text-slate-500">
             Angka kompetensi = capaian (%) dengan penanda warna: merah &lt; {BATAS_RENDAH_TKA}%, kuning{' '}
             {BATAS_RENDAH_TKA}–{KKM_TKA - 1}%, hijau ≥ {KKM_TKA}%. Arahkan kursor ke angka untuk melihat
-            poin. Nilai akhir diambil dari kuis LMS (bukan diisi manual di tabel ini).
+            poin. Nilai akhir diambil dari kuis LMS atau impor (bukan diedit di tabel ini)
+            {tahapTerkunci ? '; tahap I–II terkunci sebagai nilai tetap.' : '.'}
           </p>
         </section>
       )}

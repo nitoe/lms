@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17e — Rekap TKA: kunci nilai Try Out I & II (hapus «Hapus manual»)
+
+- **Konteks:** Try Out I & II sudah berlalu dan dipublish; nilai berasal dari migrasi sistem lama + import try out pihak luar, bukan kuis LMS.
+- **Perubahan:** pada tahap **I** dan **II**, tabel rekap mapel tidak lagi menampilkan tombol **Hapus manual** dan panel **Input sebaran kompetensi manual**. Nilai yang ada menjadi **nilai akhir tetap**.
+- Badge `manual` tetap boleh tampil sebagai penanda sumber. Tahap **III+** tidak diubah (masih boleh Hapus manual + input sebaran).
+- File: `src/pages/tka/TkaRekapMapel.tsx`, `src/pages/tka/TkaRekap.tsx`.
+- Antiregresi: §Tka.NilaiTanpaOverrideManual (diperbarui).
+- Deploy: hosting LMS saja.
+
 ## 2026-12-17d — Rekap TKA: tanpa ubah nilai manual di tabel
 
 - **Masalah:** tombol «Ubah» / «+ Isi manual» pada nilai akhir memungkinkan override skor kuis LMS → risiko manipulasi.
