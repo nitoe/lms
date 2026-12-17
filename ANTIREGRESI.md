@@ -1,3 +1,19 @@
+## §Us.SiswaKuis — pengerjaan tertulis US = mesin TKA (2026-12-17h)
+
+1. **Query siswa:** `lms_kuis` `kelas == rombel` dan `kelas == 6` (bank), `aktif == true`; filter klien `adalahMapelUs(mapel)` + bukan offline.
+2. **Progress lokal:** prefix `us_progress_v1_` (jangan campur `tka_progress_v1_`).
+3. **Submit:** cloud function `nilaiKuisLms` yang sama — jangan buat jalur skor terpisah.
+4. **Skor:** untuk US, skor boleh langsung tampil setelah kirim (tidak wajib `hasilDipublish` seperti TKA).
+5. **Jangan** menampilkan kuis US di menu Kuis kelas biasa (`SiswaKuis` memfilter mapel TKA; US juga harus tetap di menu Ujian Sekolah saja).
+6. Acuan: `SiswaUs.tsx`, `ujianSekolahAkses.ts`.
+
+## §Us.BentukKuis — field bentukUs di lms_kuis (2026-12-17h)
+
+1. **Nilai:** `tryout_tertulis` | `ujian_tertulis` saja. Praktik/proyek = pipeline tugas, bukan field ini.
+2. **Hanya mapel US:** wizard KuisPanel menampilkan pemilih bentuk bila `adalahMapelUs(mapel)`.
+3. **Persist:** `buatKuisDariPaket` / `updateKuis` menulis `bentukUs` bila diisi; jangan memaksa field pada mapel non-US.
+4. Acuan: `types/kuis.ts`, `kuis.ts`, `KuisPanel.tsx`.
+
 ## §Us.Ruang — ruang bank US di KelasDetail (2026-12-17g)
 
 1. **Deteksi:** `adalahMapelUs(mapel)` → ruang US. Jangan mengandalkan string «Ujian» mentah.

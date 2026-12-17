@@ -179,6 +179,12 @@ export interface KuisLms {
    */
   tahapTryOutTka?: TahapTryOutTka
 
+  /**
+   * Ujian Sekolah (mapel prefix «US »): bentuk penilaian tertulis.
+   * tryout_tertulis | ujian_tertulis. Praktik/proyek memakai pipeline tugas, bukan field ini.
+   */
+  bentukUs?: 'tryout_tertulis' | 'ujian_tertulis'
+
   createdAt?: unknown
   updatedAt?: unknown
 }

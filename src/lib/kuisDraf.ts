@@ -20,6 +20,8 @@ export type DrafKuisWizard = {
   judul: string
   deskripsi: string
   tahapTryOutTka: TahapTryOutTka | ''
+  /** Ujian Sekolah — opsional. */
+  bentukUs?: 'tryout_tertulis' | 'ujian_tertulis' | ''
   paketIds: string[]
   mode: ModeSusunKuis
   jumlahSoal: number
@@ -72,6 +74,7 @@ export function bacaDrafKuis(kunci: string): DrafKuisWizard | null {
       judul: typeof d.judul === 'string' ? d.judul : '',
       deskripsi: typeof d.deskripsi === 'string' ? d.deskripsi : '',
       tahapTryOutTka: (typeof d.tahapTryOutTka === 'string' ? d.tahapTryOutTka : '') as DrafKuisWizard['tahapTryOutTka'],
+      bentukUs: (typeof (d as { bentukUs?: string }).bentukUs === 'string' ? (d as { bentukUs?: string }).bentukUs : '') as DrafKuisWizard['bentukUs'],
       paketIds: adalahArray(d.paketIds) ? (d.paketIds.filter((x) => typeof x === 'string') as string[]) : [],
       mode: (typeof d.mode === 'string' ? d.mode : 'otomatis') as ModeSusunKuis,
       jumlahSoal: typeof d.jumlahSoal === 'number' && d.jumlahSoal > 0 ? d.jumlahSoal : 10,

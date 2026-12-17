@@ -219,6 +219,8 @@ export type InputBuatKuis = {
   tpNamaList?: string[]
   /** TKA saja: tahap Try Out I–V (untuk rekap nilai TKA). */
   tahapTryOutTka?: TahapTryOutTka
+  /** Ujian Sekolah: tryout_tertulis | ujian_tertulis. */
+  bentukUs?: 'tryout_tertulis' | 'ujian_tertulis'
   /** Scope modul Lomba. */
   lombaId?: string
 }
@@ -300,6 +302,7 @@ export async function buatKuisDariPaket(input: InputBuatKuis): Promise<string> {
     tpIds: input.tpIds,
     tpNamaList: input.tpNamaList,
     tahapTryOutTka: input.tahapTryOutTka,
+    bentukUs: input.bentukUs,
     ...ringkas,
   })
 
@@ -339,6 +342,7 @@ export async function updateKuis(
       | 'modePelaksanaan'
       | 'hasilDipublish'
       | 'tahapTryOutTka'
+      | 'bentukUs'
     >
   >,
 ): Promise<void> {

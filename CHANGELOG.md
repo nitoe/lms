@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17h — Ujian Sekolah: kuis tertulis & try-out (guru + siswa)
+
+- **Guru (KuisPanel di ruang US):** field **Bentuk Ujian Sekolah** (Try Out Tertulis | Ujian Tertulis) saat menyusun kuis; disimpan di `lms_kuis.bentukUs`.
+- **Siswa (`/siswa/ujian-sekolah`):** daftar kuis aktif mapel `US …` (kelas rombel + bank `6`), pengerjaan memakai mesin yang sama dengan TKA (timer, ragu-ragu, tinjau, `nilaiKuisLms`).
+- **Types / lib:** `bentukUs` di `KuisLms` + `InputBuatKuis` + draf wizard lokal.
+- **Tidak mengubah** alur TKA, kuis mapel reguler, tugas, rules, atau functions.
+- File: `src/types/kuis.ts`, `src/lib/kuis.ts`, `src/lib/kuisDraf.ts`, `src/components/KuisPanel.tsx`, `src/pages/siswa/SiswaUs.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Us.SiswaKuis, §Us.BentukKuis.
+- Deploy: hosting LMS saja.
+
+
 ## 2026-12-17g — Ujian Sekolah: ruang bank per mapel (materi · soal · kuis)
 
 - **Dashboard US:** kartu 13 mapel mengarah ke `/kelas/6--US_…?tab=materi` (bank bersama kelas kanonik `6`).
@@ -3726,4 +3737,3 @@ Salin **kedua** file utuh ke repo SDM01Penilaian (rules project Firebase bersama
 - `firestore.rules`: koleksi `rapor_sts_ortu` — baca terbuka (portal tanpa Auth), tulis admin atau wali kelas dokumen.
 - **Deploy wajib**: `npm run deploy:rules` lalu hosting. Wali kelas harus menekan **Publikasikan** lagi; publikasi lama tidak berisi salinan.
 - Rumus nilai tidak diubah.
-

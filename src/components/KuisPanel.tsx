@@ -51,6 +51,7 @@ import {
   normalisasiKompleksitas,
 } from '../types/soal'
 import { adalahMapelTka, LABEL_MAPEL_TKA, materiTkaUntuk, TIPE_SOAL_TKA } from '../lib/tkaAkses'
+import { adalahMapelUs, LABEL_BENTUK_US, type BentukUs } from '../lib/ujianSekolahAkses'
 import { adalahMapelGabungan, KELAS_LOMBA_BANK } from '../lib/lombaAkses'
 import { kelasAksenMapel, LABEL_TIPE_PENDEK, materiPaket, paketMemuatMateri } from '../lib/aksenTka'
 import KonfirmasiHapusDialog from './KonfirmasiHapusDialog'
@@ -134,6 +135,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
   const bolehAi = bolehGenerateSoalAi(user?.uid)
   /** Filter bentuk soal TKA hanya PG / PGK / BS — jangan regresi mapel biasa (ANTIREGRESI §88). */
   const isTka = adalahMapelTka(mapel)
+  const isUs = adalahMapelUs(mapel)
   const tipePilihan: readonly TipeSoal[] = isTka ? TIPE_SOAL_TKA : URUTAN_TIPE
 
   const [list, setList] = useState<KuisLms[] | null>(null)
@@ -154,6 +156,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
   const [judul, setJudul] = useState('')
   const [deskripsi, setDeskripsi] = useState('')
   const [tahapTryOutTka, setTahapTryOutTka] = useState<TahapTryOutTka | ''>('')
+  const [bentukUs, setBentukUs] = useState<BentukUs | ''>('')
   const [paketIds, setPaketIds] = useState<string[]>([])
   const [mode, setMode] = useState<ModeSusunKuis>('otomatis')
   const [jumlahSoal, setJumlahSoal] = useState(10)
@@ -182,6 +185,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
       judul: '',
       deskripsi: '',
       tahapTryOutTka: '',
+      bentukUs: '',
       paketIds: [],
       mode: 'otomatis',
       jumlahSoal: 10,
@@ -199,6 +203,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
         judul,
         deskripsi,
         tahapTryOutTka,
+        bentukUs,
         paketIds,
         mode,
         jumlahSoal,
@@ -227,6 +232,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
     judul,
     deskripsi,
     tahapTryOutTka,
+    bentukUs,
     paketIds,
     mode,
     jumlahSoal,
@@ -439,6 +445,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
     setJudul(d.judul)
     setDeskripsi(d.deskripsi)
     setTahapTryOutTka(d.tahapTryOutTka)
+    setBentukUs((d.bentukUs as typeof bentukUs) || '')
     setPaketIds(d.paketIds)
     setMode(d.mode)
     setJumlahSoal(d.jumlahSoal)
@@ -599,6 +606,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
         tpIds: tpIds.length ? tpIds : undefined,
         tpNamaList: tpNamaList.length ? tpNamaList : undefined,
         tahapTryOutTka: isTka && tahapTryOutTka ? tahapTryOutTka : undefined,
+        bentukUs: isUs && bentukUs ? bentukUs : undefined,
       })
       hapusDrafKuis(kunciDraf)
       setDrafTersimpan(null)
@@ -627,6 +635,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
     setJudul('')
     setDeskripsi('')
     setTahapTryOutTka('')
+    setBentukUs('')
     setPaketIds([])
     setMode(bolehAi ? 'otomatis_ai' : 'otomatis')
     setJumlahSoal(10)
@@ -778,6 +787,9 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
     const chips: ChipKepala[] = []
     if (adalahMapelTka(kuis.mapel) && kuis.tahapTryOutTka) {
       chips.push({ teks: NAMA_TAHAP_TRYOUT_TKA[kuis.tahapTryOutTka], nada: 'jenis' })
+    }
+    if (adalahMapelUs(kuis.mapel) && kuis.bentukUs) {
+      chips.push({ teks: LABEL_BENTUK_US[kuis.bentukUs], nada: 'jenis' })
     } else {
       const jp = kuis.jenisPenilaian ?? 'latihan'
       chips.push({ teks: NAMA_JENIS_PENILAIAN_SISWA[jp], nada: 'jenis', title: NAMA_JENIS_PENILAIAN[jp] })
@@ -1070,6 +1082,20 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
                       ))}
                     </select>
                     <small>Menentukan kolom di Rekap Nilai TKA. Bisa diubah lagi di Atur kuis.</small>
+                  </label>
+                )}
+                {isUs && (
+                  <label className="wz-field">
+                    <span>Bentuk Ujian Sekolah</span>
+                    <select
+                      value={bentukUs}
+                      onChange={(e) => setBentukUs((e.target.value || '') as BentukUs | '')}
+                    >
+                      <option value="">— Pilih bentuk —</option>
+                      <option value="tryout_tertulis">{LABEL_BENTUK_US.tryout_tertulis}</option>
+                      <option value="ujian_tertulis">{LABEL_BENTUK_US.ujian_tertulis}</option>
+                    </select>
+                    <small>Try Out (1× tahun ini) atau Ujian Tertulis. Praktik/proyek memakai menu Tugas.</small>
                   </label>
                 )}
                 <label className="wz-field wz-penuh">
@@ -1542,6 +1568,9 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
               {isTka && tahapTryOutTka && (
                 <span className="wz-sum-tag">{NAMA_TAHAP_TRYOUT_TKA[tahapTryOutTka]}</span>
               )}
+              {isUs && bentukUs && (
+                <span className="wz-sum-tag">{LABEL_BENTUK_US[bentukUs]}</span>
+              )}
             </div>
             <div className="wz-sum-grid">
               <div className="wz-sum-sel">
@@ -1736,9 +1765,11 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
               ? k.tahapTryOutTka
                 ? NAMA_TAHAP_TRYOUT_TKA[k.tahapTryOutTka]
                 : 'Tahap belum diisi'
-              : k.jenisPenilaian
-                ? NAMA_JENIS_PENILAIAN[k.jenisPenilaian]
-                : 'Kuis'
+              : isUs && k.bentukUs
+                ? LABEL_BENTUK_US[k.bentukUs]
+                : k.jenisPenilaian
+                  ? NAMA_JENIS_PENILAIAN[k.jenisPenilaian]
+                  : 'Kuis'
             const labelMode =
               k.modeSusun === 'manual'
                 ? 'Disusun manual'
