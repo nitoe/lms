@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
 import { useSiswa } from '../../context/SiswaContext'
+import { adalahMapelUs } from '../../lib/ujianSekolahAkses'
 import { aksenMapel, inisialMapel } from '../../lib/uiAksen'
 import { teksPolos } from '../../lib/html'
 import { htmlInstruksiSiswa } from '../../lib/instruksiTugas'
@@ -138,7 +139,8 @@ export default function SiswaTugas() {
     setError('')
     try {
       const tugas = await daftarTugasAktifKelas(kelas)
-      setList(tugas)
+      // Ujian Sekolah praktik tampil di menu Ujian Sekolah, bukan katalog Tugas biasa (§Us.Praktik).
+      setList(tugas.filter((x) => !adalahMapelUs(x.mapel)))
 
       // Kelompok sendiri (lencana katalog): gagal baca tidak boleh menggagalkan daftar tugas.
       try {

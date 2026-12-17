@@ -73,11 +73,27 @@ export default function UsBeranda() {
               <p className="us-dash-bentuk-desc">{b.deskripsi}</p>
               <p className="us-dash-bentuk-status">
                 {b.id === 'ujian_praktik'
-                  ? 'Segera — pipeline tugas'
-                  : 'Bank & materi siap · kuis menyusul'}
+                  ? 'Aktif — buat lewat menu Tugas (mapel US …)'
+                  : 'Bank · materi · kuis tertulis'}
               </p>
             </article>
           ))}
+        </div>
+      </section>
+
+
+      <section aria-label="Praktik cepat">
+        <div className="us-dash-bentuk-kartu" style={{ borderStyle: 'dashed' }}>
+          <h3 className="us-dash-bentuk-nama">Ujian praktik / proyek</h3>
+          <p className="us-dash-bentuk-desc">
+            Buat tugas dengan mapel berprefix US (tersedia di form Tugas baru untuk kelas 6A/6B).
+            Siswa mengumpulkan dari menu Ujian Sekolah → tab Praktik/Proyek.
+          </p>
+          <p className="mt-3">
+            <Link to="/tugas/baru" className="text-sm font-bold text-cyan-800 hover:underline">
+              Buka form tugas baru →
+            </Link>
+          </p>
         </div>
       </section>
 

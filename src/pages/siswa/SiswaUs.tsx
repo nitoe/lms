@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../../lib/firebase'
 import { useSiswa } from '../../context/SiswaContext'
+import { daftarTugasAktifKelas } from '../../lib/tugasSiswa'
+import type { TugasLms } from '../../types/tugas'
 import {
   MAPEL_US,
   KELAS_US_BANK,
   adalahMapelUs,
   bolehUsSiswa,
   LABEL_BENTUK_US,
+  LABEL_MAPEL_US,
   type BentukUs,
 } from '../../lib/ujianSekolahAkses'
 import type { KuisLms, SoalKuis } from '../../types/kuis'
@@ -221,6 +224,9 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
   const [galat, setGalat] = useState('')
   const [tokenUntuk, setTokenUntuk] = useState<KuisLms | null>(null)
   const [sekarang, setSekarang] = useState(() => Date.now())
+  const [tab, setTab] = useState<'tertulis' | 'praktik'>('tertulis')
+  const [listPraktik, setListPraktik] = useState<TugasLms[] | null>(null)
+  const [galatPraktik, setGalatPraktik] = useState('')
 
   const muat = useCallback(async () => {
     setGalat('')
@@ -271,6 +277,21 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
     void muat()
   }, [muat])
 
+  const muatPraktik = useCallback(async () => {
+    setGalatPraktik('')
+    try {
+      const semua = await daftarTugasAktifKelas(kelas)
+      setListPraktik(semua.filter((x) => adalahMapelUs(x.mapel)))
+    } catch (e: unknown) {
+      setGalatPraktik(e instanceof Error ? e.message : 'Gagal memuat tugas praktik')
+      setListPraktik([])
+    }
+  }, [kelas])
+
+  useEffect(() => {
+    void muatPraktik()
+  }, [muatPraktik])
+
   useEffect(() => {
     const t = setInterval(() => setSekarang(Date.now()), 30_000)
     return () => clearInterval(t)
@@ -317,6 +338,10 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
   }
 
   const perMapel = MAPEL_US.map((m) => ({ mapel: m, kuis: (list ?? []).filter((k) => k.mapel === m) }))
+  const praktikPerMapel = MAPEL_US.map((m) => ({
+    mapel: m,
+    tugas: (listPraktik ?? []).filter((x) => x.mapel === m),
+  }))
 
   return (
     <div className="space-y-5">
@@ -324,9 +349,71 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
         <div>
           <p className="tka-hero-kecil">Kelas {kelas}</p>
           <h1 className="tka-hero-judul">Ujian Sekolah</h1>
-          <p className="tka-hero-isi">Kerjakan try out dan ujian tertulis di sini. Jawabanmu tersimpan otomatis selama mengerjakan.</p>
+          <p className="tka-hero-isi">
+            Try out tertulis, ujian tertulis, dan ujian praktik/proyek. Jawaban &amp; bukti tersimpan selama mengerjakan.
+          </p>
         </div>
       </section>
+
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bentuk ujian">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'tertulis'}
+          className={`rounded-full px-4 py-2 text-sm font-bold ${tab === 'tertulis' ? 'bg-cyan-700 text-white' : 'bg-slate-100 text-slate-700'}`}
+          onClick={() => setTab('tertulis')}
+        >
+          Tertulis / Try Out
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'praktik'}
+          className={`rounded-full px-4 py-2 text-sm font-bold ${tab === 'praktik' ? 'bg-cyan-700 text-white' : 'bg-slate-100 text-slate-700'}`}
+          onClick={() => setTab('praktik')}
+        >
+          Praktik / Proyek
+        </button>
+      </div>
+
+      {tab === 'praktik' && (
+        <div className="space-y-4">
+          {galatPraktik && <div className="text-sm text-red-600">{galatPraktik}</div>}
+          {listPraktik === null && !galatPraktik && <p className="text-slate-500">Memuat…</p>}
+          {listPraktik?.length === 0 && (
+            <div className="tka-kosong">Belum ada ujian praktik/proyek aktif. Tanyakan kepada gurumu.</div>
+          )}
+          {praktikPerMapel
+            .filter((g) => g.tugas.length > 0)
+            .map((g) => (
+              <section key={g.mapel} className="space-y-3">
+                <h2 className="tka-bagian">{LABEL_MAPEL_US[g.mapel] ?? g.mapel.replace(/^US\s+/, '')}</h2>
+                <ul className="tka-daftar">
+                  {g.tugas.map((tt) => (
+                    <li key={tt.id} className="tka-kartu">
+                      <div className="tka-kartu-atas">
+                        <h3 className="tka-kartu-judul">{tt.judul}</h3>
+                        <span className="tka-pil tka-pil--buka">Praktik</span>
+                      </div>
+                      <p className="tka-kartu-meta">
+                        {tt.jenis === 'proyek' ? 'Proyek' : 'Tugas praktik'}
+                        {tt.jumlahPengumpulan != null ? '' : ''}
+                      </p>
+                      <div className="tka-kartu-aksi">
+                        <Link to={`/siswa/tugas?id=${encodeURIComponent(tt.id)}`} className="lms-btn-primary text-sm">
+                          Buka &amp; kumpulkan
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+        </div>
+      )}
+
+      {tab === 'tertulis' && (
+        <>
 
       {galat && <div className="text-sm text-red-600">{galat}</div>}
       {list === null && !galat && <p className="text-slate-500">Memuat…</p>}
@@ -410,6 +497,9 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
             </ul>
           </section>
         ))}
+
+        </>
+      )}
 
       {tokenUntuk && <DialogToken kuis={tokenUntuk} onBatal={() => setTokenUntuk(null)} onBenar={() => void mulai(tokenUntuk, true)} />}
     </div>

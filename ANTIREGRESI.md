@@ -1,3 +1,13 @@
+## §Us.Praktik — ujian praktik/proyek = tugas mapel US (2026-12-17j)
+
+1. **Identitas:** tugas praktik US = dokumen `lms_tugas` dengan `mapel` berprefix `US ` (`adalahMapelUs`). Tidak perlu field `bentukUs` terpisah.
+2. **Cakupan form:** `cakupanTugas` menyuntik `MAPEL_US` ke opsi mapel kelas 6A/6B untuk wali 6, email khusus, dan admin.
+3. **Dashboard guru:** `daftarTugasGuru` dipanggil dengan pasangan tambahan 6A/6B × MAPEL_US agar tugas US ikut tampil.
+4. **Siswa — katalog biasa:** `SiswaTugas` **menyaring** mapel US (jangan tampil di menu Tugas reguler).
+5. **Siswa — Ujian Sekolah:** tab Praktik memuat `daftarTugasAktifKelas` lalu filter US; pengumpulan lewat `/siswa/tugas?id=` (detail SiswaTugas by id tetap boleh, meskipun disaring dari daftar).
+6. **Jangan** mencampur mapel reguler dengan prefix US di penugasan Penilaian.
+7. Acuan: `cakupanTugas.ts`, `TugasDashboard.tsx`, `SiswaTugas.tsx`, `SiswaUs.tsx`.
+
 ## §Us.SiswaKuis — pengerjaan tertulis US = mesin TKA (2026-12-17h)
 
 1. **Query siswa:** `lms_kuis` `kelas == rombel` dan `kelas == 6` (bank), `aktif == true`; filter klien `adalahMapelUs(mapel)` + bukan offline.

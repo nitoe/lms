@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import KonfirmasiHapusDialog from '../components/KonfirmasiHapusDialog'
 import { cakupanTugas } from '../lib/cakupanTugas'
 import { daftarRuangKelas } from '../lib/kelasLms'
+import { bolehAksesUsStaf, KELAS_US, MAPEL_US } from '../lib/ujianSekolahAkses'
 import {
   bacaFileImporTugas,
   buatTemplateTugasKosong,
@@ -145,7 +146,7 @@ function Segmen<T extends string>({
 }
 
 export default function TugasDashboard() {
-  const { profil } = useAuth()
+  const { user, profil } = useAuth()
   const [list, setList] = useState<TugasLms[] | null>(null)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -292,9 +293,23 @@ export default function TugasDashboard() {
   const muat = useCallback(async () => {
     setError('')
     try {
-      const data = await daftarTugasGuru(ruang, { sebagaiAdmin })
+      // Sertakan pasangan kelas×mapel US agar tugas praktik Ujian Sekolah ikut termuat (ANTIREGRESI §Us.Praktik).
+      const ruangUs =
+        bolehAksesUsStaf(user, profil)
+          ? KELAS_US.flatMap((kelas) => MAPEL_US.map((mapel) => ({ kelas, mapel, sebagaiWali: true })))
+          : []
+      const ruangGabung = [...ruang]
+      const seen = new Set(ruang.map((r) => `${r.kelas}::${r.mapel}`))
+      for (const r of ruangUs) {
+        const k = `${r.kelas}::${r.mapel}`
+        if (!seen.has(k)) {
+          seen.add(k)
+          ruangGabung.push(r)
+        }
+      }
+      const data = await daftarTugasGuru(ruangGabung, { sebagaiAdmin })
       setList(data)
-      if (data.length === 0 && ruang.length === 0 && !sebagaiAdmin) {
+      if (data.length === 0 && ruangGabung.length === 0 && !sebagaiAdmin) {
         setError(
           'Profil Anda belum punya penugasan kelas×mapel. Atur penugasan di aplikasi Penilaian, atau pastikan tugas lama masih tercatat dengan dibuatOleh akun ini.',
         )
@@ -303,7 +318,7 @@ export default function TugasDashboard() {
       setError(e instanceof Error ? e.message : 'Gagal memuat daftar tugas.')
       setList([])
     }
-  }, [ruang, sebagaiAdmin])
+  }, [ruang, sebagaiAdmin, user, profil])
 
   useEffect(() => {
     void muat()

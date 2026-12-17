@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17j — Ujian Sekolah: praktik/proyek (pipeline tugas)
+
+- **Guru:** mapel `US …` muncul di form Tugas baru untuk kelas 6A/6B (wali 6 / email khusus / admin) lewat `cakupanTugas`.
+- **Dashboard Tugas:** memuat juga tugas ber-mapel US agar bisa dikelola & dinilai.
+- **Siswa:** tab **Praktik/Proyek** di `/siswa/ujian-sekolah`; daftar tugas US aktif → buka pengumpulan di `/siswa/tugas?id=…`.
+- **Katalog Tugas siswa biasa** menyembunyikan mapel US (hanya di menu Ujian Sekolah).
+- File: `src/lib/cakupanTugas.ts`, `src/pages/TugasDashboard.tsx`, `src/pages/siswa/SiswaTugas.tsx`, `src/pages/siswa/SiswaUs.tsx`, `src/pages/us/UsBeranda.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Us.Praktik.
+- Deploy: hosting LMS saja (rules belum diubah).
+
+
 ## 2026-12-17i — Fix build TS: bentukUs kuis + rename SiswaUs
 
 - **KuisPanel:** state bentukUs hanya `tryout_tertulis | ujian_tertulis` (`BentukUsTertulis`), bukan `ujian_praktik` (praktik = tugas).
