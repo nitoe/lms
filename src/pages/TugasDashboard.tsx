@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import KonfirmasiHapusDialog from '../components/KonfirmasiHapusDialog'
 import { cakupanTugas } from '../lib/cakupanTugas'
-import { daftarRuangKelas } from '../lib/kelasLms'
+import { buatRuangId, daftarRuangKelas } from '../lib/kelasLms'
 import { bolehAksesUsStaf, KELAS_US, MAPEL_US } from '../lib/ujianSekolahAkses'
 import {
   bacaFileImporTugas,
@@ -296,7 +296,14 @@ export default function TugasDashboard() {
       // Sertakan pasangan kelas×mapel US agar tugas praktik Ujian Sekolah ikut termuat (ANTIREGRESI §Us.Praktik).
       const ruangUs =
         bolehAksesUsStaf(user, profil)
-          ? KELAS_US.flatMap((kelas) => MAPEL_US.map((mapel) => ({ kelas, mapel, sebagaiWali: true })))
+          ? KELAS_US.flatMap((kelas) =>
+              MAPEL_US.map((mapel) => ({
+                id: buatRuangId(kelas, mapel),
+                kelas,
+                mapel,
+                sebagaiWali: true,
+              })),
+            )
           : []
       const ruangGabung = [...ruang]
       const seen = new Set(ruang.map((r) => `${r.kelas}::${r.mapel}`))

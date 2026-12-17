@@ -1,5 +1,11 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17k — Fix build TS: RuangKelas.id pada pasangan US di TugasDashboard
+
+- Objek ruang virtual US untuk `daftarTugasGuru` wajib memuat `id` (`buatRuangId`), selaras tipe `RuangKelas`.
+- Deploy: hosting LMS saja.
+
+
 ## 2026-12-17j — Ujian Sekolah: praktik/proyek (pipeline tugas)
 
 - **Guru:** mapel `US …` muncul di form Tugas baru untuk kelas 6A/6B (wali 6 / email khusus / admin) lewat `cakupanTugas`.
