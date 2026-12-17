@@ -669,13 +669,13 @@ export default function TkaRekap() {
                         <td className="tka-rekap-nama">{r.siswaNama}</td>
                         <td>{r.kelas}</td>
                         {pratinjauRanking.mapelRata.includes('BI') && (
-                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.BI)}</td>
+                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.BI ?? null)}</td>
                         )}
                         {pratinjauRanking.mapelRata.includes('MTK') && (
-                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.MTK)}</td>
+                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.MTK ?? null)}</td>
                         )}
                         {pratinjauRanking.mapelRata.includes('IPA') && (
-                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.IPA)}</td>
+                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.IPA ?? null)}</td>
                         )}
                         <td className="tka-rekap-nilai tabular-nums font-semibold text-muh-800">
                           {teksAngka(r.rataRata)}
