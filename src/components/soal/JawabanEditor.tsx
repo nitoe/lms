@@ -4,6 +4,7 @@ import RichEditor from './RichEditor'
 import { Saklar } from './kontrol'
 import { idAcak, ubahTipe } from '../../lib/soal'
 import type { OpsiSoal, Soal } from '../../types/soal'
+import { daftarKunciPg, normalisasiSimpanKunciPg } from '../../types/soal'
 import { BATAS_OPSI } from '../../types/soal'
 
 type Props = { soal: Soal; onChange: (s: Soal) => void }
@@ -50,25 +51,31 @@ function EditorPilihan({ soal, onChange }: { soal: Extract<Soal, { tipe: 'pg' | 
         { id: idAcak(), teks: '' },
         { id: idAcak(), teks: '' },
       ]
+  /** PGK: array wajib. PG: string | string[] → normalisasi ke array untuk UI. */
   const kunciArr = ganda
     ? (Array.isArray(soal.kunci) ? soal.kunci : [])
-    : []
-  const kunciPg = !ganda && typeof soal.kunci === 'string' ? soal.kunci : ''
+    : daftarKunciPg(soal.kunci)
 
-  const adaKunci = (id: string) => (ganda ? kunciArr.includes(id) : kunciPg === id)
+  const adaKunci = (id: string) => kunciArr.includes(id)
 
   function setOpsi(next: OpsiSoal[]) {
     if (ganda) onChange({ ...soal, tipe: 'pgk', opsi: next, kunci: kunciArr.filter((k) => next.some((o) => o.id === k)) })
-    else onChange({ ...soal, tipe: 'pg', opsi: next, kunci: next.some((o) => o.id === kunciPg) ? kunciPg : '' })
+    else {
+      const k = normalisasiSimpanKunciPg(kunciArr.filter((id) => next.some((o) => o.id === id)))
+      onChange({ ...soal, tipe: 'pg', opsi: next, kunci: k })
+    }
   }
   function ubahOpsi(i: number, p: Partial<OpsiSoal>) {
     setOpsi(opsi.map((o, k) => (k === i ? { ...o, ...p } : o)))
   }
   function tandaiKunci(id: string) {
-    if (!ganda) onChange({ ...soal, tipe: 'pg', opsi, kunci: id })
-    else {
+    if (ganda) {
       const k = kunciArr.includes(id) ? kunciArr.filter((x) => x !== id) : [...kunciArr, id]
       onChange({ ...soal, tipe: 'pgk', opsi, kunci: k })
+    } else {
+      // PG: toggle multi-kunci (salah satu diterima = skor penuh; siswa tetap pilih satu)
+      const k = kunciArr.includes(id) ? kunciArr.filter((x) => x !== id) : [...kunciArr, id]
+      onChange({ ...soal, tipe: 'pg', opsi, kunci: normalisasiSimpanKunciPg(k) })
     }
   }
   function tambah() {
@@ -79,8 +86,14 @@ function EditorPilihan({ soal, onChange }: { soal: Extract<Soal, { tipe: 'pg' | 
     if (opsi.length <= 2) return
     const id = opsi[i].id
     const next = opsi.filter((_, k) => k !== i)
-    if (!ganda) onChange({ ...soal, tipe: 'pg', opsi: next, kunci: kunciPg === id ? '' : kunciPg })
-    else onChange({ ...soal, tipe: 'pgk', opsi: next, kunci: kunciArr.filter((x) => x !== id) })
+    if (!ganda) {
+      onChange({
+        ...soal,
+        tipe: 'pg',
+        opsi: next,
+        kunci: normalisasiSimpanKunciPg(kunciArr.filter((x) => x !== id)),
+      })
+    } else onChange({ ...soal, tipe: 'pgk', opsi: next, kunci: kunciArr.filter((x) => x !== id) })
   }
 
   return (
@@ -112,14 +125,14 @@ function EditorPilihan({ soal, onChange }: { soal: Extract<Soal, { tipe: 'pg' | 
       <p className="soal-petunjuk">
         {ganda
           ? 'Centang semua pilihan yang benar. Aktifkan «Skor sebagian» bila jawaban sebagian masih mendapat poin.'
-          : 'Pilih satu bulatan di kiri sebagai kunci jawaban yang benar.'}
+          : 'Centang satu atau lebih opsi yang diterima. Siswa tetap memilih satu; salah satu yang dicentang = skor penuh (bukan PG kompleks).'}
       </p>
 
       <ul className="soal-opsi-list">
         {opsi.map((o, i) => (
           <li key={o.id} className="soal-opsi">
             <input
-              type={ganda ? 'checkbox' : 'radio'}
+              type="checkbox"
               name={`kunci-${soal.id}`}
               className="soal-kunci"
               checked={adaKunci(o.id)}

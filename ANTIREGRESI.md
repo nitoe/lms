@@ -1,4 +1,25 @@
 
+## §Kuis.HitungUlangNilai — hitung ulang skor dari snapshot kunci (2026-12-17)
+
+1. **Snapshot, bukan bank.** Penilaian (`nilaiKuisLms`, offline, hitung ulang) memakai `lms_kuis.soal`, bukan `lms_paket_soal`. Koreksi di bank saja **tidak** mengubah skor lama.
+2. **CF `hitungUlangNilaiKuisLms`:** baca snapshot kuis → batch update semua `lms_jawaban` (skorOtomatis, totalPoin, detail, status). Field audit: `dihitungUlangPada` / `dihitungUlangOleh` pada jawaban; `terakhirHitungUlang*` pada kuis.
+3. **Pertahankan manual:** detail dengan `dinilaiManual` atau uraian yang sudah punya skor guru **tidak** di-reset ke 0.
+4. **Otorisasi** selaras reset: pengampu mapel / wali TKA / pengampu lomba / admin.
+5. **Portal / rekap TKA published:** hitung ulang **tidak** otomatis menyegarkan `lms_tka_publikasi` / ranking. Publikasikan ulang rekap bila perlu.
+6. **Jangan** mengandalkan ubah tipe PG→PGK setelah ujian: jawaban siswa berbentuk string tunggal.
+7. Acuan: `functions/hitungUlangNilaiKuisLms.js`, `HasilKuisPanel`, `KoreksiKunciKuisDialog`.
+
+
+## §Soal.KunciGandaPg — PG boleh beberapa kunci diterima, tetap single-select (2026-12-17)
+
+1. **Bukan PGK.** Tipe tetap `pg`. UI siswa = radio (satu pilihan). `kunci: string | string[]`.
+2. **Skor:** `daftarKunciPg(kunci).includes(jawabanSiswa)` → skor penuh. Array kosong / tidak cocok → 0.
+3. **Simpan normalisasi:** 0 kunci → `''`; 1 → string; >1 → `string[]` (`normalisasiSimpanKunciPg`) agar dokumen lama tetap string.
+4. **Semua jalur skor** harus memakai logika yang sama: `nilaiKuisLms`, `simpanJawabanOfflineKuis`, `hitungUlangNilaiKuisLms`.
+5. **Tampilan kunci** (hasil, cetak, analisis, SoalTampil): gabungkan semua opsi kunci, jangan `opsi.id === kunci` mentah.
+6. **Jangan** mengubah tipe ke `pgk` hanya karena dua opsi benar — itu memaksa siswa memilih ≥2 opsi.
+7. Acuan: `types/soal.ts` helper, `JawabanEditor`, CF di atas.
+
 ## §Soal.GambarPanelZoom — perbesar gambar tanpa menutupi soal / tanpa sentuh jawaban (2026-12-16c)
 
 1. **Bukan overlay full-screen gelap.** Panel mengambang (`GambarPanelZoom`) agar kolom soal TKA tetap terbaca dan opsi tetap bisa diklik.

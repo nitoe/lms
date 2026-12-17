@@ -12,6 +12,7 @@
  */
 import type { KuisLms, SoalKuis, JenisPenilaianKuis } from '../types/kuis'
 import type { Soal, TipeSoal } from '../types/soal'
+import { daftarKunciPg } from '../types/soal'
 import { NAMA_TIPE } from '../types/soal'
 import { teksPolos } from './html'
 import { ambilGambar } from './gambar'
@@ -383,8 +384,14 @@ function potonganSoal(item: ItemSoal, gambar: Map<string, string>): string[] | u
 function teksKunciSatu(s: SoalKuis): string {
   if (s.tipe === 'pg') {
     const opsi = s.opsi || []
-    const idx = opsi.findIndex((o) => o.id === s.kunci)
-    return idx >= 0 ? `${HURUF[idx]}. ${teksPolos(opsi[idx].teks)}` : String(s.kunci)
+    const ids = daftarKunciPg(s.kunci)
+    if (ids.length === 0) return '—'
+    return ids
+      .map((id) => {
+        const idx = opsi.findIndex((o) => o.id === id)
+        return idx >= 0 ? `${HURUF[idx]}. ${teksPolos(opsi[idx].teks)}` : id
+      })
+      .join(' / ')
   }
   if (s.tipe === 'pgk') {
     const opsi = s.opsi || []

@@ -1,5 +1,20 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17 — Hitung ulang nilai kuis + kunci ganda PG
+
+- **Masalah:** (1) Koreksi kunci di bank tidak mengubah skor kuis yang sudah dikerjakan (soal di-snapshot di `lms_kuis`). (2) Soal PG yang ternyata punya dua opsi benar tidak bisa diganti ke PGK setelah ujian — siswa hanya memilih satu opsi.
+- **Solusi kunci PG:** `kunci` pada tipe `pg` boleh `string | string[]`. Siswa tetap single-select; **salah satu ID yang ada di kunci = skor penuh**. Bukan PGK (tidak wajib pilih semua).
+- **Fitur hitung ulang:** Cloud Function `hitungUlangNilaiKuisLms` menghitung ulang semua `lms_jawaban` dari snapshot kunci kuis saat ini. Skor uraian / `dinilaiManual` dipertahankan.
+- **UI Hasil kuis:** tombol **Koreksi kunci** (dialog edit kunci snapshot) + **Hitung ulang nilai**.
+- **Editor bank:** PG memakai centang multi-opsi dengan keterangan «salah satu diterima».
+- **File LMS:** `types/soal.ts` (helper `daftarKunciPg` / `normalisasiSimpanKunciPg` / `opsiAdalahKunciPg`), `lib/soal.ts`, `lib/jawabanKuis.ts`, `lib/exportKuisCetak.ts`, `lib/exportAnalisisKuis.ts`, `lib/soalGanda.ts`, `components/soal/JawabanEditor.tsx`, `components/soal/SoalTampil.tsx`, `components/HasilKuisPanel.tsx`, `components/KoreksiKunciKuisDialog.tsx` (baru).
+- **File SDM01Penilaian:** `functions/nilaiKuisLms.js`, `functions/simpanJawabanOfflineKuis.js`, `functions/hitungUlangNilaiKuisLms.js` (baru), `functions/index.js`.
+- **Antiregresi:** §Kuis.HitungUlangNilai, §Soal.KunciGandaPg.
+- **Deploy (setelah ujian TKA selesai):**  
+  1. `firebase deploy --only functions:hitungUlangNilaiKuisLms,functions:nilaiKuisLms,functions:simpanJawabanOfflineKuis` (repo SDM01Penilaian)  
+  2. `npm run deploy` (repo lms → hosting)  
+  Tidak mengubah firestore.rules.
+
 ## 2026-12-16d — Panel gambar: resize tepi/pojok + gambar menyesuaikan ukuran
 
 - Panel perbesar gambar bisa **diubah ukuran** dengan menyeret tepi atau pojok (8 handle); ukuran diingat di `sessionStorage` bersama posisi.

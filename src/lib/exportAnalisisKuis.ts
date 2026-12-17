@@ -14,6 +14,7 @@
  */
 import type { KuisLms, SoalKuis, JenisPenilaianKuis } from '../types/kuis'
 import type { TipeSoal } from '../types/soal'
+import { daftarKunciPg } from '../types/soal'
 import { teksPolos } from './html'
 import {
   agregatPerSoal,
@@ -214,7 +215,9 @@ export function teksJawabanAnalisis(soal: SoalKuis, jawab: unknown): string {
 
 export function teksKunciAnalisis(soal: SoalKuis): string {
   if (soal.tipe === 'pg') {
-    return soal.opsi?.find((o) => o.id === soal.kunci)?.teks ?? String(soal.kunci ?? '')
+    const ids = daftarKunciPg(soal.kunci)
+    if (!ids.length) return ''
+    return ids.map((id) => soal.opsi?.find((o) => o.id === id)?.teks ?? id).join(' / ')
   }
   if (soal.tipe === 'pgk') {
     return (soal.kunci || [])
@@ -248,7 +251,7 @@ function ringkasObjektif(
   if (soal.tipe === 'pg') {
     return {
       jawab: kosong ? '—' : hurufOpsi(soal, typeof jawab === 'string' ? jawab : null) || '?',
-      kunci: hurufOpsi(soal, soal.kunci) || '?',
+      kunci: daftarKunciPg(soal.kunci).map((id) => hurufOpsi(soal, id)).filter(Boolean).join('/') || '?',
       rincian: [],
     }
   }

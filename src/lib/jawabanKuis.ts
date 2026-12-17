@@ -283,3 +283,26 @@ export async function resetJawabanKuis(input: {
 
 /** @deprecated Gunakan `resetJawabanKuis`. Alias kompatibilitas TKA. */
 export const resetJawabanKuisTka = resetJawabanKuis
+
+/** Hitung ulang skor semua lms_jawaban kuis dari snapshot kunci terbaru (CF). */
+export async function hitungUlangNilaiKuis(kuisId: string): Promise<{
+  ok: boolean
+  diubah: number
+  total: number
+  pesan: string
+}> {
+  const fn = httpsCallable(functions, 'hitungUlangNilaiKuisLms')
+  const res = await fn({ kuisId })
+  const data = res.data as {
+    ok?: boolean
+    diubah?: number
+    total?: number
+    pesan?: string
+  }
+  return {
+    ok: data.ok !== false,
+    diubah: Number(data.diubah) || 0,
+    total: Number(data.total) || 0,
+    pesan: data.pesan || 'Selesai.',
+  }
+}

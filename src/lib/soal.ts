@@ -13,7 +13,7 @@ import {
 import { auth, db } from './firebase'
 import { htmlKosong, teksPolos } from './html'
 import type { KompleksitasSoal, OpsiSoal, PaketSoal, Soal, TipeSoal } from '../types/soal'
-import { BATAS_SOAL_PER_PAKET, normalisasiKompleksitas } from '../types/soal'
+import { BATAS_SOAL_PER_PAKET, normalisasiKompleksitas, daftarKunciPg } from '../types/soal'
 import { adalahMapelTka, KELAS_TKA_BANK, rumusAktifBawaan } from './tkaAkses'
 
 export function idAcak(): string {
@@ -85,7 +85,7 @@ export function ubahTipe(s: Soal, tipe: TipeSoal): Soal {
   if ((s.tipe === 'pg' || s.tipe === 'pgk') && (tipe === 'pg' || tipe === 'pgk')) {
     const opsi = Array.isArray(s.opsi) && s.opsi.length >= 2 ? s.opsi : baru.tipe === 'pg' || baru.tipe === 'pgk' ? (baru as { opsi: typeof s.opsi }).opsi : s.opsi
     const kunciLama = s.tipe === 'pg'
-      ? [typeof s.kunci === 'string' ? s.kunci : '']
+      ? daftarKunciPg(s.kunci)
       : (Array.isArray(s.kunci) ? s.kunci : [])
     if (tipe === 'pg') {
       return {
@@ -119,8 +119,14 @@ export function salinSoal(s: Soal): Soal {
       peta.set(o.id, id)
       return { ...o, id }
     })
-    if (salin.tipe === 'pg') salin.kunci = peta.get(salin.kunci) ?? salin.opsi[0]?.id ?? ''
-    else salin.kunci = salin.kunci.map((k) => peta.get(k)).filter((k): k is string => !!k)
+    if (salin.tipe === 'pg') {
+      const mapped = daftarKunciPg(salin.kunci)
+        .map((k) => peta.get(k))
+        .filter((k): k is string => !!k)
+      salin.kunci = mapped.length <= 1 ? (mapped[0] ?? salin.opsi[0]?.id ?? '') : mapped
+    } else {
+      salin.kunci = salin.kunci.map((k) => peta.get(k)).filter((k): k is string => !!k)
+    }
   } else if (salin.tipe === 'jodoh') {
     salin.pasangan = salin.pasangan.map((p) => ({ ...p, id: idAcak() }))
   } else if (salin.tipe === 'bs') {
@@ -141,7 +147,11 @@ export function masalahSoal(s: Soal): string[] {
       const isi = opsi.filter((o) => (o.teks ?? '').trim() || o.gambarId)
       if (isi.length < 2) m.push('Minimal 2 pilihan jawaban terisi.')
       if (opsi.length !== isi.length) m.push('Ada pilihan jawaban yang kosong.')
-      if (s.tipe === 'pg' && !opsi.some((o) => o.id === s.kunci)) m.push('Pilih satu jawaban yang benar.')
+      if (s.tipe === 'pg') {
+        const kid = daftarKunciPg(s.kunci)
+        if (!kid.some((id) => opsi.some((o) => o.id === id))) m.push('Pilih minimal satu jawaban yang benar.')
+        if (opsi.length > 0 && kid.length === opsi.length) m.push('Semua pilihan ditandai benar — periksa lagi.')
+      }
       if (s.tipe === 'pgk') {
         const kunci = Array.isArray(s.kunci) ? s.kunci : []
         if (kunci.length < 1) m.push('Pilih minimal satu jawaban yang benar.')

@@ -12,6 +12,7 @@ import {
   simpanNilaiManual,
   skorKe100,
   resetJawabanKuis,
+  hitungUlangNilaiKuis,
   type JawabanKuis,
 } from '../lib/jawabanKuis'
 import { teksPolos } from '../lib/html'
@@ -54,6 +55,8 @@ import PilihKualitasAi from './PilihKualitasAi'
 import PilihKonsensusAi from './PilihKonsensusAi'
 import StatusPenilaianAi from './StatusPenilaianAi'
 import { teksBiaya } from '../lib/kualitasAi'
+import KoreksiKunciKuisDialog from './KoreksiKunciKuisDialog'
+import { daftarKunciPg } from '../types/soal'
 
 type Props = {
   kuis: KuisLms
@@ -168,7 +171,11 @@ function teksJawaban(soal: SoalKuis, jawab: unknown): string {
 
 function teksKunci(soal: SoalKuis): string {
   if (soal.tipe === 'pg') {
-    return soal.opsi?.find((o) => o.id === soal.kunci)?.teks ?? String(soal.kunci)
+    const ids = daftarKunciPg(soal.kunci)
+    if (ids.length === 0) return '—'
+    return ids
+      .map((id) => soal.opsi?.find((o) => o.id === id)?.teks ?? id)
+      .join(' / ')
   }
   if (soal.tipe === 'pgk') {
     return (soal.kunci || [])
@@ -236,6 +243,8 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
   const [hasilDipublish, setHasilDipublish] = useState(!!kuis.hasilDipublish)
   const [busyPublish, setBusyPublish] = useState(false)
   const [busyResetId, setBusyResetId] = useState<string | null>(null)
+  const [openKoreksiKunci, setOpenKoreksiKunci] = useState(false)
+  const [busyHitungUlang, setBusyHitungUlang] = useState(false)
   const kelasTkaIzin = useMemo(
     () => (isTka ? kelasHasilTkaBolehDilihat(user, profil) : []),
     [isTka, user, profil],
@@ -420,6 +429,32 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
     }
   }
 
+
+  async function jalankanHitungUlang() {
+    if (
+      !confirm(
+        'Hitung ulang skor SEMUA jawaban siswa pada kuis ini berdasarkan kunci snapshot saat ini?\n\n' +
+          '• Soal objektif mengikuti kunci baru\n' +
+          '• Skor uraian yang sudah dinilai manual dipertahankan\n' +
+          '• Rekap TKA / ranking yang sudah dipublikasikan ke portal tidak otomatis di-refresh',
+      )
+    ) {
+      return
+    }
+    setBusyHitungUlang(true)
+    setError('')
+    setInfo('')
+    try {
+      const h = await hitungUlangNilaiKuis(kuis.id)
+      setInfo(h.pesan || `Dihitung ulang: ${h.diubah} jawaban.`)
+      await muat()
+      onUpdated?.()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menghitung ulang nilai.')
+    } finally {
+      setBusyHitungUlang(false)
+    }
+  }
 
   /** Reset attempt / draf untuk kuis online (mapel & TKA). ANTIREGRESI §126. */
   async function resetAttempt(
@@ -1190,11 +1225,40 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                 ' · roster seluruh siswa ditampilkan'}
           </p>
         </div>
-        <button type="button" className="kn-aksi" onClick={() => void muat()}>
-          <IkonRefresh size={14} />
-          Muat ulang
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="kn-aksi" onClick={() => void muat()}>
+            <IkonRefresh size={14} />
+            Muat ulang
+          </button>
+          <button
+            type="button"
+            className="lms-btn-secondary text-xs"
+            onClick={() => setOpenKoreksiKunci(true)}
+            title="Ubah kunci pada snapshot kuis (bank tidak berubah)"
+          >
+            Koreksi kunci
+          </button>
+          <button
+            type="button"
+            className="lms-btn-primary text-xs"
+            disabled={busyHitungUlang}
+            onClick={() => void jalankanHitungUlang()}
+            title="Hitung ulang skor semua jawaban dari kunci snapshot saat ini"
+          >
+            {busyHitungUlang ? 'Menghitung ulang…' : 'Hitung ulang nilai'}
+          </button>
+        </div>
       </div>
+
+      <KoreksiKunciKuisDialog
+        kuis={kuis}
+        open={openKoreksiKunci}
+        onClose={() => setOpenKoreksiKunci(false)}
+        onSaved={() => {
+          setInfo('Kunci snapshot disimpan. Tekan «Hitung ulang nilai» agar skor siswa diperbarui.')
+          onUpdated?.()
+        }}
+      />
 
       {(isTka || isLomba) && (
         <div

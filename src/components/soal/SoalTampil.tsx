@@ -7,6 +7,7 @@ import { bersihHtml } from '../../lib/html'
 import { teksDenganRumus, useKatexSiap } from '../../lib/matematika'
 import type { HasilNilai } from '../../lib/penilaian'
 import type { JawabanSoal, OpsiSoal, Soal } from '../../types/soal'
+import { opsiAdalahKunciPg } from '../../types/soal'
 import { NAMA_TIPE } from '../../types/soal'
 
 /** Skrip Arab (auto dir=rtl bila opsi tanpa tag HTML). */
@@ -156,7 +157,7 @@ export default function SoalTampil({ soal, nomor, jawaban, onJawab, seed, diperi
               : []
             const benar =
               soal.tipe === 'pg'
-                ? (soal as { kunci?: string }).kunci === o.id
+                ? opsiAdalahKunciPg((soal as { kunci?: unknown }).kunci, o.id)
                 : kunciPgk.includes(o.id)
             const dipilih = soal.tipe === 'pg' ? jawaban === o.id : Array.isArray(jawaban) && jawaban.includes(o.id)
             const kelas = diperiksa

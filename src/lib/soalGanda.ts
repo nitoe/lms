@@ -13,6 +13,7 @@
  * ID soal TIDAK pernah dipakai sebagai dasar: soal hasil salin/gabung selalu berID baru.
  */
 import type { Soal } from '../types/soal'
+import { daftarKunciPg } from '../types/soal'
 import { teksPolos } from './html'
 
 export interface OpsiCariGanda {
@@ -67,7 +68,11 @@ function pilihanTeks(s: Soal): { opsi: string[]; kunci: string } {
   switch (s.tipe) {
     case 'pg': {
       const opsi = (s.opsi ?? []).map((o) => normalisasiIsi(o.teks) || (o.gambarId ?? ''))
-      const benar = (s.opsi ?? []).filter((o) => o.id === s.kunci).map((o) => normalisasiIsi(o.teks) || (o.gambarId ?? ''))
+      const kid = daftarKunciPg(s.kunci)
+      const benar = (s.opsi ?? [])
+        .filter((o) => kid.includes(o.id))
+        .map((o) => normalisasiIsi(o.teks) || (o.gambarId ?? ''))
+        .sort()
       return { opsi, kunci: benar.join('|') }
     }
     case 'pgk': {

@@ -123,8 +123,13 @@ interface SoalDasar {
 export interface SoalPg extends SoalDasar {
   tipe: 'pg'
   opsi: OpsiSoal[]
-  /** ID opsi yang benar. */
-  kunci: string
+  /**
+   * ID opsi yang benar.
+   * - string: satu kunci (format lama / default)
+   * - string[]: beberapa opsi diterima; siswa tetap pilih **satu**;
+   *   jawaban cocok salah satu ID → skor penuh (bukan PGK).
+   */
+  kunci: string | string[]
   acakOpsi: boolean
   opsiGambar: boolean
 }
@@ -235,3 +240,26 @@ export type JawabanSoal =
 
 export const BATAS_SOAL_PER_PAKET = 300
 export const BATAS_OPSI = 8
+
+/** Daftar ID kunci PG (menerima string tunggal atau array). */
+export function daftarKunciPg(kunci: unknown): string[] {
+  if (Array.isArray(kunci)) return kunci.map(String).filter((k) => k)
+  if (typeof kunci === 'string' && kunci) return [kunci]
+  return []
+}
+
+/** true jika id opsi termasuk kunci PG (tunggal atau ganda). */
+export function opsiAdalahKunciPg(kunci: unknown, opsiId: string): boolean {
+  return daftarKunciPg(kunci).includes(opsiId)
+}
+
+/**
+ * Normalisasi simpan kunci PG: 0 → ''; 1 → string; >1 → string[].
+ * Kompatibel dokumen lama (string) dan kunci ganda (array).
+ */
+export function normalisasiSimpanKunciPg(ids: string[]): string | string[] {
+  const u = [...new Set(ids.map(String).filter(Boolean))]
+  if (u.length === 0) return ''
+  if (u.length === 1) return u[0]
+  return u
+}
