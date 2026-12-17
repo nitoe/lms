@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17c — Ranking TKA: peringkat unik + pemecah seri L3→L2→L1
+
+- **Aturan baru:** tidak ada peringkat ganda. Urutan: rata-rata mapel ranking ↓, lalu capaian kompetensi **L3 → L2 → L1** (pooled poin/maks lintas mapel ranking), lalu nama/kelas.
+- Berlaku di **pratinjau tab Peringkat** dan **publikasi portal** (`bangunRankingGabungan`).
+- Helper `agregatKompleksitasRanking`; peserta ranking membawa `perMapel` (sebaran).
+- File: `src/lib/tkaPublikasi.ts`, `src/pages/tka/TkaRekap.tsx`. Deploy hosting LMS; setelah itu **publikasikan ulang** tahap yang sudah di-publish agar snapshot portal ikut aturan baru.
+- Antiregresi: §Tka.RankingUnikL3.
+
 ## 2026-12-17b — Tab Peringkat di Rekap TKA (pratinjau sebelum publikasi)
 
 - **Masalah:** ranking gabungan 6A+6B hanya terlihat setelah publish ke portal orang tua; guru/admin ingin memeriksa peringkat dulu.

@@ -1,10 +1,19 @@
 
+## §Tka.RankingUnikL3 — ranking tanpa rank ganda; pemecah seri L3→L2→L1 (2026-12-17c)
+
+1. **Tidak ada peringkat ganda.** Setelah sort, `peringkat = indeks + 1` (1…n). Jangan mengembalikan mode kompetisi (1, 2, 2, 4).
+2. **Urutan sort:** `rataRata` ↓ → rasio L3 ↓ → L2 ↓ → L1 ↓ → nama → kelas. Rata memakai `hitungRataRata` + `mapelUntukRata` (§Tka.IpaTahunIni).
+3. **L1–L3:** `agregatKompleksitasRanking` — pooled `poin/maks` dari `sebaran.kompleksitas` mapel ranking. Tanpa sebaran → 0 (masih bisa rank unik lewat nama).
+4. **Satu fungsi:** `bangunRankingGabungan` dipakai pratinjau UI dan `publikasikanTkaOrtu`. Peserta wajib bisa membawa `perMapel`.
+5. Setelah mengubah aturan, **publikasi ulang** tahap yang sudah di portal.
+6. Acuan: `src/lib/tkaPublikasi.ts`.
+
 ## §Tka.PratinjauPeringkat — ranking live di tab Rekap sebelum publish (2026-12-17b)
 
 1. **Tab `peringkat`** di `TkaRekap` di antara `rekap` dan `publikasi`. Bukan halaman terpisah.
 2. **Sumber data = rekap live** (`bangunRekapTka` → `baris`), bukan `lms_tka_peringkat` / snapshot portal. Publish tidak diperlukan untuk melihat pratinjau.
 3. **Rumus wajib sama** dengan publikasi: `bangunRankingGabungan` + `hitungRataRata` + `mapelUntukRata(tahap)` (ANTIREGRESI §Tka.IpaTahunIni: hanya tahap II menyertakan IPA).
-4. **Peringkat kompetisi** (nilai sama = rank sama). Jangan sort ulang per kelas filter — filter kelas hanya menyembunyikan baris; nomor rank tetap ranking gabungan data yang dimuat.
+4. **Peringkat unik** (L3→L2→L1 sebagai pemecah seri; §Tka.RankingUnikL3). Filter kelas hanya menyembunyikan baris; nomor rank tetap ranking gabungan data yang dimuat.
 5. **Cakupan kelas:** admin TKA memuat 6A+6B → pratinjau ≈ ranking portal. Wali satu rombel hanya punya data kelasnya → tampilkan peringatan bahwa portal memakai gabungan.
 6. **Jangan** menulis `lms_tka_peringkat` dari tab pratinjau. Penulisan ranking tetap hanya di `publikasikanTkaOrtu`.
 7. Acuan: `src/pages/tka/TkaRekap.tsx`, `lib/tkaPublikasi.ts` (`bangunRankingGabungan`).

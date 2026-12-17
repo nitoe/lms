@@ -192,6 +192,7 @@ export default function TkaRekap() {
       siswaNama: r.siswaNama,
       kelas: r.kelas,
       nilai: nilaiOrtu(r),
+      perMapel: r.perMapel,
     }))
     const { ranked, jumlahPeserta } = bangunRankingGabungan(tahap, peserta)
     const idRanked = new Set(ranked.map((x) => x.siswaId))
@@ -598,10 +599,10 @@ export default function TkaRekap() {
               Dihitung dari <strong>nilai rekap saat ini</strong> (otomatis + manual), dengan rumus
               yang sama saat publikasi ke portal: rata-rata{' '}
               {pratinjauRanking.mapelRata.join(' + ')}
-              {tahap === 'II' ? ' (tahap II menyertakan IPA)' : ' (tanpa IPA)'}. Peringkat kompetisi
-              (nilai sama = peringkat sama: 1, 2, 2, 4).{' '}
-              <strong>Belum perlu mempublikasikan</strong> — ini hanya pratinjau untuk dicek
-              sebelum tab Publikasi ke portal.
+              {tahap === 'II' ? ' (tahap II menyertakan IPA)' : ' (tanpa IPA)'}. Peringkat{' '}
+              <strong>unik</strong> (tidak ada rank ganda). Jika rata-rata sama, diurutkan capaian
+              kompetensi L3 → L2 → L1 (gabungan mapel ranking).{' '}
+              <strong>Belum perlu mempublikasikan</strong> — pratinjau sebelum tab Publikasi ke portal.
             </p>
             <ul className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-600">
               <li className="rounded-full bg-slate-100 px-2.5 py-0.5 ring-1 ring-slate-200">

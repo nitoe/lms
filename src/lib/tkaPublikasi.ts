@@ -1,7 +1,8 @@
 /**
  * Publikasi snapshot Try Out TKA ke portal orang tua.
  * - Publish per kelas × tahap (6A_I, 6B_I, …)
- * - Ranking 10 besar dari gabungan 6A+6B
+ * - Ranking 10 besar dari gabungan 6A+6B (peringkat unik; tidak ada rank ganda)
+ * - Pemecah seri: capaian kompleksitas L3 → L2 → L1 (pooled poin/maks lintas mapel ranking)
  * - Saat publish satu kelas, field peringkat/rataRata di-refresh untuk KEDUA kelas
  *   agar snapshot portal tidak “nyambung” dengan top10 (bug: rank kelas lain basi).
  * - Rata: tahap II = BI+MTK+IPA; tahap I/III/IV/V = BI+MTK (IPA hanya historis tahap II)
@@ -150,43 +151,95 @@ export function hitungSebaranDariDetail(
 }
 
 /**
+ * Agregat capaian L1–L3 lintas mapel yang masuk ranking (BI/MTK, +IPA bila tahap II).
+ * Rasio = total poin ÷ total maks (pooled). 0 bila tidak ada data sebaran.
+ */
+export function agregatKompleksitasRanking(
+  tahap: TahapTryOutTka,
+  perMapel:
+    | Partial<Record<MapelTkaNama, { sebaran?: { kompleksitas?: { key: string; poin: number; maks: number }[] } | null }>>
+    | undefined
+    | null,
+): { L1: number; L2: number; L3: number } {
+  const acc: Record<'L1' | 'L2' | 'L3', { poin: number; maks: number }> = {
+    L1: { poin: 0, maks: 0 },
+    L2: { poin: 0, maks: 0 },
+    L3: { poin: 0, maks: 0 },
+  }
+  if (!perMapel) {
+    return { L1: 0, L2: 0, L3: 0 }
+  }
+  for (const kunci of mapelUntukRata(tahap)) {
+    const mapelTka = ORTU_KE_MAPEL[kunci]
+    const rows = perMapel[mapelTka]?.sebaran?.kompleksitas
+    if (!Array.isArray(rows)) continue
+    for (const b of rows) {
+      const k = String(b?.key || '')
+      if (k !== 'L1' && k !== 'L2' && k !== 'L3') continue
+      const poin = Number(b.poin) || 0
+      const maks = Number(b.maks) || 0
+      acc[k].poin += poin
+      acc[k].maks += maks
+    }
+  }
+  const rasio = (x: { poin: number; maks: number }) =>
+    x.maks > 0 ? Math.round((x.poin / x.maks) * 10000) / 10000 : 0
+  return { L1: rasio(acc.L1), L2: rasio(acc.L2), L3: rasio(acc.L3) }
+}
+
+export type PesertaRankingTka = {
+  siswaId: string
+  siswaNama: string
+  kelas: string
+  nilai: NilaiOrtuTka
+  /**
+   * Opsional: sel rekap per mapel (untuk pemecah seri L3→L2→L1).
+   * Publikasikan & pratinjau mengirim field ini dari `BarisRekapTka.perMapel`.
+   */
+  perMapel?: Partial<
+    Record<MapelTkaNama, { sebaran?: { kompleksitas?: { key: string; poin: number; maks: number }[] } | null }>
+  >
+}
+
+/**
  * Bangun ranking gabungan 6A+6B untuk satu tahap dari data manual/rekap.
  * Hanya siswa dengan rata-rata lengkap (sesuai aturan tahap) yang masuk.
+ *
+ * Urutan: rata-rata ↓, lalu capaian L3 ↓, L2 ↓, L1 ↓, lalu nama/kelas (stabil).
+ * Peringkat selalu unik (1…n) — tidak ada rank ganda meski rata sama.
  */
 export function bangunRankingGabungan(
   tahap: TahapTryOutTka,
-  peserta: { siswaId: string; siswaNama: string; kelas: string; nilai: NilaiOrtuTka }[],
+  peserta: PesertaRankingTka[],
 ): { ranked: TkaPeringkatBaris[]; jumlahPeserta: number } {
   const withRata = peserta
     .map((p) => {
       const rata = hitungRataRata(p.nilai, tahap)
-      return rata == null ? null : { ...p, rataRata: rata }
+      if (rata == null) return null
+      const k = agregatKompleksitasRanking(tahap, p.perMapel)
+      return { ...p, rataRata: rata, L1: k.L1, L2: k.L2, L3: k.L3 }
     })
     .filter((x): x is NonNullable<typeof x> => x != null)
 
-  // Urut dari rata-rata (sudah dibulatkan 1 desimal seperti yang dilihat orang tua).
-  // Nama hanya untuk urutan tampil; TIDAK memengaruhi peringkat.
   withRata.sort(
     (a, b) =>
       b.rataRata - a.rataRata ||
+      b.L3 - a.L3 ||
+      b.L2 - a.L2 ||
+      b.L1 - a.L1 ||
       a.siswaNama.localeCompare(b.siswaNama, 'id') ||
       a.kelas.localeCompare(b.kelas),
   )
 
-  // Peringkat kompetisi: rata-rata sama = peringkat sama (1, 2, 2, 4), sama seperti Leger.
-  const ranked: TkaPeringkatBaris[] = []
-  withRata.forEach((p, i) => {
-    const prev = ranked[i - 1]
-    const peringkat = prev && prev.rataRata === p.rataRata ? prev.peringkat : i + 1
-    ranked.push({
-      peringkat,
-      siswaId: p.siswaId,
-      siswaNama: p.siswaNama,
-      kelas: p.kelas,
-      rataRata: p.rataRata,
-      nilai: p.nilai,
-    })
-  })
+  // Dense sequential ranks — tidak ada peringkat ganda.
+  const ranked: TkaPeringkatBaris[] = withRata.map((p, i) => ({
+    peringkat: i + 1,
+    siswaId: p.siswaId,
+    siswaNama: p.siswaNama,
+    kelas: p.kelas,
+    rataRata: p.rataRata,
+    nilai: p.nilai,
+  }))
 
   return { ranked, jumlahPeserta: ranked.length }
 }
