@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17m — Ujian Sekolah: alur staf terisolasi (tertulis + praktik)
+
+- **Kartu bentuk** di dashboard US dapat diklik → hub khusus (bukan menu Tugas/Kuis kelas).
+- **`/ujian-sekolah/tertulis`:** pilih mapel → tab Kuis ruang US (`?bentuk=tryout|ujian`).
+- **`/ujian-sekolah/praktik`:** daftar + form buat tugas praktik mapel `US …` di dalam menu US; detail/nilai tetap `TugasDetail` dengan `?dari=ujian-sekolah`.
+- **Tidak** mengarahkan «form tugas baru» ke katalog Tugas biasa sebagai entry utama.
+- File: `UsBeranda.tsx`, `UsTertulis.tsx`, `UsPraktik.tsx`, `App.tsx`, `us.css`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Us.Isolasi.
+- Deploy: hosting LMS saja.
+
+
 ## 2026-12-17l — Ujian Sekolah: rules Firestore + status dashboard
 
 - **firestore.rules (SDM01Penilaian):** helper `usEmailKhusus`, `usWaliKelas6Any`, `mapelUs`, `ruangUs`; `lmsTulisMapelKelas` / `lmsLihatMapelKelas` menerima ruang US (mapel `US …` × kelas 6/6A/6B).

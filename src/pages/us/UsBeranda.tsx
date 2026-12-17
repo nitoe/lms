@@ -67,35 +67,27 @@ export default function UsBeranda() {
       <section className="us-dash-bentuk" aria-label="Bentuk penilaian">
         <h2 className="us-dash-section-judul">Tiga bentuk penilaian</h2>
         <div className="us-dash-bentuk-grid">
-          {BENTUK_RINGKAS.map((b) => (
-            <article key={b.id} className="us-dash-bentuk-kartu">
-              <h3 className="us-dash-bentuk-nama">{LABEL_BENTUK_US[b.id]}</h3>
-              <p className="us-dash-bentuk-desc">{b.deskripsi}</p>
-              <p className="us-dash-bentuk-status">
-                {b.id === 'ujian_praktik'
-                  ? 'Siap — buat lewat menu Tugas (mapel US …)'
-                  : b.id === 'tryout_tertulis'
-                    ? 'Siap — susun kuis di tab Kuis ruang mapel (bentuk Try Out)'
-                    : 'Siap — susun kuis di tab Kuis ruang mapel (bentuk Ujian Tertulis)'}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-
-      <section aria-label="Praktik cepat">
-        <div className="us-dash-bentuk-kartu" style={{ borderStyle: 'dashed' }}>
-          <h3 className="us-dash-bentuk-nama">Ujian praktik / proyek</h3>
-          <p className="us-dash-bentuk-desc">
-            Buat tugas dengan mapel berprefix US (tersedia di form Tugas baru untuk kelas 6A/6B).
-            Siswa mengumpulkan dari menu Ujian Sekolah → tab Praktik/Proyek.
-          </p>
-          <p className="mt-3">
-            <Link to="/tugas/baru" className="text-sm font-bold text-cyan-800 hover:underline">
-              Buka form tugas baru →
-            </Link>
-          </p>
+          {BENTUK_RINGKAS.map((b) => {
+            const to =
+              b.id === 'ujian_praktik'
+                ? '/ujian-sekolah/praktik'
+                : b.id === 'tryout_tertulis'
+                  ? '/ujian-sekolah/tertulis?bentuk=tryout'
+                  : '/ujian-sekolah/tertulis?bentuk=ujian'
+            const status =
+              b.id === 'ujian_praktik'
+                ? 'Kelola di sini — tidak bercampur menu Tugas'
+                : b.id === 'tryout_tertulis'
+                  ? 'Pilih mapel → tab Kuis (bentuk Try Out)'
+                  : 'Pilih mapel → tab Kuis (bentuk Ujian Tertulis)'
+            return (
+              <Link key={b.id} to={to} className="us-dash-bentuk-kartu us-dash-bentuk-kartu--link">
+                <h3 className="us-dash-bentuk-nama">{LABEL_BENTUK_US[b.id]}</h3>
+                <p className="us-dash-bentuk-desc">{b.deskripsi}</p>
+                <p className="us-dash-bentuk-status">{status}</p>
+              </Link>
+            )
+          })}
         </div>
       </section>
 

@@ -1,3 +1,12 @@
+## §Us.Isolasi — UI Ujian Sekolah tidak bercampur katalog Tugas/Kuis (2026-12-17m)
+
+1. **Entry staf:** dari `/ujian-sekolah` saja (kartu bentuk → `/ujian-sekolah/tertulis` atau `/ujian-sekolah/praktik`).
+2. **Praktik:** buat & daftar di `UsPraktik`; jangan mengandalkan `/tugas/baru` sebagai alur utama US. Data tetap `lms_tugas` + mapel `US …`.
+3. **Detail/nilai:** boleh memakai `TugasDetail` (`/tugas/:id`) karena pipeline nilai kompleks — query `?dari=ujian-sekolah` untuk jejak entry.
+4. **Tertulis:** hub mapel → `/kelas/6--US_…?tab=kuis`; bentuk kuis dipilih di KuisPanel (`bentukUs`).
+5. **Siswa:** tetap menu Ujian Sekolah (tab tertulis / praktik); katalog Tugas siswa menyaring mapel US.
+6. Acuan: `UsBeranda`, `UsTertulis`, `UsPraktik`, `App.tsx`.
+
 ## §Us.Rules — ruang US di firestore.rules (2026-12-17l)
 
 1. **Penulisan konten LMS** (materi, paket soal, kuis, tugas) untuk mapel `US …` memakai `lmsTulisMapelKelas` → cabang `ruangUs(mapel, kelas)`.

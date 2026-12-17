@@ -24,6 +24,8 @@ import TkaBeranda from './pages/tka/TkaBeranda'
 import TkaRekap from './pages/tka/TkaRekap'
 import TkaImportRekap from './pages/tka/TkaImportRekap'
 import UsBeranda from './pages/us/UsBeranda'
+import UsPraktik from './pages/us/UsPraktik'
+import UsTertulis from './pages/us/UsTertulis'
 import LombaList from './pages/lomba/LombaList'
 import LombaDetail from './pages/lomba/LombaDetail'
 import LombaForm from './pages/lomba/LombaForm'
@@ -207,6 +209,22 @@ export default function App() {
           element={
             <WajibUsStaf>
               <UsBeranda />
+            </WajibUsStaf>
+          }
+        />
+        <Route
+          path="ujian-sekolah/tertulis"
+          element={
+            <WajibUsStaf>
+              <UsTertulis />
+            </WajibUsStaf>
+          }
+        />
+        <Route
+          path="ujian-sekolah/praktik"
+          element={
+            <WajibUsStaf>
+              <UsPraktik />
             </WajibUsStaf>
           }
         />
