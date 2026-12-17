@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17g — Ujian Sekolah: ruang bank per mapel (materi · soal · kuis)
+
+- **Dashboard US:** kartu 13 mapel mengarah ke `/kelas/6--US_…?tab=materi` (bank bersama kelas kanonik `6`).
+- **KelasDetail:** deteksi `adalahMapelUs` — tab **Materi + Bank Soal + Kuis** (tanpa pengumuman); back link ke `/ujian-sekolah`; guard akses `bolehAksesUsStaf`.
+- **Tidak mengubah** tab/ruang TKA, ruang kelas reguler, rules, atau functions.
+- Materi & paket soal memakai pipeline yang sama (`MateriPanel`, `BankSoalPanel`, `KuisPanel`) dengan mapel prefix `US ` — data terpisah otomatis.
+- File: `src/pages/us/UsBeranda.tsx`, `src/pages/KelasDetail.tsx`, `src/styles/us.css`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Us.Ruang.
+- Deploy: hosting LMS saja.
+
+
 ## 2026-12-17f — Fondasi Ujian Sekolah (akses, menu, skeleton)
 
 - **Fitur baru:** menu **Ujian Sekolah** untuk staf (wali 6A/6B + email khusus `arif.azwar79@gmail.com`) dan siswa kelas 6A/6B.

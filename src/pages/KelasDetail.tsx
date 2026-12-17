@@ -4,6 +4,11 @@ import { useAuth } from '../context/AuthContext'
 import { daftarRuangKelas, parseRuangId } from '../lib/kelasLms'
 import { kunciRuang, useRingkasanRuang } from '../lib/ringkasanRuang'
 import { adalahMapelTka, bolehBukaRuangTka, materiTkaUntuk } from '../lib/tkaAkses'
+import {
+  adalahMapelUs,
+  bolehAksesUsStaf,
+  LABEL_MAPEL_US,
+} from '../lib/ujianSekolahAkses'
 import { KELAS_LOMBA_BANK } from '../lib/lombaAkses'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import MateriPanel from '../components/MateriPanel'
@@ -12,6 +17,7 @@ import BankSoalPanel from '../components/BankSoalPanel'
 import PengumumanPanel from '../components/PengumumanPanel'
 import { IkonBankSoal, IkonKuis, IkonMateri, IkonPengumuman, IkonTugas } from '../components/ikonRuang'
 import '../styles/tka.css'
+import '../styles/us.css'
 import '../styles/ruang.css'
 
 type TabId = 'pengumuman' | 'materi' | 'kuis' | 'soal'
@@ -37,25 +43,44 @@ function leadTka(mapel: string): string {
   return 'Bank soal dan kuis TKA (berlaku untuk 6A & 6B)'
 }
 
+function leadUs(mapel: string): string {
+  const label = LABEL_MAPEL_US[mapel] ?? mapel.replace(/^US\s+/, '')
+  return `Materi, bank soal, dan kuis Ujian Sekolah ${label} untuk 6A dan 6B — terpisah dari ruang kelas biasa.`
+}
+
+function tabAwalDari(
+  ruangTka: boolean,
+  ruangUs: boolean,
+  tabAwal: string | null,
+): TabId {
+  if (ruangTka) {
+    return tabAwal === 'kuis' ? 'kuis' : 'soal'
+  }
+  if (ruangUs) {
+    if (tabAwal === 'soal' || tabAwal === 'kuis' || tabAwal === 'materi') return tabAwal
+    return 'materi'
+  }
+  if (tabAwal === 'soal' || tabAwal === 'kuis' || tabAwal === 'pengumuman') return tabAwal
+  return 'materi'
+}
+
 export default function KelasDetail() {
   const { ruangId = '' } = useParams()
-  const { profil } = useAuth()
+  const { user, profil } = useAuth()
   const [searchParams] = useSearchParams()
   const tabAwal = searchParams.get('tab')
   const decoded = decodeURIComponent(ruangId)
   const parsed = useMemo(() => parseRuangId(decoded), [decoded])
   /** Ruang TKA (kelas 6): hanya Bank Soal dan Kuis (ANTIREGRESI §77). */
   const ruangTka = adalahMapelTka(parsed?.mapel)
-  const tabsTampil = ruangTka ? TABS.filter((t) => t.id === 'soal' || t.id === 'kuis') : TABS
-  const [tab, setTab] = useState<TabId>(
-    ruangTka
-      ? tabAwal === 'kuis'
-        ? 'kuis'
-        : 'soal'
-      : tabAwal === 'soal' || tabAwal === 'kuis' || tabAwal === 'pengumuman'
-        ? tabAwal
-        : 'materi',
-  )
+  /** Ruang Ujian Sekolah: Materi + Bank Soal + Kuis (ANTIREGRESI §Us.Ruang). */
+  const ruangUsFlag = adalahMapelUs(parsed?.mapel)
+  const tabsTampil = ruangTka
+    ? TABS.filter((t) => t.id === 'soal' || t.id === 'kuis')
+    : ruangUsFlag
+      ? TABS.filter((t) => t.id === 'materi' || t.id === 'soal' || t.id === 'kuis')
+      : TABS
+  const [tab, setTab] = useState<TabId>(() => tabAwalDari(ruangTka, ruangUsFlag, tabAwal))
   const ruangList = useMemo(() => daftarRuangKelas(profil), [profil])
   const ruang = ruangList.find((r) => r.id === decoded)
 
@@ -63,8 +88,11 @@ export default function KelasDetail() {
   const kelasRuang = ruang?.kelas ?? parsed?.kelas ?? ''
   const mapelRuang = ruang?.mapel ?? parsed?.mapel ?? ''
   const ruangSatu = useMemo(
-    () => (kelasRuang && mapelRuang && !ruangTka ? [{ kelas: kelasRuang, mapel: mapelRuang }] : []),
-    [kelasRuang, mapelRuang, ruangTka],
+    () =>
+      kelasRuang && mapelRuang && !ruangTka && !ruangUsFlag
+        ? [{ kelas: kelasRuang, mapel: mapelRuang }]
+        : [],
+    [kelasRuang, mapelRuang, ruangTka, ruangUsFlag],
   )
   const sebagaiAdmin = profil?.role === 'admin' || profil?.peranLms === 'admin'
   const { ringkas, aktif } = useRingkasanRuang(ruangSatu, sebagaiAdmin)
@@ -91,6 +119,23 @@ export default function KelasDetail() {
             <Link to="/tka/rekap" className="font-semibold text-muh-600 hover:underline">
               Buka Rekap Nilai Try Out →
             </Link>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // Ujian Sekolah: hanya email khusus + wali 6A/6B (ANTIREGRESI §Us.Akses).
+  if (parsed && adalahMapelUs(parsed.mapel) && !bolehAksesUsStaf(user, profil)) {
+    return (
+      <div className="rg-halaman">
+        <Link to="/" className="rg-link">
+          ← Kembali ke Beranda
+        </Link>
+        <div className="rg-kosong">
+          <b>Akses Ujian Sekolah terbatas</b>
+          <p>
+            Ruang bank Ujian Sekolah hanya untuk wali kelas 6A/6B atau akun uji sistem.
           </p>
         </div>
       </div>
@@ -124,6 +169,12 @@ export default function KelasDetail() {
   const nTugas = aktif ? (hitungRuang?.tugasAktif ?? 0) : null
   const nKuis = aktif ? (hitungRuang?.kuisAktif ?? 0) : null
 
+  const judulTampil = ruangTka
+    ? judulMapel.replace(/^TKA\s+/, '')
+    : ruangUsFlag
+      ? LABEL_MAPEL_US[judulMapel] ?? judulMapel.replace(/^US\s+/, '')
+      : judulMapel
+
   function onKeyTab(e: KeyboardEvent<HTMLButtonElement>, i: number) {
     let ke = -1
     if (e.key === 'ArrowRight') ke = (i + 1) % tabsTampil.length
@@ -142,7 +193,7 @@ export default function KelasDetail() {
       <section
         className={`kelas-hero${ruangTka ? ' tka-ruang-hero' : ''}${
           judulMapel === 'TKA IPA' ? ' tka-ruang-hero--ipa' : ''
-        }`}
+        }${ruangUsFlag ? ' us-ruang-hero' : ''}`}
         style={{ background: a.cover }}
       >
         <div className="kelas-hero-deco" aria-hidden />
@@ -150,6 +201,10 @@ export default function KelasDetail() {
           {ruangTka ? (
             <Link to="/tka" className="kelas-hero-back tka-ruang-back">
               ← Kembali ke dashboard TKA
+            </Link>
+          ) : ruangUsFlag ? (
+            <Link to="/ujian-sekolah" className="kelas-hero-back us-ruang-back">
+              ← Kembali ke Ujian Sekolah
             </Link>
           ) : (
             <Link to="/kelas" className="kelas-hero-back">
@@ -160,22 +215,35 @@ export default function KelasDetail() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="kelas-hero-badge">
-                  {ruangTka ? 'TKA · Kelas 6' : `Kelas ${judulKelas}`}
+                  {ruangTka
+                    ? 'TKA · Kelas 6'
+                    : ruangUsFlag
+                      ? 'Ujian Sekolah · Kelas 6'
+                      : `Kelas ${judulKelas}`}
                 </span>
                 {ruangTka && (
                   <span className="kelas-hero-badge kelas-hero-badge--tka-bank">
                     Bank bersama 6A &amp; 6B
                   </span>
                 )}
-                {!ruangTka && ruang?.sebagaiWali && (
+                {ruangUsFlag && (
+                  <span className="kelas-hero-badge kelas-hero-badge--us-bank">
+                    Bank bersama 6A &amp; 6B
+                  </span>
+                )}
+                {!ruangTka && !ruangUsFlag && ruang?.sebagaiWali && (
                   <span className="kelas-hero-badge kelas-hero-badge--wali">Wali kelas</span>
                 )}
               </div>
               <h2 className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">
-                {ruangTka ? judulMapel.replace(/^TKA\s+/, '') : judulMapel}
+                {judulTampil}
               </h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/85">
-                {ruangTka ? leadTka(judulMapel) : 'Materi, kuis, dan pengumuman untuk rombel ini'}
+                {ruangTka
+                  ? leadTka(judulMapel)
+                  : ruangUsFlag
+                    ? leadUs(judulMapel)
+                    : 'Materi, kuis, dan pengumuman untuk rombel ini'}
               </p>
               {ruangTka && materiTampil.length > 0 && (
                 <ul className="tka-ruang-materi" aria-label="Materi TKA">
@@ -187,10 +255,10 @@ export default function KelasDetail() {
               )}
             </div>
             <div className="kelas-hero-mark tka-ruang-mark" style={{ color: a.coverFg }} aria-hidden>
-              {inisialMapel(judulMapel)}
+              {inisialMapel(judulTampil)}
             </div>
           </div>
-          {!ruangTka && (
+          {!ruangTka && !ruangUsFlag && (
             <div className="rg-hero-pills">
               <Link to="/tugas" className="rg-hero-pill">
                 <IkonTugas size={14} />

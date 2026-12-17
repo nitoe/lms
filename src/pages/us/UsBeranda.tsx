@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import {
   EMAIL_AKSES_KHUSUS_US,
@@ -5,8 +6,10 @@ import {
   LABEL_MAPEL_US,
   MAPEL_US,
   bolehAksesUsStaf,
+  ruangUs,
   type BentukUs,
 } from '../../lib/ujianSekolahAkses'
+import { aksenMapel, inisialMapel } from '../../lib/uiAksen'
 import '../../styles/us.css'
 
 const BENTUK_RINGKAS: { id: BentukUs; deskripsi: string }[] = [
@@ -23,6 +26,12 @@ const BENTUK_RINGKAS: { id: BentukUs; deskripsi: string }[] = [
     deskripsi: 'Ujian praktik / proyek. Mekanisme pengumpulan & penilaian mengikuti template tugas.',
   },
 ]
+
+/** Inisial singkat untuk kartu (label tanpa prefix US). */
+function inisialUs(mapelUs: string): string {
+  const dasar = LABEL_MAPEL_US[mapelUs] ?? mapelUs.replace(/^US\s+/, '')
+  return inisialMapel(dasar)
+}
 
 export default function UsBeranda() {
   const { user, profil } = useAuth()
@@ -62,27 +71,51 @@ export default function UsBeranda() {
             <article key={b.id} className="us-dash-bentuk-kartu">
               <h3 className="us-dash-bentuk-nama">{LABEL_BENTUK_US[b.id]}</h3>
               <p className="us-dash-bentuk-desc">{b.deskripsi}</p>
-              <p className="us-dash-bentuk-status">Segera — fondasi akses &amp; menu sudah aktif</p>
+              <p className="us-dash-bentuk-status">
+                {b.id === 'ujian_praktik'
+                  ? 'Segera — pipeline tugas'
+                  : 'Bank & materi siap · kuis menyusul'}
+              </p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="us-dash-mapel" aria-label="Mata pelajaran">
-        <h2 className="us-dash-section-judul">Mata pelajaran Ujian Sekolah</h2>
+      <div>
+        <p className="us-dash-section-judul">Mata pelajaran Ujian Sekolah</p>
         <p className="us-dash-mapel-lead">
-          Semua mapel dari Penilaian yang berlaku kelas 6. Bank &amp; materi memakai prefix{' '}
-          <code>US</code> agar terpisah dari ruang kelas reguler dan TKA.
+          Klik kartu untuk membuka ruang bank (materi, bank soal, kuis). Prefix <code>US</code> di
+          data memastikan terpisah dari mapel reguler dan TKA.
         </p>
-        <ul className="us-dash-mapel-list">
-          {MAPEL_US.map((m) => (
-            <li key={m} className="us-dash-mapel-item">
-              <span className="us-dash-mapel-label">{LABEL_MAPEL_US[m] ?? m}</span>
-              <span className="us-dash-mapel-kode">{m}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section className="us-dash-mapel-kartu-grid" aria-label="Mata pelajaran Ujian Sekolah">
+          {MAPEL_US.map((mapel) => {
+            const r = ruangUs(mapel)
+            const label = LABEL_MAPEL_US[mapel] ?? mapel
+            const a = aksenMapel(mapel)
+            return (
+              <Link
+                key={r.id}
+                to={`/kelas/${encodeURIComponent(r.id)}?tab=materi`}
+                className="us-dash-kartu"
+              >
+                <div className="us-dash-kartu-head" style={{ background: a.cover }}>
+                  <span className="us-dash-inisial" style={{ color: a.coverFg }}>
+                    {inisialUs(mapel)}
+                  </span>
+                  <span className="us-dash-kartu-label">{label}</span>
+                </div>
+                <div className="us-dash-kartu-body">
+                  <p className="us-dash-kartu-kode">{mapel}</p>
+                  <p className="us-dash-kartu-cta">
+                    Materi · Bank soal · Kuis
+                    <span aria-hidden>→</span>
+                  </p>
+                </div>
+              </Link>
+            )
+          })}
+        </section>
+      </div>
     </div>
   )
 }

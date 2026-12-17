@@ -1,3 +1,13 @@
+## §Us.Ruang — ruang bank US di KelasDetail (2026-12-17g)
+
+1. **Deteksi:** `adalahMapelUs(mapel)` → ruang US. Jangan mengandalkan string «Ujian» mentah.
+2. **Tab:** hanya `materi` | `soal` | `kuis`. Bukan pengumuman. TKA tetap `soal` | `kuis` saja (§77).
+3. **Navigasi:** back link ke `/ujian-sekolah`, bukan `/kelas` atau `/tka`.
+4. **Akses:** `bolehAksesUsStaf` di KelasDetail; user tanpa hak mendapat pesan terbatas (bukan 404 generik).
+5. **Ringkasan tugas/kuis aktif:** jangan ikut `useRingkasanRuang` untuk ruang US/TKA (sama pola TKA).
+6. **Data:** kelas kanonik `6` + mapel `US …` via `ruangUs()`. Pipeline Materi/Bank/Kuis tidak diubah — isolasi lewat nama mapel.
+7. Acuan: `KelasDetail.tsx`, `UsBeranda.tsx`, `ujianSekolahAkses.ts`.
+
 ## §Us.Akses — Ujian Sekolah hanya email khusus + wali 6A/6B (2026-12-17f)
 
 1. **Staf:** `bolehAksesUsStaf` = email `arif.azwar79@gmail.com` **atau** (role guru/guru_akademik **dan** `waliKelas` memuat 6A dan/atau 6B). Admin LMS biasa **tidak** otomatis masuk kecuali email khusus.
