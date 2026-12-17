@@ -1675,15 +1675,51 @@ b.tka-sb-tuntas { color: #047857; }
 .tka-sbm-salah { font-size: 0.72rem; font-weight: 600; color: #b91c1c; max-width: 16rem; white-space: normal; }
 
 
-/* ── Pratinjau peringkat TKA (tab Rekap, sebelum publikasi) ── */
-.tka-rank-row--top td {
-  background: color-mix(in srgb, var(--muh-50, #ecfdf5) 70%, white);
+/* ── Pratinjau peringkat TKA (tab Rekap, sebelum publikasi) ──
+ * Nama kiri; rank & kelas tengah; skor rata kanan + tabular-nums.
+ * Jangan pakai .tka-rekap-nilai (header center / cell left → tampilan timpang).
+ */
+.tka-rank-table {
+  table-layout: fixed;
 }
-.tka-rank-no {
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.tka-rank-table th,
+.tka-rank-table td {
+  vertical-align: middle;
+}
+.tka-rank-col-rank {
+  width: 4.25rem;
+  text-align: center !important;
+}
+.tka-rank-col-nama {
+  width: auto;
+  text-align: left !important;
+}
+.tka-rank-col-kelas {
+  width: 4.25rem;
+  text-align: center !important;
   font-weight: 600;
-  color: #334155;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.tka-rank-col-num {
+  width: 5.25rem;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+.tka-rank-col-rata {
+  width: 6rem;
+  font-weight: 700;
+  color: #0f766e;
+}
+.tka-rank-table thead .tka-rank-col-num,
+.tka-rank-table thead .tka-rank-col-rata {
+  /* header angka ikut kanan, selaras isi */
+  text-align: right !important;
+}
+.tka-rank-row--top td {
+  background: color-mix(in srgb, #ecfdf5 75%, white);
 }
 .tka-rank-badge {
   display: inline-flex;
@@ -1691,14 +1727,20 @@ b.tka-sb-tuntas { color: #047857; }
   justify-content: center;
   min-width: 1.75rem;
   height: 1.75rem;
-  padding: 0 0.4rem;
+  padding: 0 0.35rem;
   border-radius: 999px;
   background: linear-gradient(135deg, #0d9488, #059669);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1;
   box-shadow: 0 1px 2px rgb(5 150 105 / 0.35);
 }
-.tka-rekap-th-rank {
-  text-align: center !important;
+.tka-rank-plain {
+  display: inline-block;
+  min-width: 1.75rem;
+  text-align: center;
+  font-weight: 650;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
 }

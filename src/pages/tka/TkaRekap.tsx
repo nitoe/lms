@@ -631,24 +631,36 @@ export default function TkaRekap() {
             </div>
           ) : (
             <div className="tka-rekap-table-wrap">
-              <table className="tka-rekap-table">
+              <table className="tka-rekap-table tka-rank-table">
                 <thead>
                   <tr>
-                    <th className="tka-rekap-th-rank" style={{ width: '4.5rem' }}>
+                    <th scope="col" className="tka-rank-col-rank">
                       Rank
                     </th>
-                    <th className="tka-rekap-th-nama">Nama</th>
-                    <th style={{ width: '4rem' }}>Kelas</th>
+                    <th scope="col" className="tka-rank-col-nama">
+                      Nama
+                    </th>
+                    <th scope="col" className="tka-rank-col-kelas">
+                      Kelas
+                    </th>
                     {pratinjauRanking.mapelRata.includes('BI') && (
-                      <th className="tka-rekap-th-nilai">BI</th>
+                      <th scope="col" className="tka-rank-col-num">
+                        BI
+                      </th>
                     )}
                     {pratinjauRanking.mapelRata.includes('MTK') && (
-                      <th className="tka-rekap-th-nilai">MTK</th>
+                      <th scope="col" className="tka-rank-col-num">
+                        MTK
+                      </th>
                     )}
                     {pratinjauRanking.mapelRata.includes('IPA') && (
-                      <th className="tka-rekap-th-nilai">IPA</th>
+                      <th scope="col" className="tka-rank-col-num">
+                        IPA
+                      </th>
                     )}
-                    <th className="tka-rekap-th-nilai">Rata-rata</th>
+                    <th scope="col" className="tka-rank-col-num tka-rank-col-rata">
+                      Rata-rata
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -659,25 +671,25 @@ export default function TkaRekap() {
                         key={r.siswaId}
                         className={top10 ? 'tka-rank-row tka-rank-row--top' : 'tka-rank-row'}
                       >
-                        <td className="tka-rank-no tabular-nums">
+                        <td className="tka-rank-col-rank">
                           {top10 ? (
                             <span className="tka-rank-badge">{r.peringkat}</span>
                           ) : (
-                            r.peringkat
+                            <span className="tka-rank-plain">{r.peringkat}</span>
                           )}
                         </td>
-                        <td className="tka-rekap-nama">{r.siswaNama}</td>
-                        <td>{r.kelas}</td>
+                        <td className="tka-rank-col-nama tka-rekap-nama">{r.siswaNama}</td>
+                        <td className="tka-rank-col-kelas">{r.kelas}</td>
                         {pratinjauRanking.mapelRata.includes('BI') && (
-                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.BI ?? null)}</td>
+                          <td className="tka-rank-col-num">{teksAngka(r.nilai.BI ?? null)}</td>
                         )}
                         {pratinjauRanking.mapelRata.includes('MTK') && (
-                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.MTK ?? null)}</td>
+                          <td className="tka-rank-col-num">{teksAngka(r.nilai.MTK ?? null)}</td>
                         )}
                         {pratinjauRanking.mapelRata.includes('IPA') && (
-                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.IPA ?? null)}</td>
+                          <td className="tka-rank-col-num">{teksAngka(r.nilai.IPA ?? null)}</td>
                         )}
-                        <td className="tka-rekap-nilai tabular-nums font-semibold text-muh-800">
+                        <td className="tka-rank-col-num tka-rank-col-rata">
                           {teksAngka(r.rataRata)}
                         </td>
                       </tr>
