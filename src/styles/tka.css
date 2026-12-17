@@ -1673,3 +1673,32 @@ b.tka-sb-tuntas { color: #047857; }
 .tka-sbm-maks td { background: #eef2ff; }
 .tka-sbm-ok { font-size: 0.72rem; font-weight: 600; color: #047857; }
 .tka-sbm-salah { font-size: 0.72rem; font-weight: 600; color: #b91c1c; max-width: 16rem; white-space: normal; }
+
+
+/* ── Pratinjau peringkat TKA (tab Rekap, sebelum publikasi) ── */
+.tka-rank-row--top td {
+  background: color-mix(in srgb, var(--muh-50, #ecfdf5) 70%, white);
+}
+.tka-rank-no {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #334155;
+}
+.tka-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0d9488, #059669);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(5 150 105 / 0.35);
+}
+.tka-rekap-th-rank {
+  text-align: center !important;
+}

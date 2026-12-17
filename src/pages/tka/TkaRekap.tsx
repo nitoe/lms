@@ -13,6 +13,7 @@ import {
 } from '../../lib/tkaAkses'
 import { bangunRekapTka } from '../../lib/rekapTka'
 import {
+  bangunRankingGabungan,
   hitungRataRata,
   mapelUntukRata,
   muatStatusPublikasi,
@@ -27,7 +28,7 @@ import {
   susunLembarMapel,
   susunLembarRekap,
 } from '../../lib/exportRekapTka'
-import type { NilaiOrtuTka, TkaPublikasiDok } from '../../types/tkaPublikasi'
+import type { NilaiOrtuTka, TkaPeringkatBaris, TkaPublikasiDok } from '../../types/tkaPublikasi'
 import {
   DAFTAR_TAHAP_TRYOUT_TKA,
   NAMA_TAHAP_TRYOUT_TKA,
@@ -50,8 +51,8 @@ const KUNCI_ORTU: Record<MapelTkaNama, 'BI' | 'MTK' | 'IPA'> = {
   'TKA IPA': 'IPA',
 }
 
-/** Urutan tab: tiap mapel (nilai + sebaran) → rekap nilai akhir → publikasi portal. */
-type TabRekap = MapelTkaNama | 'rekap' | 'publikasi'
+/** Urutan tab: tiap mapel → rekap nilai akhir → peringkat (pratinjau) → publikasi portal. */
+type TabRekap = MapelTkaNama | 'rekap' | 'peringkat' | 'publikasi'
 
 function teksNilai(sel: SelNilaiTka | undefined): string {
   if (!sel || sel.nilai == null) return '—'
@@ -171,6 +172,52 @@ export default function TkaRekap() {
     }
   }, [baris, kelasPublish, kelasIzin, tahap])
 
+  /**
+   * Pratinjau ranking gabungan dari data rekap LIVE (belum perlu publish).
+   * Logika sama dengan publikasi portal: bangunRankingGabungan + mapelUntukRata(tahap).
+   * Sumber = seluruh `baris` yang boleh dilihat akun ini (admin: 6A+6B; wali: rombelnya).
+   */
+  const pratinjauRanking = useMemo(() => {
+    if (!baris || baris.length === 0) {
+      return {
+        ranked: [] as TkaPeringkatBaris[],
+        jumlahPeserta: 0,
+        belumLengkap: [] as BarisRekapTka[],
+        kelasTercover: [] as string[],
+        mapelRata: mapelUntukRata(tahap),
+      }
+    }
+    const peserta = baris.map((r) => ({
+      siswaId: r.siswaId,
+      siswaNama: r.siswaNama,
+      kelas: r.kelas,
+      nilai: nilaiOrtu(r),
+    }))
+    const { ranked, jumlahPeserta } = bangunRankingGabungan(tahap, peserta)
+    const idRanked = new Set(ranked.map((x) => x.siswaId))
+    const belumLengkap = baris
+      .filter((r) => !idRanked.has(r.siswaId))
+      .slice()
+      .sort(
+        (a, b) =>
+          a.kelas.localeCompare(b.kelas) || a.siswaNama.localeCompare(b.siswaNama, 'id'),
+      )
+    const kelasTercover = [...new Set(baris.map((r) => String(r.kelas).toUpperCase()))].sort()
+    return {
+      ranked,
+      jumlahPeserta,
+      belumLengkap,
+      kelasTercover,
+      mapelRata: mapelUntukRata(tahap),
+    }
+  }, [baris, tahap])
+
+  /** Filter tampilan peringkat (peringkat global tetap dari seluruh baris). */
+  const rankingTampil = useMemo(() => {
+    if (kelasFilter === 'semua') return pratinjauRanking.ranked
+    return pratinjauRanking.ranked.filter((r) => r.kelas === kelasFilter)
+  }, [pratinjauRanking.ranked, kelasFilter])
+
   /** Ekspor ke Excel (semua lembar) atau CSV (tab yang sedang dibuka). Mengikuti filter tahap & kelas. */
   function ekspor(format: 'xlsx' | 'csv') {
     if (!baris || tampil.length === 0) return
@@ -276,6 +323,7 @@ export default function TkaRekap() {
   const tabList: { id: TabRekap; label: string }[] = [
     ...mapelTahap.map((m) => ({ id: m as TabRekap, label: LABEL_MAPEL_TKA[m] })),
     { id: 'rekap', label: 'Rekap nilai akhir' },
+    { id: 'peringkat', label: 'Peringkat' },
     { id: 'publikasi', label: 'Publikasi ke portal' },
   ]
   // Jika tab IPA tersisa setelah ganti tahap non-II, pakai mapel pertama aktif.
@@ -537,6 +585,134 @@ export default function TkaRekap() {
               </tfoot>
             </table>
           </div>
+        </div>
+      )}
+
+      {tabEfektif === 'peringkat' && baris && (
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p className="text-sm font-semibold text-slate-800">
+              Pratinjau peringkat · {NAMA_TAHAP_TRYOUT_TKA[tahap]}
+            </p>
+            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              Dihitung dari <strong>nilai rekap saat ini</strong> (otomatis + manual), dengan rumus
+              yang sama saat publikasi ke portal: rata-rata{' '}
+              {pratinjauRanking.mapelRata.join(' + ')}
+              {tahap === 'II' ? ' (tahap II menyertakan IPA)' : ' (tanpa IPA)'}. Peringkat kompetisi
+              (nilai sama = peringkat sama: 1, 2, 2, 4).{' '}
+              <strong>Belum perlu mempublikasikan</strong> — ini hanya pratinjau untuk dicek
+              sebelum tab Publikasi ke portal.
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-600">
+              <li className="rounded-full bg-slate-100 px-2.5 py-0.5 ring-1 ring-slate-200">
+                Masuk ranking: <strong className="text-slate-900">{pratinjauRanking.jumlahPeserta}</strong>
+              </li>
+              <li className="rounded-full bg-slate-100 px-2.5 py-0.5 ring-1 ring-slate-200">
+                Belum lengkap mapel ranking:{' '}
+                <strong className="text-slate-900">{pratinjauRanking.belumLengkap.length}</strong>
+              </li>
+              <li className="rounded-full bg-slate-100 px-2.5 py-0.5 ring-1 ring-slate-200">
+                Kelas dalam data: <strong className="text-slate-900">{pratinjauRanking.kelasTercover.join(', ') || '—'}</strong>
+              </li>
+              {pratinjauRanking.kelasTercover.length < 2 && (
+                <li className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-900 ring-1 ring-amber-200">
+                  Portal memakai gabungan 6A+6B. Data kelas lain belum ada di rekap akun ini — ranking
+                  pratinjau bisa berbeda dari ranking portal.
+                </li>
+              )}
+            </ul>
+          </div>
+
+          {rankingTampil.length === 0 ? (
+            <div className="lms-empty">
+              Belum ada siswa dengan nilai lengkap untuk ranking
+              ({pratinjauRanking.mapelRata.join(' + ')}). Lengkapi nilai di tab mata pelajaran atau
+              Rekap nilai akhir.
+            </div>
+          ) : (
+            <div className="tka-rekap-table-wrap">
+              <table className="tka-rekap-table">
+                <thead>
+                  <tr>
+                    <th className="tka-rekap-th-rank" style={{ width: '4.5rem' }}>
+                      Rank
+                    </th>
+                    <th className="tka-rekap-th-nama">Nama</th>
+                    <th style={{ width: '4rem' }}>Kelas</th>
+                    {pratinjauRanking.mapelRata.includes('BI') && (
+                      <th className="tka-rekap-th-nilai">BI</th>
+                    )}
+                    {pratinjauRanking.mapelRata.includes('MTK') && (
+                      <th className="tka-rekap-th-nilai">MTK</th>
+                    )}
+                    {pratinjauRanking.mapelRata.includes('IPA') && (
+                      <th className="tka-rekap-th-nilai">IPA</th>
+                    )}
+                    <th className="tka-rekap-th-nilai">Rata-rata</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rankingTampil.map((r) => {
+                    const top10 = r.peringkat <= 10
+                    return (
+                      <tr
+                        key={r.siswaId}
+                        className={top10 ? 'tka-rank-row tka-rank-row--top' : 'tka-rank-row'}
+                      >
+                        <td className="tka-rank-no tabular-nums">
+                          {top10 ? (
+                            <span className="tka-rank-badge">{r.peringkat}</span>
+                          ) : (
+                            r.peringkat
+                          )}
+                        </td>
+                        <td className="tka-rekap-nama">{r.siswaNama}</td>
+                        <td>{r.kelas}</td>
+                        {pratinjauRanking.mapelRata.includes('BI') && (
+                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.BI)}</td>
+                        )}
+                        {pratinjauRanking.mapelRata.includes('MTK') && (
+                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.MTK)}</td>
+                        )}
+                        {pratinjauRanking.mapelRata.includes('IPA') && (
+                          <td className="tka-rekap-nilai tabular-nums">{teksAngka(r.nilai.IPA)}</td>
+                        )}
+                        <td className="tka-rekap-nilai tabular-nums font-semibold text-muh-800">
+                          {teksAngka(r.rataRata)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {pratinjauRanking.belumLengkap.length > 0 && (
+            <details className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+              <summary className="cursor-pointer text-sm font-semibold text-amber-950">
+                Siswa belum masuk ranking ({pratinjauRanking.belumLengkap.length}) — nilai mapel
+                ranking belum lengkap
+              </summary>
+              <p className="mt-1 text-xs text-amber-900/80">
+                Butuh nilai pada: {pratinjauRanking.mapelRata.join(', ')}. Setelah dilengkapi,
+                peringkat di tab ini ikut berubah (tanpa publish).
+              </p>
+              <ul className="mt-2 max-h-48 overflow-y-auto text-sm text-slate-800 space-y-0.5">
+                {pratinjauRanking.belumLengkap.map((r) => {
+                  const n = nilaiOrtu(r)
+                  const gap = pratinjauRanking.mapelRata.filter((k) => n[k] == null)
+                  return (
+                    <li key={r.siswaId}>
+                      <span className="font-medium">{r.siswaNama}</span>
+                      <span className="text-slate-500"> · {r.kelas}</span>
+                      <span className="text-amber-800"> · kurang: {gap.join(', ')}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          )}
         </div>
       )}
 

@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17b — Tab Peringkat di Rekap TKA (pratinjau sebelum publikasi)
+
+- **Masalah:** ranking gabungan 6A+6B hanya terlihat setelah publish ke portal orang tua; guru/admin ingin memeriksa peringkat dulu.
+- **Solusi:** tab **Peringkat** di `/tka/rekap`, di antara «Rekap nilai akhir» dan «Publikasi ke portal».
+- Dihitung **live** dari data rekap saat ini lewat `bangunRankingGabungan` (rumus sama dengan publikasi: `mapelUntukRata`, peringkat kompetisi).
+- Tabel lengkap + lencana top 10; daftar siswa yang belum lengkap mapel ranking; peringatan bila data hanya satu kelas.
+- Filter kelas toolbar tetap memfilter **tampilan** (nomor peringkat tetap ranking gabungan data yang dimuat).
+- File: `src/pages/tka/TkaRekap.tsx`, `src/styles/tka.css`. Tidak ubah rules/functions.
+- Antiregresi: §Tka.PratinjauPeringkat.
+- Deploy: hosting LMS saja.
+
 ## 2026-12-17 — Hitung ulang nilai kuis + kunci ganda PG
 
 - **Masalah:** (1) Koreksi kunci di bank tidak mengubah skor kuis yang sudah dikerjakan (soal di-snapshot di `lms_kuis`). (2) Soal PG yang ternyata punya dua opsi benar tidak bisa diganti ke PGK setelah ujian — siswa hanya memilih satu opsi.

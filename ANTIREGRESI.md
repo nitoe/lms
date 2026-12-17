@@ -1,4 +1,14 @@
 
+## §Tka.PratinjauPeringkat — ranking live di tab Rekap sebelum publish (2026-12-17b)
+
+1. **Tab `peringkat`** di `TkaRekap` di antara `rekap` dan `publikasi`. Bukan halaman terpisah.
+2. **Sumber data = rekap live** (`bangunRekapTka` → `baris`), bukan `lms_tka_peringkat` / snapshot portal. Publish tidak diperlukan untuk melihat pratinjau.
+3. **Rumus wajib sama** dengan publikasi: `bangunRankingGabungan` + `hitungRataRata` + `mapelUntukRata(tahap)` (ANTIREGRESI §Tka.IpaTahunIni: hanya tahap II menyertakan IPA).
+4. **Peringkat kompetisi** (nilai sama = rank sama). Jangan sort ulang per kelas filter — filter kelas hanya menyembunyikan baris; nomor rank tetap ranking gabungan data yang dimuat.
+5. **Cakupan kelas:** admin TKA memuat 6A+6B → pratinjau ≈ ranking portal. Wali satu rombel hanya punya data kelasnya → tampilkan peringatan bahwa portal memakai gabungan.
+6. **Jangan** menulis `lms_tka_peringkat` dari tab pratinjau. Penulisan ranking tetap hanya di `publikasikanTkaOrtu`.
+7. Acuan: `src/pages/tka/TkaRekap.tsx`, `lib/tkaPublikasi.ts` (`bangunRankingGabungan`).
+
 ## §Kuis.HitungUlangNilai — hitung ulang skor dari snapshot kunci (2026-12-17)
 
 1. **Snapshot, bukan bank.** Penilaian (`nilaiKuisLms`, offline, hitung ulang) memakai `lms_kuis.soal`, bukan `lms_paket_soal`. Koreksi di bank saja **tidak** mengubah skor lama.
