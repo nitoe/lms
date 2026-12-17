@@ -1,11 +1,12 @@
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { useSiswa } from '../../context/SiswaContext'
 import { bolehTkaSiswa } from '../../lib/tkaAkses'
+import { bolehUsSiswa } from '../../lib/ujianSekolahAkses'
 import SiswaIcon, { type SiswaIconName } from './SiswaIcon'
 import { useLombaSiswa } from './useLombaSiswa'
 
 /** Kunci warna menu → kelas `sw-tone-*` di siswa.css (dipakai juga kartu menu Beranda). */
-export type SiswaTone = 'indigo' | 'sky' | 'amber' | 'violet' | 'rose' | 'orange' | 'emerald'
+export type SiswaTone = 'indigo' | 'sky' | 'amber' | 'violet' | 'rose' | 'orange' | 'emerald' | 'cyan'
 
 type NavItem = { to: string; end: boolean; label: string; icon: SiswaIconName; tone: SiswaTone }
 
@@ -19,6 +20,15 @@ const NAV: NavItem[] = [
 
 /** Menu TKA hanya untuk siswa kelas 6 (ANTIREGRESI §76). */
 const NAV_TKA: NavItem = { to: '/siswa/tka', end: false, label: 'TKA', icon: 'tka', tone: 'rose' }
+
+/** Menu Ujian Sekolah hanya untuk siswa kelas 6A/6B (ANTIREGRESI §Us.Akses). */
+const NAV_US: NavItem = {
+  to: '/siswa/ujian-sekolah',
+  end: false,
+  label: 'Ujian Sekolah',
+  icon: 'us',
+  tone: 'cyan',
+}
 
 /** Menu Lomba hanya jika siswa terdaftar di ≥1 lomba (ANTIREGRESI §Lomba.1). */
 const NAV_LOMBA: NavItem = {
@@ -59,6 +69,7 @@ export default function SiswaLayout() {
 
   let navItems = [...NAV]
   if (bolehTkaSiswa(sesi.kelas)) navItems = [...navItems, NAV_TKA]
+  if (bolehUsSiswa(sesi.kelas)) navItems = [...navItems, NAV_US]
   if (punyaLomba) navItems = [...navItems, NAV_LOMBA]
 
   const inisial = (sesi.nama || 'S').trim().charAt(0).toUpperCase()

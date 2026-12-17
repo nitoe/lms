@@ -1,3 +1,21 @@
+## §Us.Akses — Ujian Sekolah hanya email khusus + wali 6A/6B (2026-12-17f)
+
+1. **Staf:** `bolehAksesUsStaf` = email `arif.azwar79@gmail.com` **atau** (role guru/guru_akademik **dan** `waliKelas` memuat 6A dan/atau 6B). Admin LMS biasa **tidak** otomatis masuk kecuali email khusus.
+2. **Siswa:** `bolehUsSiswa` = kelas 6A atau 6B saja. Menu nav siswa hanya ditambah jika true.
+3. **Rute:** `/ujian-sekolah` dilindungi `WajibUsStaf`; `/siswa/ujian-sekolah` di dalam `WajibSiswa` + cek `bolehUsSiswa` di halaman.
+4. **Jangan** menyalin akses TKA begitu saja tanpa helper US — TKA dan US terpisah meskipun email khusus sama.
+5. Penegak data: firestore.rules (fase berikutnya). UI saja tidak cukup.
+6. Acuan: `src/lib/ujianSekolahAkses.ts`, `Layout.tsx`, `SiswaLayout.tsx`, `App.tsx`.
+
+## §Us.NamespaceMapel — prefix «US » agar bank & materi terpisah (2026-12-17f)
+
+1. **Mapel US** = nama dasar Penilaian (`MAPEL_DASAR_US`) + prefix `US ` → contoh `US Matematika`, `US Bahasa Indonesia`.
+2. **Jangan** memakai nama mapel reguler atau `TKA …` untuk bank/materi Ujian Sekolah. Collision dengan ruang kelas / TKA dilarang.
+3. Bank & materi disimpan di kelas kanonik `6` (sama pola TKA), via `ruangUs(mapel)`.
+4. `adalahMapelUs` / `mapelUsDariDasar` / `mapelDasarDariUs` adalah satu-satunya cara deteksi namespace di kode.
+5. Try Out tertulis tahun ini **1 tahap** saja (`TAHAP_TRYOUT_US = ['I']`). Jangan menyalin multi-tahap TKA tanpa keputusan kurikulum.
+6. Acuan: `src/lib/ujianSekolahAkses.ts`.
+
 
 ## §Tka.NilaiTanpaOverrideManual — nilai akhir rekap tidak diedit di tabel (2026-12-17e)
 

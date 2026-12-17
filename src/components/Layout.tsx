@@ -4,13 +4,14 @@ import { useAuth } from '../context/AuthContext'
 import { logout } from '../lib/auth'
 import { NAMA_PERAN } from '../lib/peran'
 import { bolehAksesTkaStaf } from '../lib/tkaAkses'
+import { bolehAksesUsStaf } from '../lib/ujianSekolahAkses'
 import { adalahPemilikAi } from '../lib/pengaturanAi'
 
 type NavItem = {
   to: string
   end?: boolean
   label: string
-  icon: 'home' | 'class' | 'task' | 'quiz' | 'table' | 'tka' | 'lomba' | 'settings'
+  icon: 'home' | 'class' | 'task' | 'quiz' | 'table' | 'tka' | 'us' | 'lomba' | 'settings'
   soon?: boolean
 }
 
@@ -23,6 +24,9 @@ const NAV_UTAMA: NavItem[] = [
 
 /** Menu TKA hanya tampil untuk admin TKA dan wali kelas 6 (ANTIREGRESI §76). */
 const NAV_TKA: NavItem = { to: '/tka', label: 'TKA', icon: 'tka' }
+
+/** Menu Ujian Sekolah: email khusus + wali 6A/6B (ANTIREGRESI §Us.Akses). */
+const NAV_US: NavItem = { to: '/ujian-sekolah', label: 'Ujian Sekolah', icon: 'us' }
 
 /** Menu Lomba: admin selalu; guru pengampu setelah punya lomba (lihat LombaList). */
 const NAV_LOMBA: NavItem = { to: '/lomba', label: 'Lomba', icon: 'lomba' }
@@ -94,6 +98,16 @@ function Icon({ name }: { name: NavItem['icon'] }) {
           <line x1="22" y1="10" x2="22" y2="16" />
         </svg>
       )
+    case 'us':
+      return (
+        <svg {...common}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="9" y1="13" x2="15" y2="13" />
+          <line x1="9" y1="17" x2="15" y2="17" />
+          <line x1="9" y1="9" x2="10" y2="9" />
+        </svg>
+      )
     case 'lomba':
       return (
         <svg {...common}>
@@ -147,6 +161,7 @@ export default function Layout() {
   const navItems = [
     ...NAV_UTAMA,
     ...(bolehAksesTkaStaf(user, profil) ? [NAV_TKA] : []),
+    ...(bolehAksesUsStaf(user, profil) ? [NAV_US] : []),
     NAV_LOMBA,
     ...(adalahPemilikAi(user) ? [NAV_PENGATURAN] : []),
   ]
@@ -159,6 +174,7 @@ export default function Layout() {
     : pathname.startsWith('/tugas') ? 'Tugas'
     : pathname.startsWith('/rekap-nilai') ? 'Rekap Nilai'
     : pathname.startsWith('/tka') ? 'TKA — Tes Kemampuan Akademik'
+    : pathname.startsWith('/ujian-sekolah') ? 'Ujian Sekolah'
     : pathname.startsWith('/lomba') ? 'Lomba'
     : pathname.startsWith('/pengaturan') ? 'Pengaturan'
     : 'Beranda'

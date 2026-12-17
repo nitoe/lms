@@ -19,9 +19,11 @@ import SiswaPencapaian from './pages/siswa/SiswaPencapaian'
 import SiswaTugas from './pages/siswa/SiswaTugas'
 import SiswaKuis from './pages/siswa/SiswaKuis'
 import SiswaTka from './pages/siswa/SiswaTka'
+import SiswaUs from './pages/siswa/SiswaUs'
 import TkaBeranda from './pages/tka/TkaBeranda'
 import TkaRekap from './pages/tka/TkaRekap'
 import TkaImportRekap from './pages/tka/TkaImportRekap'
+import UsBeranda from './pages/us/UsBeranda'
 import LombaList from './pages/lomba/LombaList'
 import LombaDetail from './pages/lomba/LombaDetail'
 import LombaForm from './pages/lomba/LombaForm'
@@ -31,6 +33,7 @@ import OrangtuaBeranda from './pages/OrangtuaBeranda'
 import Pengaturan from './pages/Pengaturan'
 import { isStaf } from './lib/peran'
 import { bolehAksesTkaStaf, bolehImportRekapTka } from './lib/tkaAkses'
+import { bolehAksesUsStaf } from './lib/ujianSekolahAkses'
 import { adalahPemilikAi } from './lib/pengaturanAi'
 
 // Dimuat malas: editor teks kaya (TipTap) cukup besar dan hanya dipakai guru (ANTIREGRESI §13).
@@ -69,6 +72,14 @@ function WajibTkaStaf({ children }: { children: ReactNode }) {
   const { user, profil, loading } = useAuth()
   if (loading) return <div className="p-8 text-sm text-muted">Memuat…</div>
   if (!bolehAksesTkaStaf(user, profil)) return <Navigate to="/" replace />
+  return children
+}
+
+/** Menu Ujian Sekolah: email khusus + wali 6A/6B. Penegak sebenarnya: firestore.rules. */
+function WajibUsStaf({ children }: { children: ReactNode }) {
+  const { user, profil, loading } = useAuth()
+  if (loading) return <div className="p-8 text-sm text-muted">Memuat…</div>
+  if (!bolehAksesUsStaf(user, profil)) return <Navigate to="/" replace />
   return children
 }
 
@@ -125,6 +136,7 @@ export default function App() {
         <Route path="tugas" element={<SiswaTugas />} />
         <Route path="kuis" element={<SiswaKuis />} />
         <Route path="tka" element={<SiswaTka />} />
+        <Route path="ujian-sekolah" element={<SiswaUs />} />
         <Route path="lomba" element={<SiswaLomba />} />
         <Route path="lomba/:lombaId" element={<SiswaLombaDetail />} />
         <Route path="pencapaian" element={<SiswaPencapaian />} />
@@ -188,6 +200,14 @@ export default function App() {
                 <TkaImportRekap />
               </WajibImportRekapTka>
             </WajibTkaStaf>
+          }
+        />
+        <Route
+          path="ujian-sekolah"
+          element={
+            <WajibUsStaf>
+              <UsBeranda />
+            </WajibUsStaf>
           }
         />
         <Route

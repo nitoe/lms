@@ -1,5 +1,19 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17f — Fondasi Ujian Sekolah (akses, menu, skeleton)
+
+- **Fitur baru:** menu **Ujian Sekolah** untuk staf (wali 6A/6B + email khusus `arif.azwar79@gmail.com`) dan siswa kelas 6A/6B.
+- **Tiga bentuk penilaian (konsep):** Try Out Tertulis (1× tahun ini), Ujian Tertulis, Ujian Praktik/Proyek.
+- **Mapel:** 13 mapel dari Penilaian yang berlaku kelas 6, disimpan dengan prefix `US ` (contoh `US Matematika`) agar bank soal & materi **terpisah** dari ruang kelas biasa dan TKA.
+- **Helper:** `src/lib/ujianSekolahAkses.ts` — pola akses sama TKA (`bolehAksesUsStaf`, `bolehUsSiswa`, `ruangUs`, `kelasHasilUsBolehDilihat`).
+- **UI skeleton:** `/ujian-sekolah` (staf), `/siswa/ujian-sekolah` (siswa). Pengerjaan tertulis/praktik menyusul fase berikutnya.
+- **Tidak mengubah** TKA, tugas reguler, rules, atau functions.
+- File: `src/lib/ujianSekolahAkses.ts` (baru), `src/pages/us/UsBeranda.tsx` (baru), `src/pages/siswa/SiswaUs.tsx` (baru), `src/styles/us.css` (baru), `src/App.tsx`, `src/components/Layout.tsx`, `src/pages/siswa/SiswaLayout.tsx`, `src/pages/siswa/SiswaIcon.tsx`.
+- Antiregresi: §Us.Akses, §Us.NamespaceMapel.
+- Deploy: hosting LMS saja (belum ada perubahan rules).
+
+
+
 ## 2026-12-17e — Rekap TKA: kunci nilai Try Out I & II (hapus «Hapus manual»)
 
 - **Konteks:** Try Out I & II sudah berlalu dan dipublish; nilai berasal dari migrasi sistem lama + import try out pihak luar, bukan kuis LMS.

@@ -1,0 +1,161 @@
+/* Ujian Sekolah — dashboard staf (pola visual selaras tka.css) */
+
+.us-dash-hero {
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 45%, #0e7490 100%);
+  color: #f8fafc;
+  overflow: hidden;
+}
+
+.us-dash-hero-inner {
+  padding: 1.5rem 1.35rem 1.65rem;
+}
+
+@media (min-width: 768px) {
+  .us-dash-hero-inner {
+    padding: 1.75rem 1.75rem 1.9rem;
+  }
+}
+
+.us-dash-eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #67e8f9;
+  opacity: 0.95;
+}
+
+.us-dash-judul {
+  margin: 0.35rem 0 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+@media (min-width: 768px) {
+  .us-dash-judul {
+    font-size: 1.85rem;
+  }
+}
+
+.us-dash-lead {
+  margin: 0.65rem 0 0;
+  max-width: 42rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+
+.us-dash-lead strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+.us-dash-section-judul {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.us-dash-bentuk-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .us-dash-bentuk-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.us-dash-bentuk-kartu {
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  padding: 1rem 1.05rem 1.1rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+
+.us-dash-bentuk-nama {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.us-dash-bentuk-desc {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.us-dash-bentuk-status {
+  margin: 0.75rem 0 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.us-dash-mapel-lead {
+  margin: 0 0 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.us-dash-mapel-lead code {
+  font-size: 0.78rem;
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+  background: #f1f5f9;
+  color: #0e7490;
+}
+
+.us-dash-mapel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+
+@media (min-width: 640px) {
+  .us-dash-mapel-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .us-dash-mapel-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.us-dash-mapel-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  padding: 0.65rem 0.8rem;
+}
+
+.us-dash-mapel-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.us-dash-mapel-kode {
+  font-size: 0.68rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #64748b;
+}

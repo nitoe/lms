@@ -44,6 +44,7 @@
 .sw-tone-rose   { --t-soft: #ffe4e6; --t-fg: #be123c; --t-from: #fb7185; --t-to: #e11d48; }
 .sw-tone-orange { --t-soft: #ffedd5; --t-fg: #c2410c; --t-from: #f97316; --t-to: #c2410c; }
 .sw-tone-emerald{ --t-soft: #d1fae5; --t-fg: #047857; --t-from: #10b981; --t-to: #047857; }
+.sw-tone-cyan   { --t-soft: #cffafe; --t-fg: #0e7490; --t-from: #22d3ee; --t-to: #0e7490; }
 
 /* —— Kolom isi —— */
 .sw-body {
