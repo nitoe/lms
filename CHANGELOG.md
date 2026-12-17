@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17d — Rekap TKA: tanpa ubah nilai manual di tabel
+
+- **Masalah:** tombol «Ubah» / «+ Isi manual» pada nilai akhir memungkinkan override skor kuis LMS → risiko manipulasi.
+- **Perubahan:** tabel rekap mapel **hanya menampilkan** nilai (badge LMS / manual). Tidak ada form ubah nilai. Override lama masih tampil badge **manual** + tombol **Hapus manual** (kembali ke nilai LMS).
+- Panel «Input sebaran kompetensi manual» dan alat import admin tetap untuk try out di luar LMS.
+- File: `src/pages/tka/TkaRekapMapel.tsx`, `src/pages/tka/TkaRekap.tsx`.
+- Antiregresi: §Tka.NilaiTanpaOverrideManual.
+- Deploy: hosting LMS saja.
+
 ## 2026-12-17c — Ranking TKA: peringkat unik + pemecah seri L3→L2→L1
 
 - **Aturan baru:** tidak ada peringkat ganda. Urutan: rata-rata mapel ranking ↓, lalu capaian kompetensi **L3 → L2 → L1** (pooled poin/maks lintas mapel ranking), lalu nama/kelas.

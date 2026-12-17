@@ -2,6 +2,8 @@
  * Tab satu mapel pada Rekap Try Out TKA: tabel nilai + sebaran capaian.
  * - Sebaran kompetensi: kompetensi dasar (L1–L3) dan kompetensi materi (tipe materi; IPA = domain)
  * - Tabel siswa: nilai akhir + capaian per kompetensi
+ * - Nilai akhir dari kuis LMS (otomatis). Tidak ada «Ubah / Isi manual» di tabel
+ *   (ANTIREGRESI §Tka.NilaiTanpaOverrideManual) — hanya «Hapus manual» bila masih ada override lama.
  * ANTIREGRESI §109.
  */
 import { useMemo, useState } from 'react'
@@ -87,8 +89,8 @@ export default function TkaRekapMapel({
   onInfo,
 }: Props) {
   const label = LABEL_MAPEL_TKA[mapel]
-  const [edit, setEdit] = useState<{ siswaId: string; draft: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  /** Panel sebaran manual (try out di luar LMS) — tetap ada; nilai akhir di tabel tidak diedit. */
   const [inputSebaran, setInputSebaran] = useState(false)
 
   const kelasScope = useMemo(
@@ -154,15 +156,17 @@ export default function TkaRekapMapel({
     return out
   }, [kolom])
 
-  async function simpan(row: BarisRekapTka, nilai: number | null) {
+  /** Hapus override manual → nilai kembali ke otomatis LMS (bila ada). */
+  async function hapusOverrideManual(row: BarisRekapTka) {
     const sel = row.perMapel[mapel]
+    if (sel?.sumber !== 'manual') return
     if (
-      sel?.sebaran &&
-      sel.sumber === 'manual' &&
-      (nilai == null || nilai !== sel.nilai) &&
       !window.confirm(
-        `Nilai ${row.siswaNama} berasal dari data import yang memuat sebaran capaian.\n` +
-          `Mengubah/menghapus nilai akan menghapus sebaran capaiannya untuk ${label}. Lanjutkan?`,
+        `Hapus nilai manual ${row.siswaNama} untuk ${label}?\n` +
+          (sel.sebaran
+            ? 'Sebaran capaian yang menyertai nilai manual juga ikut dihapus.\n'
+            : '') +
+          'Nilai akan kembali ke hasil kuis LMS bila ada.',
       )
     ) {
       return
@@ -177,28 +181,16 @@ export default function TkaRekapMapel({
         siswaId: row.siswaId,
         siswaNama: row.siswaNama,
         mapel,
-        nilai,
+        nilai: null,
         namaGuru,
       })
-      setEdit(null)
-      onInfo(nilai == null ? 'Override manual dihapus.' : 'Nilai manual disimpan.')
+      onInfo('Override manual dihapus.')
       await onReload()
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Gagal menyimpan.')
+      onError(e instanceof Error ? e.message : 'Gagal menghapus override.')
     } finally {
       setBusy(false)
     }
-  }
-
-  function simpanDraft(row: BarisRekapTka) {
-    if (!edit) return
-    const raw = edit.draft.trim()
-    const nilai = raw === '' ? null : Number(raw.replace(',', '.'))
-    if (raw !== '' && (Number.isNaN(nilai!) || nilai! < 0 || nilai! > 100)) {
-      onError('Nilai harus angka 0–100, atau kosongkan untuk kembali ke otomatis.')
-      return
-    }
-    void simpan(row, nilai)
   }
 
   const sumberKuis = kuis.length ? kuis.map((k) => k.judul).join(', ') : null
@@ -289,8 +281,8 @@ export default function TkaRekapMapel({
         <div className="lms-empty">
           <p className="font-medium text-slate-700">Belum ada nilai {label} pada {NAMA_TAHAP_TRYOUT_TKA[tahap]}</p>
           <p className="mt-1 text-sm text-slate-600">
-            Nilai muncul otomatis dari kuis LMS bertahap {tahap}, atau isi manual lewat tombol pada
-            tabel di bawah.
+            Nilai muncul otomatis dari kuis LMS yang bertahap {tahap}. Pastikan kuis sudah dikerjakan
+            dan (bila perlu) tahap try-out terisi.
           </p>
         </div>
       )}
@@ -350,100 +342,52 @@ export default function TkaRekapMapel({
               <tbody>
                 {rowsTabel.map((r) => {
                   const sel = r.perMapel[mapel]
-                  const sedangEdit = edit?.siswaId === r.siswaId
                   const terlemah = kompetensiTerlemah(sel?.sebaran)
                   return (
                     <tr key={`${r.kelas}-${r.siswaId}`}>
                       <td className="tka-rekap-nama">{r.siswaNama}</td>
                       <td className="tka-rekap-kelas">{r.kelas}</td>
                       <td className="tka-rekap-nilai">
-                        {sedangEdit && edit ? (
-                          <div className="tka-rekap-edit">
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              step={0.5}
-                              value={edit.draft}
-                              onChange={(e) => setEdit({ ...edit, draft: e.target.value })}
-                              className="lms-input tka-rekap-input"
-                              autoFocus
-                              placeholder="0–100"
-                              aria-label={`Nilai manual ${label} ${r.siswaNama}`}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault()
-                                  simpanDraft(r)
-                                }
-                                if (e.key === 'Escape') setEdit(null)
-                              }}
-                            />
-                            <button
-                              type="button"
-                              className="lms-btn-primary text-xs"
-                              disabled={busy}
-                              onClick={() => simpanDraft(r)}
-                            >
-                              Simpan
-                            </button>
-                            <button
-                              type="button"
-                              className="lms-btn-secondary text-xs"
-                              disabled={busy}
-                              onClick={() => setEdit(null)}
-                            >
-                              Batal
-                            </button>
+                        <div className="tka-rekap-cell">
+                          <div className="tka-rekap-cell-nilai">
+                            <span className="tka-rekap-angka">{fmt(sel?.nilai)}</span>
                             {sel?.sumber === 'manual' && (
-                              <button
-                                type="button"
-                                className="tka-rekap-btn-hapus text-xs"
-                                disabled={busy}
-                                title="Hapus nilai manual, kembali ke LMS bila ada"
-                                onClick={() => void simpan(r, null)}
+                              <span
+                                className="tka-rekap-badge tka-rekap-badge--manual"
+                                title="Override lama / impor — bukan dari kuis LMS. Hapus agar kembali ke LMS."
                               >
-                                Hapus manual
-                              </button>
+                                manual
+                              </span>
+                            )}
+                            {sel?.sumber === 'otomatis' && (
+                              <span
+                                className="tka-rekap-badge tka-rekap-badge--auto"
+                                title={sel.dariKuis ? `Dari kuis: ${sel.dariKuis}` : undefined}
+                              >
+                                LMS
+                              </span>
+                            )}
+                            {sel?.sebaran?.waktuHabis && (
+                              <span
+                                className="tka-rekap-badge tka-rekap-badge--manual"
+                                title="Waktu habis: soal yang tidak sempat tampil tidak dihitung (data sumber lama)."
+                              >
+                                waktu habis
+                              </span>
                             )}
                           </div>
-                        ) : (
-                          <div className="tka-rekap-cell">
-                            <div className="tka-rekap-cell-nilai">
-                              <span className="tka-rekap-angka">{fmt(sel?.nilai)}</span>
-                              {sel?.sumber === 'manual' && (
-                                <span className="tka-rekap-badge tka-rekap-badge--manual">manual</span>
-                              )}
-                              {sel?.sumber === 'otomatis' && (
-                                <span
-                                  className="tka-rekap-badge tka-rekap-badge--auto"
-                                  title={sel.dariKuis ? `Dari kuis: ${sel.dariKuis}` : undefined}
-                                >
-                                  LMS
-                                </span>
-                              )}
-                              {sel?.sebaran?.waktuHabis && (
-                                <span
-                                  className="tka-rekap-badge tka-rekap-badge--manual"
-                                  title="Waktu habis: soal yang tidak sempat tampil tidak dihitung (data sumber lama)."
-                                >
-                                  waktu habis
-                                </span>
-                              )}
-                            </div>
+                          {sel?.sumber === 'manual' && (
                             <button
                               type="button"
-                              className={sel?.nilai == null ? 'tka-rekap-btn-isi' : 'tka-rekap-btn-ubah'}
-                              onClick={() =>
-                                setEdit({
-                                  siswaId: r.siswaId,
-                                  draft: sel?.nilai != null ? String(sel.nilai) : '',
-                                })
-                              }
+                              className="tka-rekap-btn-hapus text-xs"
+                              disabled={busy}
+                              title="Hapus override manual, kembali ke nilai kuis LMS bila ada"
+                              onClick={() => void hapusOverrideManual(r)}
                             >
-                              {sel?.nilai == null ? '+ Isi manual' : 'Ubah'}
+                              Hapus manual
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </td>
                       {kolom.map((c) => {
                         const b = cariBaris(sel?.sebaran, c.dim, c.key)
@@ -471,7 +415,7 @@ export default function TkaRekapMapel({
           <p className="text-xs text-slate-500">
             Angka kompetensi = capaian (%) dengan penanda warna: merah &lt; {BATAS_RENDAH_TKA}%, kuning{' '}
             {BATAS_RENDAH_TKA}–{KKM_TKA - 1}%, hijau ≥ {KKM_TKA}%. Arahkan kursor ke angka untuk melihat
-            poin. Nilai manual boleh diisi untuk try out di luar LMS.
+            poin. Nilai akhir diambil dari kuis LMS (bukan diisi manual di tabel ini).
           </p>
         </section>
       )}

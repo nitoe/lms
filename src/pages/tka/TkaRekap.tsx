@@ -389,8 +389,8 @@ export default function TkaRekap() {
           )}
         </div>
         <div className="tka-rekap-hint-manual" role="note">
-          Try out tidak lewat LMS? Isi nilai lewat tombol <strong>+ Isi manual</strong> pada tab mata
-          pelajaran, atau impor lewat alat import admin.
+          Nilai akhir berasal dari kuis LMS (otomatis). Tidak diubah manual di tabel rekap. Try out di
+          luar LMS: impor lewat alat import admin, atau panel sebaran kompetensi di tab mapel.
         </div>
       </div>
 

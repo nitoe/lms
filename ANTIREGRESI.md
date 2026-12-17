@@ -1,4 +1,12 @@
 
+## §Tka.NilaiTanpaOverrideManual — nilai akhir rekap tidak diedit di tabel (2026-12-17d)
+
+1. **Sumber nilai:** kuis LMS (`sumber: otomatis`). Jangan sediakan «Ubah» / «+ Isi manual» pada sel nilai akhir di `TkaRekapMapel`.
+2. **Override lama** (import / input dulu): boleh tampil badge `manual` + **Hapus manual** saja (nilai → null di `lms_rekap_tka`, UI kembali ke otomatis bila ada).
+3. **Try out di luar LMS:** impor admin (`TkaImportRekap`) atau panel sebaran kompetensi manual — bukan edit angka di tabel per siswa.
+4. `simpanNilaiManualTka` tetap ada untuk hapus override & jalur impor/sebaran; jangan menghidupkan lagi UI edit bebas di tabel.
+5. Acuan: `TkaRekapMapel.tsx`, `rekapTka.ts`.
+
 ## §Tka.RankingUnikL3 — ranking tanpa rank ganda; pemecah seri L3→L2→L1 (2026-12-17c)
 
 1. **Tidak ada peringkat ganda.** Setelah sort, `peringkat = indeks + 1` (1…n). Jangan mengembalikan mode kompetisi (1, 2, 2, 4).
