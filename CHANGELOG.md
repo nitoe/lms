@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17i — Fix build TS: bentukUs kuis + rename SiswaUs
+
+- **KuisPanel:** state bentukUs hanya `tryout_tertulis | ujian_tertulis` (`BentukUsTertulis`), bukan `ujian_praktik` (praktik = tugas).
+- **SiswaUs:** perbaikan rename `HasilTka`/`KerjakanTka` → `HasilUs`/`KerjakanUs`; hapus import/variabel tidak terpakai.
+- Deploy: hosting LMS saja.
+
+
 ## 2026-12-17h — Ujian Sekolah: kuis tertulis & try-out (guru + siswa)
 
 - **Guru (KuisPanel di ruang US):** field **Bentuk Ujian Sekolah** (Try Out Tertulis | Ujian Tertulis) saat menyusun kuis; disimpan di `lms_kuis.bentukUs`.

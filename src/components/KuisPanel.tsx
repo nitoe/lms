@@ -51,7 +51,10 @@ import {
   normalisasiKompleksitas,
 } from '../types/soal'
 import { adalahMapelTka, LABEL_MAPEL_TKA, materiTkaUntuk, TIPE_SOAL_TKA } from '../lib/tkaAkses'
-import { adalahMapelUs, LABEL_BENTUK_US, type BentukUs } from '../lib/ujianSekolahAkses'
+import { adalahMapelUs, LABEL_BENTUK_US } from '../lib/ujianSekolahAkses'
+
+/** Hanya bentuk tertulis untuk kuis (praktik = pipeline tugas). */
+type BentukUsTertulis = 'tryout_tertulis' | 'ujian_tertulis'
 import { adalahMapelGabungan, KELAS_LOMBA_BANK } from '../lib/lombaAkses'
 import { kelasAksenMapel, LABEL_TIPE_PENDEK, materiPaket, paketMemuatMateri } from '../lib/aksenTka'
 import KonfirmasiHapusDialog from './KonfirmasiHapusDialog'
@@ -156,7 +159,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
   const [judul, setJudul] = useState('')
   const [deskripsi, setDeskripsi] = useState('')
   const [tahapTryOutTka, setTahapTryOutTka] = useState<TahapTryOutTka | ''>('')
-  const [bentukUs, setBentukUs] = useState<BentukUs | ''>('')
+  const [bentukUs, setBentukUs] = useState<BentukUsTertulis | ''>('')
   const [paketIds, setPaketIds] = useState<string[]>([])
   const [mode, setMode] = useState<ModeSusunKuis>('otomatis')
   const [jumlahSoal, setJumlahSoal] = useState(10)
@@ -445,7 +448,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
     setJudul(d.judul)
     setDeskripsi(d.deskripsi)
     setTahapTryOutTka(d.tahapTryOutTka)
-    setBentukUs((d.bentukUs as typeof bentukUs) || '')
+    setBentukUs((d.bentukUs === 'tryout_tertulis' || d.bentukUs === 'ujian_tertulis' ? d.bentukUs : '') as BentukUsTertulis | '')
     setPaketIds(d.paketIds)
     setMode(d.mode)
     setJumlahSoal(d.jumlahSoal)
@@ -1089,7 +1092,7 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
                     <span>Bentuk Ujian Sekolah</span>
                     <select
                       value={bentukUs}
-                      onChange={(e) => setBentukUs((e.target.value || '') as BentukUs | '')}
+                      onChange={(e) => setBentukUs((e.target.value || '') as BentukUsTertulis | '')}
                     >
                       <option value="">— Pilih bentuk —</option>
                       <option value="tryout_tertulis">{LABEL_BENTUK_US.tryout_tertulis}</option>

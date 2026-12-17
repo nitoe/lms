@@ -13,7 +13,6 @@ import {
   type BentukUs,
 } from '../../lib/ujianSekolahAkses'
 import type { KuisLms, SoalKuis } from '../../types/kuis'
-import { NAMA_JENIS_PENILAIAN_SISWA } from '../../types/kuis'
 import type { JawabanSoal } from '../../types/soal'
 import { NAMA_KOMPLEKSITAS, normalisasiKompleksitas } from '../../types/soal'
 import SoalTampil from '../../components/soal/SoalTampil'
@@ -287,7 +286,7 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
 
   if (hasil) {
     return (
-      <HasilTka
+      <HasilUs
         hasil={hasil}
         onKembali={() => {
           setHasil(null)
@@ -299,7 +298,7 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
 
   if (kerja) {
     return (
-      <KerjakanTka
+      <KerjakanUs
         key={kerja.kuis.id}
         kuis={kerja.kuis}
         siswaId={siswaId}
@@ -308,7 +307,7 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
           setKerja(null)
           void muat()
         }}
-        onSukses={(h) => {
+        onSukses={(h: Hasil) => {
           setKerja(null)
           setHasil(h)
           void muat()
@@ -345,7 +344,6 @@ function UsIsi({ siswaId, kelas }: { siswaId: string; kelas: string }) {
                 const riwayat = riwayatMap[k.id] ?? []
                 const terakhir = riwayat[0]
                 const sudah = riwayat.length > 0
-                const dipublish = k.hasilDipublish === true
                 const jadwal = statusJadwal(k, sekarang)
                 const draf = muatProgress(siswaId, k.id)
                 const nJawab = draf ? Object.keys(draf.jawaban).length : 0
