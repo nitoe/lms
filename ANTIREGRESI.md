@@ -1,3 +1,13 @@
+## §Us.Rules — ruang US di firestore.rules (2026-12-17l)
+
+1. **Penulisan konten LMS** (materi, paket soal, kuis, tugas) untuk mapel `US …` memakai `lmsTulisMapelKelas` → cabang `ruangUs(mapel, kelas)`.
+2. **Siapa yang boleh:** `usEmailKhusus()` (arif.azwar79@gmail.com) ATAU `usWaliKelas6Any()` (wali 6A/6B); kelas `6` | `6A` | `6B`.
+3. **Daftar mapel** di `mapelUs()` harus **identik** dengan `MAPEL_US` di `src/lib/ujianSekolahAkses.ts`. Jika menambah mapel US, update keduanya.
+4. **Jangan** mengubah `tulisMapelKelas` / `lihatMapelKelas` (Penilaian); hanya `lmsTulisMapelKelas` / `lmsLihatMapelKelas`.
+5. **Siswa baca kuis/tugas:** cabang existing (aktif + kelas rombel / kelasList / kelas bank `6`) tetap berlaku; filter mapel US di klien.
+6. Deploy rules dari **repo SDM01Penilaian** (`firebase deploy --only firestore:rules`), bukan hanya hosting LMS.
+7. Acuan: `firestore.rules` helper US; `ujianSekolahAkses.ts`.
+
 ## §Us.Praktik — ujian praktik/proyek = tugas mapel US (2026-12-17j)
 
 1. **Identitas:** tugas praktik US = dokumen `lms_tugas` dengan `mapel` berprefix `US ` (`adalahMapelUs`). Tidak perlu field `bentukUs` terpisah.

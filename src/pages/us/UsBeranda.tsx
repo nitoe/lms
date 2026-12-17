@@ -73,8 +73,10 @@ export default function UsBeranda() {
               <p className="us-dash-bentuk-desc">{b.deskripsi}</p>
               <p className="us-dash-bentuk-status">
                 {b.id === 'ujian_praktik'
-                  ? 'Aktif — buat lewat menu Tugas (mapel US …)'
-                  : 'Bank · materi · kuis tertulis'}
+                  ? 'Siap — buat lewat menu Tugas (mapel US …)'
+                  : b.id === 'tryout_tertulis'
+                    ? 'Siap — susun kuis di tab Kuis ruang mapel (bentuk Try Out)'
+                    : 'Siap — susun kuis di tab Kuis ruang mapel (bentuk Ujian Tertulis)'}
               </p>
             </article>
           ))}

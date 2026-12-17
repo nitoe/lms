@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-17l — Ujian Sekolah: rules Firestore + status dashboard
+
+- **firestore.rules (SDM01Penilaian):** helper `usEmailKhusus`, `usWaliKelas6Any`, `mapelUs`, `ruangUs`; `lmsTulisMapelKelas` / `lmsLihatMapelKelas` menerima ruang US (mapel `US …` × kelas 6/6A/6B).
+- **UsBeranda:** status tiga bentuk penilaian → **Siap** (bukan «menyusul» / «segera»).
+- Deploy: **rules** dari repo SDM01Penilaian + hosting LMS.
+- File: `firestore.rules` (lengkap), `src/pages/us/UsBeranda.tsx`, `CHANGELOG.md`, `ANTIREGRESI.md`.
+- Antiregresi: §Us.Rules.
+
+
 ## 2026-12-17k — Fix build TS: RuangKelas.id pada pasangan US di TugasDashboard
 
 - Objek ruang virtual US untuk `daftarTugasGuru` wajib memuat `id` (`buatRuangId`), selaras tipe `RuangKelas`.
