@@ -38,6 +38,8 @@ export type SoalAnalisisOrtu = {
    * Opsional — snapshot lama tanpa field ini digroup sebagai «Lainnya».
    */
   tipeMateri?: string
+  /** Judul paket bank sumber (untuk fallback group materi di portal). */
+  sumberPaketJudul?: string
   /**
    * Stimulus / bacaan soal (teks polos ringkas), bila ada.
    * Untuk pencarian / fallback; tampilan utama pakai stimulusHtml.

@@ -349,14 +349,21 @@ const MATERI_TKA_KNOWN = [
  */
 function materiDariJudulAtauTeks(teks?: string | null): string | undefined {
   if (!teks) return undefined
-  const t = String(teks)
+  const t = String(teks).replace(/\s+/g, ' ').trim()
+  if (!t) return undefined
+  const lower = t.toLowerCase()
+  // Cocokkan label kanonis (case-insensitive); urutan array sudah prioritaskan frasa panjang.
   for (const m of MATERI_TKA_KNOWN) {
-    if (t.includes(m)) return m
+    if (lower.includes(m.toLowerCase())) return m
   }
-  // Pola «… — Materi» / «… - Materi»
-  const m = t.match(/\s[—–\-]\s*([^—–\-]+)\s*$/)
+  // Pola «… — Materi» / «… - Materi» / «… —Materi»
+  const m = t.match(/\s*[—–\-]\s*([^—–\-]+)\s*$/)
   if (m?.[1]) {
     const cand = m[1].trim()
+    const candLower = cand.toLowerCase()
+    for (const k of MATERI_TKA_KNOWN) {
+      if (candLower === k.toLowerCase() || candLower.includes(k.toLowerCase())) return k
+    }
     if (cand.length >= 3 && cand.length <= 80) return cand
   }
   return undefined
@@ -466,6 +473,9 @@ export async function bangunMapelAnalisisOrtu(input: {
       tipe: s.tipe,
       teksSoal,
       ...(tipeMateriOut ? { tipeMateri: tipeMateriOut } : {}),
+      ...((s as { sumberPaketJudul?: string }).sumberPaketJudul
+        ? { sumberPaketJudul: String((s as { sumberPaketJudul?: string }).sumberPaketJudul) }
+        : {}),
       ...(stimulus ? { stimulus } : {}),
       ...(stimulusHtml ? { stimulusHtml } : {}),
       ...(gambarIdSoal ? { gambarId: gambarIdSoal } : {}),

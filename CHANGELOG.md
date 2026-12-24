@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24r — Analisis materi: parse judul case-insensitive + sumberPaketJudul di snapshot
+
+- Resolusi materi lebih kuat: cocok label kanonis **tanpa membedakan huruf besar/kecil**; parse setelah tanda — / – / -.
+- Snapshot analisis menyimpan **`sumberPaketJudul`**; portal & pratinjau bisa group dari judul paket meski `tipeMateri` kosong.
+- **Deploy saja tidak mengubah data portal** — wajib **Kirim ulang analisis kelas** agar dokumen Firestore terisi field baru.
+- File: `tkaAnalisisOrtu.ts` (types+lib), modal, `tryout-tka.html`.
+
 ## 2026-12-24q — Analisis materi: fallback dari judul paket bank
 
 - Materi TKA sering **hanya di kategori/judul paket** («Bank Soal Paket 1 — Bilangan»), bukan di tiap soal; field `tipeMateri` paket kadang kosong.

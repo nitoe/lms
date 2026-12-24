@@ -188,10 +188,30 @@ const URUT_MATERI_ORTU: Record<string, string[]> = {
   ],
 }
 
+function materiSoalModal(s: SoalAnalisisOrtu): string {
+  if (s.tipeMateri && String(s.tipeMateri).trim()) return String(s.tipeMateri).trim()
+  const judul = s.sumberPaketJudul
+  if (!judul) return 'Lainnya / belum dilabeli'
+  const lower = judul.toLowerCase()
+  for (const m of [
+    'Geometri dan Pengukuran',
+    'Pemahaman Tekstual',
+    'Pemahaman Inferensial',
+    'Evaluasi dan Apresiasi',
+    'Bilangan',
+    'Data',
+  ]) {
+    if (lower.includes(m.toLowerCase())) return m
+  }
+  const m = judul.match(/\s*[—–\-]\s*([^—–\-]+)\s*$/)
+  if (m?.[1]?.trim()) return m[1].trim()
+  return 'Lainnya / belum dilabeli'
+}
+
 function kelompokSoalByMateri(soal: SoalAnalisisOrtu[], mapelKey: string) {
   const buckets = new Map<string, SoalAnalisisOrtu[]>()
   for (const s of soal) {
-    const mat = (s.tipeMateri && String(s.tipeMateri).trim()) || 'Lainnya / belum dilabeli'
+    const mat = materiSoalModal(s)
     const arr = buckets.get(mat) ?? []
     arr.push(s)
     buckets.set(mat, arr)
