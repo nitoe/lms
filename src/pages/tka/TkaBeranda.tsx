@@ -85,6 +85,27 @@ export default function TkaBeranda() {
           <span className="tka-dash-rekap-cta">Buka rekap →</span>
         </Link>
 
+        <Link to="/tka/perkembangan" className="tka-dash-rekap tka-dash-rekap--prog">
+          <div className="tka-dash-rekap-icon tka-dash-rekap-icon--prog" aria-hidden>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 19V5M4 19h16" strokeLinecap="round" />
+              <path d="M7 14l3-3 3 2 5-6" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="7" cy="14" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="10" cy="11" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="13" cy="13" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="18" cy="7" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div>
+            <h2 className="tka-dash-rekap-judul">Perkembangan Try Out</h2>
+            <p className="tka-dash-rekap-desc">
+              Grafik interaktif nilai BI &amp; Matematika tahap I–III per siswa, dengan filter
+              dimensi/materi untuk bimbingan yang lebih teliti.
+            </p>
+          </div>
+          <span className="tka-dash-rekap-cta">Buka grafik →</span>
+        </Link>
+
         {bolehImport && (
           <Link to="/tka/import-rekap" className="tka-dash-rekap tka-dash-rekap--admin">
             <div className="tka-dash-rekap-icon tka-dash-rekap-icon--admin" aria-hidden>

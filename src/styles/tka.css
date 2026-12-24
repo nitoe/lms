@@ -1966,3 +1966,180 @@ b.tka-sb-tuntas { color: #047857; }
   color: #475569;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* —— Kartu aksi: Perkembangan —— */
+.tka-dash-rekap--prog {
+  border-color: #c7d2fe;
+  background: linear-gradient(165deg, #eef2ff 0%, #fff 55%);
+}
+.tka-dash-rekap--prog:hover {
+  border-color: #a5b4fc;
+}
+.tka-dash-rekap-icon--prog {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.tka-dash-rekap--prog .tka-dash-rekap-cta {
+  color: #3730a3;
+}
+
+/* —— Panel grafik perkembangan (guru) —— */
+.tka-prog-panel {
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px 16px 14px;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+}
+.tka-prog-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.tka-prog-group-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 0 6px;
+}
+.tka-prog-chip {
+  border: 1px solid transparent;
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+.tka-prog-chip:hover:not(:disabled) {
+  border-color: #cbd5e1;
+}
+.tka-prog-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.tka-prog-chip.is-on {
+  background: #313083;
+  color: #fff;
+  border-color: #313083;
+}
+.tka-prog-chip--bi.is-on {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.tka-prog-chip--mtk.is-on {
+  background: #0f766e;
+  border-color: #0f766e;
+}
+.tka-prog-dim {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.tka-prog-dim.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.tka-prog-dim input {
+  margin: 0;
+  accent-color: #313083;
+}
+.tka-prog-chart-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fafbfd 0%, #fff 100%);
+  border: 1px solid #e8edf5;
+  overflow: hidden;
+}
+.tka-prog-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+}
+.tka-prog-tip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  min-width: 120px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11.5px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  opacity: 0;
+  transform: translate(-50%, -110%);
+}
+.tka-prog-tip.is-on {
+  opacity: 1;
+}
+.tka-prog-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+.tka-prog-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tka-prog-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.tka-prog-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+.tka-prog-table th,
+.tka-prog-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: center;
+}
+.tka-prog-table th {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #f8fafc;
+}
+.tka-prog-table td:first-child,
+.tka-prog-table th:first-child {
+  text-align: left;
+}
+.tka-prog-table .na {
+  color: #94a3b8;
+}

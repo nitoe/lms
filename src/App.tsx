@@ -23,6 +23,7 @@ import SiswaUs from './pages/siswa/SiswaUs'
 import TkaBeranda from './pages/tka/TkaBeranda'
 import TkaRekap from './pages/tka/TkaRekap'
 import TkaImportRekap from './pages/tka/TkaImportRekap'
+import TkaPerkembangan from './pages/tka/TkaPerkembangan'
 import UsBeranda from './pages/us/UsBeranda'
 import UsPraktik from './pages/us/UsPraktik'
 import UsTertulis from './pages/us/UsTertulis'
@@ -191,6 +192,14 @@ export default function App() {
           element={
             <WajibTkaStaf>
               <TkaRekap />
+        <Route
+          path="tka/perkembangan"
+          element={
+            <WajibTkaStaf>
+              <TkaPerkembangan />
+            </WajibTkaStaf>
+          }
+        />
             </WajibTkaStaf>
           }
         />

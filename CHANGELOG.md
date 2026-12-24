@@ -1,5 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24w — Grafik perkembangan Try Out (guru + portal ortu)
+
+- **Guru (LMS):** menu **Perkembangan Try Out** di beranda TKA (di samping Rekap & Import) → `/tka/perkembangan`.
+  - Pilih kelas & siswa; grafik garis interaktif nilai **BI & Matematika** tahap **I–III**.
+  - Filter real-time: nilai mapel | **per dimensi/materi**; centang dimensi yang ditampilkan.
+  - IPA tidak digabung (hanya ada di tahap II).
+- **Portal orang tua:** blok **Perkembangan Try Out** di `tryout-tka.html` (data snapshot yang sudah dipublikasikan).
+- Tanpa library chart eksternal (SVG + tooltip).
+- File LMS: `TkaPerkembangan.tsx`, `TkaBeranda.tsx`, `App.tsx`, `styles/tka.css`, CHANGELOG, ANTIREGRESI.
+- File portal: `tryout-tka.html`, CHANGELOG, ANTIREGRESI.
+
 ## 2026-12-24v — Analisis ortu: lipat/buka hanya untuk materi/dimensi (bukan per soal)
 
 - Koreksi 2026-12-24u: fitur buka/tutup **hanya** pada kelompok **materi/dimensi** (elemen).

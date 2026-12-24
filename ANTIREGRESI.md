@@ -1,4 +1,12 @@
 
+
+## § TKA — grafik perkembangan I–III (2026-12-24w)
+
+- Tren perkembangan **hanya BI + MTK**, tahap **I–III**. **Jangan** memasukkan IPA ke line chart tren (IPA hanya tahap II).
+- Portal memakai snapshot `lms_tka_hasil_ortu` yang **published**; guru memakai `bangunRekapTka` (otomatis + manual).
+- Mode **dimensi** membutuhkan `sebaran.materi` — jika kosong, tampilkan peringatan (bukan chart kosong diam-diam).
+- Jangan menambah dependensi chart (recharts/chart.js) tanpa kesepakatan; implementasi saat ini SVG murni.
+
 ## § Analisis ortu — lipat hanya materi/dimensi (2026-12-24v)
 
 - **Jangan** menambahkan toggle buka/tutup pada kartu **per soal** di pratinjau LMS atau portal.
