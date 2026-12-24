@@ -290,9 +290,7 @@ export default function AnalisisOrtuRekapPanel({
             Tampilan per soal di portal: jawaban ananda, kunci, pembahasan.
             <strong> Terpisah</strong> dari kiriman nilai/ranking di langkah 1.
             Sumber: kuis LMS {NAMA_TAHAP_TRYOUT_TKA[tahap]}
-            {mapelTahap.length
-              ? ` (${mapelTahap.map((m) => LABEL_MAPEL_TKA[m]).join(', ')})`
-              : ''}
+            {mapelLabel ? ` (${mapelLabel})` : ''}
             . Kelas aktif: <strong>{kelas || '—'}</strong>.
           </p>
         </div>
