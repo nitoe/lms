@@ -263,16 +263,33 @@ function PanelMapel({
           <p className="text-[11px] text-slate-500">
             {benar}/{total} benar · skor {m.skor}/{m.skorMaks}
           </p>
-          <p className="text-[10px] text-slate-400">
-            Materi terisi: {m.soal.filter((s) => !!(s.tipeMateri && String(s.tipeMateri).trim())).length}/
-            {total}
-            {' · '}
-            judul sumber:{' '}
-            {m.soal.filter((s) => !!(s as { sumberPaketJudul?: string }).sumberPaketJudul).length}/
-            {total}
-          </p>
         </div>
       </div>
+
+      {(() => {
+        const nMateri = m.soal.filter((s) => !!(s.tipeMateri && String(s.tipeMateri).trim())).length
+        const nJudul = m.soal.filter((s) => !!(s as { sumberPaketJudul?: string }).sumberPaketJudul).length
+        const ok = nMateri > 0
+        return (
+          <div
+            className={`rounded-lg px-3 py-2 text-[12px] font-medium ring-1 ${
+              ok
+                ? 'bg-emerald-50 text-emerald-900 ring-emerald-200'
+                : 'bg-amber-50 text-amber-950 ring-amber-300'
+            }`}
+          >
+            <strong>Diagnostik materi:</strong> terisi {nMateri}/{total}
+            {' · '}
+            judul paket sumber {nJudul}/{total}
+            {!ok ? (
+              <span className="mt-1 block font-normal text-[11px] leading-snug">
+                Jika judul paket sumber = 0, soal kuis tidak punya jejak bank (sumberPaketJudul).
+                Buka Atur kuis dan pastikan setiap butir menampilkan «← Bank Soal Paket … — Materi».
+              </span>
+            ) : null}
+          </div>
+        )
+      })()}
 
       {soal.length === 0 ? (
         <p className="rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">
