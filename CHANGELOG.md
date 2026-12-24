@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24j — Fix build TS analisis ortu
+
+- `AnalisisOrtuPratinjauTombol`: `bangunDariAttempt` async + `mapelTka` cast `MapelTkaNama`.
+- `TkaAnalisisOrtuDok`: field `createdAt?` (dariDokAnalisis).
+- Sertakan `gambarId` + modal GambarSoal (perbaikan pratinjau gambar bacaan TKA).
+- Deploy: hosting LMS setelah `tsc` bersih.
+
 ## 2026-12-24i — Analisis ortu: gambar bacaan TKA via gambarId (bukan hanya data URL)
 
 - **Akar masalah:** banyak soal TKA menyimpan tabel numerasi sebagai **gambar** (`gambarId` / `stimulusImage` impor), bukan tabel HTML. Teks stimulus hanya narasi → tampak «SiswaAditBeni…» menempel.

@@ -101,6 +101,7 @@ export type TkaAnalisisOrtuDok = {
   mapel: Partial<Record<MapelOrtuTka, MapelAnalisisOrtu>>
   catatanGuru?: string
   updatedAt?: unknown
+  createdAt?: unknown
 }
 
 /** ID dokumen analisis ortu. */

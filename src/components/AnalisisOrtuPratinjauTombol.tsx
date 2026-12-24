@@ -44,24 +44,25 @@ export default function AnalisisOrtuPratinjauTombol({
   const [btnError, setBtnError] = useState('')
 
   if (!adalahMapelTka(kuis.mapel)) return null
-  if (!mapelTkaKeOrtu(kuis.mapel)) return null
+  const mapelTka = kuis.mapel as MapelTkaNama
+  if (!mapelTkaKeOrtu(mapelTka)) return null
 
   const tahap = kuis.tahapTryOutTka
   if (!tahap) return null
 
   const kelas = (kelasSiswa || jawaban.kelas || kuis.kelas || '').toUpperCase()
 
-  function bangunDariAttempt(): TkaAnalisisOrtuDok {
+  async function bangunDariAttempt(): Promise<TkaAnalisisOrtuDok> {
     const siswaId = jawaban.siswaId || jawaban.siswaUid || ''
     if (!siswaId) throw new Error('Siswa belum punya ID yang valid.')
-    return await bangunDokAnalisisOrtu({
+    return bangunDokAnalisisOrtu({
       kelas,
       tahap: tahap!,
       siswaId,
       siswaNama: jawaban.siswaNama || 'Siswa',
       mapelInput: [
         {
-          mapelTka: kuis.mapel as MapelTkaNama,
+          mapelTka,
           jawaban,
           soalList: kuis.soal ?? [],
         },
@@ -70,17 +71,20 @@ export default function AnalisisOrtuPratinjauTombol({
     })
   }
 
-  function bukaPratinjau() {
+  async function bukaPratinjau() {
     setBtnError('')
     setError('')
     setPesan('')
+    setBusy(true)
     try {
-      const built = bangunDariAttempt()
+      const built = await bangunDariAttempt()
       setDok(built)
       setMode('pratinjau')
       setOpen(true)
     } catch (e) {
       setBtnError(e instanceof Error ? e.message : 'Gagal membangun pratinjau.')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -91,7 +95,7 @@ export default function AnalisisOrtuPratinjauTombol({
     setPesan('')
     try {
       // Selalu bangun ulang dari attempt agar data terbaru
-      const built = bangunDariAttempt()
+      const built = await bangunDariAttempt()
       const saved = await simpanAnalisisOrtu(built, { status: 'draf' })
       setDok(saved)
       setMode('draf')
@@ -113,7 +117,7 @@ export default function AnalisisOrtuPratinjauTombol({
     setError('')
     setPesan('')
     try {
-      const built = bangunDariAttempt()
+      const built = await bangunDariAttempt()
       const saved = await simpanAnalisisOrtu(built, { status: 'published' })
       setDok(saved)
       setMode('published')
@@ -178,7 +182,7 @@ export default function AnalisisOrtuPratinjauTombol({
       <button
         type="button"
         className={className || 'lms-btn-secondary text-xs'}
-        onClick={bukaPratinjau}
+        onClick={() => void bukaPratinjau()}
         title="Pratinjau, simpan draf, atau publikasikan analisis per soal ke portal orang tua"
       >
         Pratinjau analisis ortu
