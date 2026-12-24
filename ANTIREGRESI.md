@@ -1,10 +1,10 @@
-## §Tka.AnalisisOrtu.Media — tabel & gambar di snapshot ortu (2026-12-24f)
+## §Tka.AnalisisOrtu.KompresGambar — optimasi ukuran snapshot (2026-12-24g)
 
-1. `stimulusHtml` = sanitasi tabel (+ img https/data). Jangan hanya teks polos untuk TKA numerasi.
-2. `gambarId` bank → `ambilGambar` → `gambarDataUrl` di snapshot (portal tidak baca `lms_gambar`).
-3. Batas ukuran data URL per gambar; melebihi → gambar dilewati (teks tetap).
-4. Publish ulang setelah upgrade agar snapshot lama terisi media.
-5. Acuan: `bersihHtmlStimulusOrtu`, `bangunMapelAnalisisOrtu` (async), modal + portal.
+1. Jangan menyimpan data URL bank mentah di analisis ortu (bisa 100–300 KB/gambar → dokumen tembus 1 MiB).
+2. Pipeline: `ambilGambar` → `kompresDataUrlSnapshot` (canvas WebP/JPEG, sisi ≤720, sasaran ~48 KB).
+3. Hard ceiling 90 KB; gagal kompres → field `gambarDataUrl` dihilangkan (teks/tabel tetap).
+4. Kompres hanya salinan snapshot; `lms_gambar` tidak diubah.
+5. Acuan: `resolveGambarDataUrl` di `tkaAnalisisOrtu.ts`.
 
 ## §Tka.AnalisisOrtu.Stimulus — bacaan ikut snapshot (2026-12-24e)
 

@@ -5,7 +5,7 @@
  * - Draf / published: tulis ke lms_tka_analisis_ortu.
  * - Mapel digabung (publish BI tidak menghapus MTK yang sudah ada).
  * - Stimulus: HTML aman (tabel) + teks polos; gambar soal dari lms_gambar → data URL
- *   (portal tidak bisa baca lms_gambar).
+ *   terkompres (~720px / ~48KB) agar snapshot muat di Firestore (portal tidak baca lms_gambar).
  *
  * ANTIREGRESI §Tka.AnalisisOrtu — snapshot stabil; nomor soal = urutanCetakSoal.
  */
@@ -50,8 +50,15 @@ const MAPEL_TKA_KE_ORTU: Record<MapelTkaNama, MapelOrtuTka> = {
 
 const BATAS_TEKS_SOAL = 480
 const BATAS_STIMULUS = 1600
-/** Data URL gambar soal per butir — jaga total dokumen < 1 MiB. */
-const BATAS_GAMBAR_DATA_URL = 180_000
+/**
+ * Optimasi gambar snapshot ortu (bukan bank asli).
+ * Target kecil agar 20–40 butir + tabel masih muat di dokumen Firestore (1 MiB).
+ * Sisi maks ~720 px, sasaran ~48 KB karakter data URL.
+ */
+const SISI_MAKS_SNAPSHOT = 720
+const SASARAN_GAMBAR_SNAPSHOT = 48_000
+/** Hard ceiling — di atas ini dianggap gagal kompres. */
+const BATAS_GAMBAR_DATA_URL = 90_000
 
 function potongTeks(s: string, maks: number): string {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -143,14 +150,86 @@ export function statusSoalDariDetail(
   return 'sebagian'
 }
 
+/**
+ * Muat data URL → canvas → WebP/JPEG lebih kecil untuk snapshot ortu.
+ * Tidak mengubah dokumen lms_gambar (hanya salinan di analisis).
+ */
+async function kompresDataUrlSnapshot(dataUrl: string): Promise<string | undefined> {
+  if (!dataUrl.startsWith('data:image/')) return undefined
+  // Sudah cukup kecil — tidak perlu re-encode (hemat CPU pratinjau batch).
+  if (dataUrl.length <= SASARAN_GAMBAR_SNAPSHOT) return dataUrl
+
+  const img = await new Promise<HTMLImageElement | null>((resolve) => {
+    const el = new Image()
+    el.onload = () => resolve(el)
+    el.onerror = () => resolve(null)
+    el.src = dataUrl
+  })
+  if (!img || !img.naturalWidth || !img.naturalHeight) return undefined
+
+  const maxSisi = Math.max(img.naturalWidth, img.naturalHeight)
+  let skala = Math.min(1, SISI_MAKS_SNAPSHOT / maxSisi)
+
+  const encode = (sk: number, mutu: number): string | null => {
+    const w = Math.max(1, Math.round(img.naturalWidth * sk))
+    const h = Math.max(1, Math.round(img.naturalHeight * sk))
+    try {
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return null
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, w, h)
+      ctx.drawImage(img, 0, 0, w, h)
+      let url = canvas.toDataURL('image/webp', mutu)
+      if (!url.startsWith('data:image/webp')) {
+        url = canvas.toDataURL('image/jpeg', mutu)
+      }
+      if (!url.startsWith('data:image/') || url.length < 200) return null
+      return url
+    } catch {
+      return null
+    }
+  }
+
+  for (let putaran = 0; putaran < 7; putaran++) {
+    for (const mutu of [0.72, 0.6, 0.5, 0.4, 0.32]) {
+      const r = encode(skala, mutu)
+      if (r && r.length <= SASARAN_GAMBAR_SNAPSHOT) return r
+      if (r && r.length <= BATAS_GAMBAR_DATA_URL) {
+        // Cadangan: simpan versi di bawah hard ceiling meski di atas sasaran.
+        // Putaran berikutnya mungkin lebih kecil; simpan kandidat terbaik di akhir.
+      }
+    }
+    skala *= 0.78
+  }
+
+  // Ambil hasil terbaik di bawah hard ceiling
+  skala = Math.min(1, SISI_MAKS_SNAPSHOT / maxSisi)
+  let terbaik: string | undefined
+  for (let putaran = 0; putaran < 7; putaran++) {
+    for (const mutu of [0.55, 0.42, 0.32, 0.25]) {
+      const r = encode(skala, mutu)
+      if (!r) continue
+      if (r.length <= SASARAN_GAMBAR_SNAPSHOT) return r
+      if (r.length <= BATAS_GAMBAR_DATA_URL) {
+        if (!terbaik || r.length < terbaik.length) terbaik = r
+      }
+    }
+    skala *= 0.75
+  }
+  return terbaik
+}
+
 async function resolveGambarDataUrl(gambarId: string | undefined): Promise<string | undefined> {
   if (!gambarId) return undefined
   try {
     const data = await ambilGambar(gambarId)
     if (!data || typeof data !== 'string') return undefined
     if (!data.startsWith('data:image/')) return undefined
-    if (data.length > BATAS_GAMBAR_DATA_URL) return undefined
-    return data
+    const kecil = await kompresDataUrlSnapshot(data)
+    return kecil
   } catch {
     return undefined
   }

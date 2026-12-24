@@ -1,14 +1,16 @@
 # Changelog — LMS SDM 01 Kukusan
 
-## 2026-12-24f — Analisis ortu: tabel stimulus + gambar soal
+## 2026-12-24g — Analisis ortu: kompres gambar snapshot
 
-- **Tabel** di stimulus (bacaan numerasi TKA) dirender sebagai HTML aman (`stimulusHtml`), bukan teks polos.
-- **Gambar soal** (`gambarId` → `lms_gambar`) di-resolve ke data URL dan disimpan di snapshot (`gambarDataUrl`) agar portal bisa menampilkan (rules `lms_gambar` tidak terbuka ke ortu).
-- Batas data URL ~180 KB/gambar agar dokumen tetap di bawah limit Firestore 1 MiB.
-- Img di dalam HTML stimulus (https/data) ikut diizinkan sanitizer ortu.
-- **Publish ulang** analisis agar snapshot lama mendapat tabel/gambar.
-- File: types+lib `tkaAnalisisOrtu`, modal pratinjau, tombol/rekap (await async), portal `tryout-tka.html`.
-- Deploy: hosting LMS + portal. Rules tidak berubah.
+- Saat membangun snapshot, gambar dari `lms_gambar` dikompres ulang di klien:
+  - sisi terpanjang maks **720 px**
+  - sasaran **~48 KB** data URL (WebP, fallback JPEG)
+  - hard ceiling **90 KB** (di atas itu dilewati)
+- Tidak mengubah dokumen bank `lms_gambar` — hanya salinan di `lms_tka_analisis_ortu`.
+- Gambar yang sudah ≤ sasaran tidak di-re-encode (hemat waktu batch).
+- Publish ulang agar snapshot lama ikut terkompres.
+- File: `src/lib/tkaAnalisisOrtu.ts` (`kompresDataUrlSnapshot`).
+- Deploy: hosting LMS saja (portal tidak berubah).
 
 ## 2026-12-24e — Analisis ortu: sertakan stimulus/bacaan di snapshot
 
