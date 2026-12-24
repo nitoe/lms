@@ -48,7 +48,8 @@ const MAPEL_TKA_KE_ORTU: Record<MapelTkaNama, MapelOrtuTka> = {
   'TKA IPA': 'IPA',
 }
 
-const BATAS_TEKS_SOAL = 480
+/** Stem + pernyataan/opsi/pasangan — BS/PG sering butuh >480. */
+const BATAS_TEKS_SOAL = 1600
 const BATAS_STIMULUS = 1600
 /**
  * Optimasi gambar snapshot ortu (bukan bank asli).
@@ -270,6 +271,46 @@ async function resolveGambarDataUrl(gambarId: string | undefined): Promise<strin
   }
 }
 
+
+/**
+ * Teks soal lengkap untuk ortu: stem + isi bentuk soal.
+ * - BS: pernyataan bernomor (tanpa ini ortu hanya melihat instruksi «Tentukan B/S…»)
+ * - PG / PGK: opsi berhuruf
+ * - Jodoh: sisi kiri bernomor + daftar pilihan kanan
+ * - Lain: stem saja
+ *
+ * ANTIREGRESI §Tka.AnalisisOrtu.TeksLengkap
+ */
+function teksSoalLengkapAnalisis(s: SoalKuis): string {
+  const stem = teksPolos(s.teks).replace(/\s+/g, ' ').trim()
+  const bagian: string[] = []
+  if (stem) bagian.push(stem)
+
+  if (s.tipe === 'bs' && Array.isArray(s.pernyataan) && s.pernyataan.length > 0) {
+    s.pernyataan.forEach((p, i) => {
+      const t = teksPolos(p.teks).replace(/\s+/g, ' ').trim()
+      if (t) bagian.push(`(${i + 1}) ${t}`)
+    })
+  } else if ((s.tipe === 'pg' || s.tipe === 'pgk') && Array.isArray(s.opsi) && s.opsi.length > 0) {
+    const H = 'ABCDEFGH'
+    s.opsi.forEach((o, i) => {
+      const t = teksPolos(o.teks).replace(/\s+/g, ' ').trim()
+      if (t) bagian.push(`${H[i] ?? i + 1}. ${t}`)
+    })
+  } else if (s.tipe === 'jodoh' && Array.isArray(s.pasangan) && s.pasangan.length > 0) {
+    s.pasangan.forEach((p, i) => {
+      const k = teksPolos(p.kiri).replace(/\s+/g, ' ').trim()
+      if (k) bagian.push(`(${i + 1}) ${k}`)
+    })
+    const kanan = s.pasangan
+      .map((p) => teksPolos(p.kanan).replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+    if (kanan.length) bagian.push(`Pilihan: ${kanan.join(' · ')}`)
+  }
+
+  return bagian.join('\n')
+}
+
 /**
  * Bangun analisis satu mapel dari attempt + daftar soal kuis.
  * Async: resolve gambarId → data URL. Tidak menulis Firestore.
@@ -297,7 +338,7 @@ export async function bangunMapelAnalisisOrtu(input: {
     const skor = Number(d?.skor) || 0
     const status = statusSoalDariDetail(d, skorMaks, jawabAda)
 
-    const teksSoal = potongTeks(teksPolos(s.teks), BATAS_TEKS_SOAL)
+    const teksSoal = potongTeks(teksSoalLengkapAnalisis(s), BATAS_TEKS_SOAL)
 
     // Stimulus teks: sama pipeline kuis siswa (stimulusKeHtml → sanitasi).
     // Banyak butir TKA: tabel numerasi ada di gambarId, bukan di HTML stimulus.

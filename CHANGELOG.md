@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24l — Analisis ortu: teks soal lengkap (BS pernyataan, opsi PG, jodoh)
+
+- **Masalah:** pratinjau/portal hanya menampilkan `teks` stem. Soal **BS** tampak «Tentukan Benar atau Salah…» tanpa isi pernyataan; **PG/PGK** tanpa opsi; **jodoh** tanpa pasangan.
+- **Perbaikan:** `teksSoalLengkapAnalisis` menggabungkan stem + pernyataan bernomor / opsi berhuruf / sisi kiri + pilihan kanan.
+- Batas teks soal dinaikkan 480 → **1600** karakter.
+- Modal pratinjau & portal: `whitespace-pre-wrap` agar baris pernyataan terbaca.
+- **Perlu build ulang + publish ulang** analisis agar snapshot lama ikut terisi.
+- File LMS: `src/lib/tkaAnalisisOrtu.ts`, `AnalisisOrtuPratinjauModal.tsx`. Portal: `tryout-tka.html`.
+- Antiregresi: §Tka.AnalisisOrtu.TeksLengkap.
+
 ## 2026-12-24k — Atur kuis: pratinjau soal + perbarui konten dari bank
 
 - **Masalah:** Atur kuis hanya bisa ubah identitas/jadwal/token/poin. Tidak ada pratinjau isi snapshot, tidak ada cara menarik perbaikan bank (mis. hapus URL ibb di stimulus) ke kuis yang sudah disusun. Analisis ortu tetap menampilkan thumbnail rusak.

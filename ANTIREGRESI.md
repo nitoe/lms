@@ -1,3 +1,11 @@
+## §Tka.AnalisisOrtu.TeksLengkap — stem + pernyataan/opsi/jodoh (2026-12-24l)
+
+1. Jangan hanya menyimpan `teksPolos(s.teks)` ke `teksSoal`. Soal BS TKA sering stem generik («Tentukan B/S…»); isi ada di `pernyataan[].teks`.
+2. Pipeline: `teksSoalLengkapAnalisis(s)` → potong ≤1600. BS: `(1) …`; PG/PGK: `A. …`; jodoh: sisi kiri + «Pilihan: …».
+3. Tampilan: `whitespace-pre-wrap` (modal LMS + portal `.to-an-teks`).
+4. Snapshot lama tanpa pernyataan: **publish ulang** analisis dari LMS.
+5. Acuan: `bangunMapelAnalisisOrtu`, `AnalisisOrtuPratinjauModal`, portal `tryout-tka.html`.
+
 ## §Kuis.PerbaruiDariBank — tarik konten bank ke snapshot kuis (2026-12-24k)
 
 1. **Snapshot tetap sumber kebenaran attempt.** Jangan sinkron otomatis saat buka Atur kuis; hanya aksi eksplisit «Dari bank» / «Perbarui semua dari bank».
