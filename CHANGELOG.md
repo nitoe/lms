@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24n — Rekap TKA: hapus banner petunjuk manual di header
+
+- Kotak kuning «Nilai akhir berasal dari kuis LMS… Try Out I & II terkunci…» di atas filter tahap/kelas **dihapus** (tidak diperlukan penyusun; memadati header).
+- Info akses admin/wali kelas tetap.
+- File: `src/pages/tka/TkaRekap.tsx`.
+- Deploy: hosting LMS.
+
 ## 2026-12-24m — UI tab Publikasi portal: dua langkah jelas (nilai vs analisis)
 
 - **Masalah:** tab «Publikasi ke portal» generik — nilai/ranking dan analisis jawaban bercampur, label tombol membingungkan («Perbarui publikasi» vs «Publikasikan analisis»).

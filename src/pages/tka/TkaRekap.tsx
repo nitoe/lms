@@ -389,11 +389,6 @@ export default function TkaRekap() {
             </p>
           )}
         </div>
-        <div className="tka-rekap-hint-manual" role="note">
-          Nilai akhir berasal dari kuis LMS (otomatis) atau impor. Tidak diubah manual di tabel rekap.
-          <strong>Try Out I &amp; II</strong> terkunci sebagai nilai tetap (migrasi/impor yang sudah
-          dipublish). Try out III+ di luar LMS: impor admin atau panel sebaran kompetensi di tab mapel.
-        </div>
       </div>
 
       <div className="tka-rekap-controls">
