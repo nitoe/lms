@@ -23,6 +23,7 @@ import {
   mapelTkaKeOrtu,
   muatAnalisisOrtu,
   simpanAnalisisOrtu,
+  tarikAnalisisOrtu,
 } from '../lib/tkaAnalisisOrtu'
 import { NAMA_TAHAP_TRYOUT_TKA } from '../types/kuis'
 import AnalisisOrtuPratinjauModal from './AnalisisOrtuPratinjauModal'
@@ -225,6 +226,71 @@ export default function AnalisisOrtuRekapPanel({
     }
   }
 
+  async function handleTarikAnalisis() {
+    if (!siswaAktif) return
+    if (
+      !window.confirm(
+        `Tarik analisis ${siswaAktif.siswaNama} dari portal?\nOrang tua tidak lagi melihat analisis (status draf).`,
+      )
+    ) {
+      return
+    }
+    setBusy(true)
+    setError('')
+    setPesan('')
+    try {
+      await tarikAnalisisOrtu(siswaAktif.kelas, tahap, siswaAktif.siswaId)
+      const tersimpan = await muatAnalisisOrtu(siswaAktif.kelas, tahap, siswaAktif.siswaId)
+      if (tersimpan) {
+        setDok(tersimpan)
+        setMode('draf')
+      }
+      setPesan('Analisis ditarik dari portal (status draf).')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menarik analisis.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleBatchTarik() {
+    if (
+      !window.confirm(
+        `Tarik SEMUA analisis published kelas ${kelas} tahap ${tahap} dari portal?\nOrang tua tidak lagi melihat analisis untuk siswa yang ditarik.`,
+      )
+    ) {
+      return
+    }
+    setBusy(true)
+    setError('')
+    setPesan('')
+    setBatchLog('')
+    let ok = 0
+    let skip = 0
+    let gagal = 0
+    const detail: string[] = []
+    try {
+      for (const s of siswaKelas) {
+        try {
+          const tersimpan = await muatAnalisisOrtu(s.kelas, tahap, s.siswaId)
+          if (!tersimpan?.published) {
+            skip++
+            continue
+          }
+          await tarikAnalisisOrtu(s.kelas, tahap, s.siswaId)
+          ok++
+        } catch (e) {
+          gagal++
+          detail.push(`${s.siswaNama}: ${e instanceof Error ? e.message : 'gagal'}`)
+        }
+      }
+      setPesan(`Tarik batch: ${ok} ditarik, ${skip} dilewati (bukan published), ${gagal} gagal.`)
+      if (detail.length) setBatchLog(detail.slice(0, 8).join('\n'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function handleBatchPublish() {
     if (
       !window.confirm(
@@ -354,6 +420,15 @@ export default function AnalisisOrtuRekapPanel({
             >
               Kirim analisis kelas {kelas}
             </button>
+            <button
+              type="button"
+              className="lms-btn-secondary text-sm"
+              disabled={busy || siswaKelas.length === 0}
+              onClick={() => void handleBatchTarik()}
+              title="Tarik analisis published kelas ini dari portal (status → draf)"
+            >
+              Tarik analisis kelas {kelas}
+            </button>
           </div>
         </div>
 
@@ -390,6 +465,7 @@ export default function AnalisisOrtuRekapPanel({
         onSimpanDraf={() => void handleSimpanDraf()}
         onPublikasikan={() => void handlePublikasikan()}
         onMuatTersimpan={() => void handleMuatTersimpan()}
+        onTarik={() => void handleTarikAnalisis()}
       />
     </section>
   )

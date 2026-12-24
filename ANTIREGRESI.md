@@ -1,3 +1,11 @@
+## §Tka.AnalisisOrtu.MateriPaket — fallback tipeMateri dari paket (2026-12-24p)
+
+1. Soal di kuis sering tanpa `tipeMateri` meski paket bank punya (kunci materi paket §86).
+2. `bangunMapelAnalisisOrtu`: soal.tipeMateri → else paket[sumberPaketId].tipeMateri.
+3. Tanpa keduanya → portal grup «Lainnya / belum dilabeli» + peringatan; jangan sembunyikan header.
+4. Tarik analisis: `tarikAnalisisOrtu` / batch di panel — published → draf agar portal hilang.
+5. Setelah perbaiki label: publish ulang (setDoc merge mengganti array `soal`).
+
 ## §Tka.AnalisisOrtu.Materi — kelompok dimensi/elemen (2026-12-24o)
 
 1. Field `tipeMateri` wajib ikut snapshot bila ada di `lms_kuis.soal` (bukan hanya stem teks).

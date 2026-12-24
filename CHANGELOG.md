@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24p — Analisis ortu: materi dari paket + tarik analisis + header grup selalu
+
+- **Akar:** banyak soal kuis TKA tidak menyimpan `tipeMateri` per butir (materi di level **paket**). Snapshot tanpa materi → portal tidak menampilkan kelompok dimensi.
+- **Perbaikan:** saat bangun analisis, `tipeMateri` diisi dari soal, fallback **`paket.tipeMateri`** via `sumberPaketId`.
+- Portal: header materi selalu tampil; bila semua «belum dilabeli» → peringatan kuning.
+- **Tarik analisis:** tombol di modal + **Tarik analisis kelas** (batch) di panel Rekap — `tarikAnalisisOrtu` (status draf, published false).
+- File: `tkaAnalisisOrtu.ts`, `AnalisisOrtuRekapPanel.tsx`, portal `tryout-tka.html`.
+- Deploy LMS + portal, lalu **publish ulang** analisis (atau tarik dulu lalu kirim ulang).
+
 ## 2026-12-24o — Analisis ortu: kelompok per materi/dimensi (tipeMateri)
 
 - Snapshot per butir menyertakan **`tipeMateri`** dari soal kuis (Bilangan / Geometri… · Pemahaman Tekstual…).

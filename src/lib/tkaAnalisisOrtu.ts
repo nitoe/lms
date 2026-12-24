@@ -27,6 +27,7 @@ import {
   teksKunciAnalisis,
 } from './exportAnalisisKuis'
 import { ambilGambar } from './gambar'
+import { ambilPaket } from './soal'
 import { bersihHtmlStimulus, stimulusKeHtml, teksPolos } from './html'
 import { skorKe100, type JawabanKuis } from './jawabanKuis'
 import { urutanCetakSoal } from './urutanCetakSoal'
@@ -315,6 +316,38 @@ function teksSoalLengkapAnalisis(s: SoalKuis): string {
  * Bangun analisis satu mapel dari attempt + daftar soal kuis.
  * Async: resolve gambarId → data URL. Tidak menulis Firestore.
  */
+
+/**
+ * Materi dari paket sumber bila soal snapshot tidak menyimpan tipeMateri
+ * (paket TKA sering mengunci materi di level paket — ANTIREGRESI §86).
+ */
+async function petaMateriDariPaketSumber(
+  soalList: SoalKuis[],
+): Promise<Map<string, string>> {
+  const ids = Array.from(
+    new Set(
+      soalList
+        .map((s) => (s as { sumberPaketId?: string }).sumberPaketId)
+        .filter((x): x is string => !!x && String(x).trim().length > 0)
+        .map((x) => String(x)),
+    ),
+  )
+  const peta = new Map<string, string>()
+  if (!ids.length) return peta
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const p = await ambilPaket(id)
+        const m = p?.tipeMateri && String(p.tipeMateri).trim()
+        if (m) peta.set(id, m)
+      } catch {
+        /* paket terhapus / rules — abaikan */
+      }
+    }),
+  )
+  return peta
+}
+
 export async function bangunMapelAnalisisOrtu(input: {
   mapelOrtu: MapelOrtuTka
   jawaban: JawabanKuis
@@ -323,6 +356,7 @@ export async function bangunMapelAnalisisOrtu(input: {
   const { mapelOrtu, jawaban, soalList } = input
   const detailById = new Map((jawaban.detail ?? []).map((d) => [d.soalId, d]))
   const jawabMap = jawaban.jawaban ?? {}
+  const materiPaket = await petaMateriDariPaketSumber(soalList)
 
   const urutan = urutanCetakSoal(soalList)
   const soalOut: SoalAnalisisOrtu[] = []
@@ -373,14 +407,17 @@ export async function bangunMapelAnalisisOrtu(input: {
       }
     }
 
+    const dariSoal = s.tipeMateri ? String(s.tipeMateri).trim() : ''
+    const sidPaket = (s as { sumberPaketId?: string }).sumberPaketId
+    const dariPaket = sidPaket ? materiPaket.get(String(sidPaket)) : undefined
+    const tipeMateriOut = dariSoal || dariPaket || undefined
+
     soalOut.push({
       no,
       soalId: s.id,
       tipe: s.tipe,
       teksSoal,
-      ...(s.tipeMateri && String(s.tipeMateri).trim()
-        ? { tipeMateri: String(s.tipeMateri).trim() }
-        : {}),
+      ...(tipeMateriOut ? { tipeMateri: tipeMateriOut } : {}),
       ...(stimulus ? { stimulus } : {}),
       ...(stimulusHtml ? { stimulusHtml } : {}),
       ...(gambarIdSoal ? { gambarId: gambarIdSoal } : {}),
