@@ -732,125 +732,176 @@ export default function TkaRekap() {
       )}
 
       {tabEfektif === 'publikasi' && (
-        <div className="space-y-3">
-          <div className="tka-rekap-publikasi">
-            <p className="tka-rekap-publikasi-judul">Portal orang tua (kelas 6)</p>
-            <p className="tka-rekap-publikasi-desc">
-              Snapshot nilai + sebaran kompetensi + ranking 10 besar gabungan 6A/6B. Tahap I: BI+MTK.
-              Tahap II–V: BI+MTK+IPA. Hanya tahap yang dipublikasikan yang terlihat orang tua.
-            </p>
-            <div className="tka-rekap-publikasi-form">
-              <label className="tka-rekap-field">
-                <span>Kelas publish</span>
-                <select
-                  className="lms-input"
-                  value={kelasPublish || kelasIzin[0] || ''}
-                  onChange={(e) => setKelasPublish(e.target.value)}
-                >
-                  {kelasIzin.map((k) => (
-                    <option key={k} value={k} disabled={!bolehPublishTkaOrtu(user, profil, k)}>
-                      {k}
-                      {statusPub[k]?.published ? ' · sudah publish' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="tka-rekap-field tka-rekap-field--grow">
-                <span>Catatan untuk orang tua (opsional)</span>
-                <input
-                  className="lms-input"
-                  value={catatanOrtu}
-                  onChange={(e) => setCatatanOrtu(e.target.value)}
-                  maxLength={500}
-                  placeholder="Mis. Try Out I fokus BI & Matematika"
-                />
-              </label>
-              <button
-                type="button"
-                className="lms-btn-primary text-sm"
-                disabled={
-                  busyPub || loading || !kelasPublish || !bolehPublishTkaOrtu(user, profil, kelasPublish)
-                }
-                onClick={() => void handlePublish()}
-              >
-                {busyPub
-                  ? 'Memproses…'
-                  : statusPub[kelasPublish || '']?.published
-                    ? 'Perbarui publikasi'
-                    : 'Publikasikan ke portal'}
-              </button>
-              {statusPub[kelasPublish || '']?.published ? (
-                <button
-                  type="button"
-                  className="lms-btn-secondary text-sm"
-                  disabled={busyPub || loading}
-                  onClick={() => void handleTarik()}
-                >
-                  Tarik publikasi
-                </button>
-              ) : null}
+        <div className="tka-pub space-y-4">
+          <div className="tka-pub-intro">
+            <div>
+              <p className="tka-pub-intro-eyebrow">Portal orang tua · {NAMA_TAHAP_TRYOUT_TKA[tahap]}</p>
+              <h2 className="tka-pub-intro-title">Kirim hasil Try Out ke orang tua</h2>
+              <p className="tka-pub-intro-desc">
+                Ada <strong>dua kiriman terpisah</strong>. Nilai/ranking dan analisis jawaban
+                saling independen — Anda bisa mengirim salah satu saja, atau keduanya.
+              </p>
             </div>
-            <div className="tka-rekap-publikasi-status">
-              {kelasIzin.map((k) => {
-                const st = statusPub[k]
-                if (!st?.published) {
-                  return (
-                    <span key={k} className="tka-rekap-pub-chip">
-                      {k}: belum dipublikasikan
-                    </span>
-                  )
-                }
-                return (
-                  <span key={k} className="tka-rekap-pub-chip tka-rekap-pub-chip--ok">
-                    {k}: sudah dipublikasikan
-                    {st.publishedByNama ? ` · ${st.publishedByNama}` : ''}
-                    {st.jumlahSiswa != null ? ` · ${st.jumlahSiswa} siswa` : ''}
-                  </span>
-                )
-              })}
-            </div>
+            <ol className="tka-pub-legend" aria-label="Dua jenis kiriman">
+              <li>
+                <span className="tka-pub-legend-no">1</span>
+                <span>
+                  <strong>Nilai & ranking</strong>
+                  <span className="tka-pub-legend-hint">skor, sebaran, 10 besar</span>
+                </span>
+              </li>
+              <li>
+                <span className="tka-pub-legend-no tka-pub-legend-no--2">2</span>
+                <span>
+                  <strong>Analisis jawaban</strong>
+                  <span className="tka-pub-legend-hint">per soal: jawaban, kunci, pembahasan</span>
+                </span>
+              </li>
+            </ol>
           </div>
 
-          {baris && (
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-800">
-                Yang akan diterima orang tua · kelas {kesiapan.kelas} · {NAMA_TAHAP_TRYOUT_TKA[tahap]}
-              </p>
-              <div className="tka-rekap-table-wrap">
-                <table className="tka-rekap-table tka-sb-table">
-                  <thead>
-                    <tr>
-                      <th className="tka-rekap-th-nama">Mata pelajaran</th>
-                      <th>Siswa bernilai</th>
-                      <th>Siswa dengan sebaran</th>
-                      <th>Masuk rata-rata ranking</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {kesiapan.perMapel.map((p) => (
-                      <tr key={p.mapel}>
-                        <td className="tka-rekap-nama">{LABEL_MAPEL_TKA[p.mapel]}</td>
-                        <td className="tka-sb-hitung">
-                          {p.nilai} / {kesiapan.jumlah}
-                        </td>
-                        <td className="tka-sb-hitung">
-                          {p.sebaran} / {kesiapan.jumlah}
-                        </td>
-                        <td className="tka-sb-hitung">
-                          {kesiapan.wajib.includes(KUNCI_ORTU[p.mapel]) ? 'ya' : 'tidak'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {/* ── Langkah 1: nilai & ranking ── */}
+          <section className="tka-pub-card" aria-labelledby="tka-pub-nilai-judul">
+            <header className="tka-pub-card-head">
+              <span className="tka-pub-step">1</span>
+              <div className="min-w-0 flex-1">
+                <h3 id="tka-pub-nilai-judul" className="tka-pub-card-title">
+                  Nilai, sebaran & ranking
+                </h3>
+                <p className="tka-pub-card-sub">
+                  Snapshot skor mapel + sebaran kompetensi + ranking 10 besar gabungan 6A/6B.
+                  Hanya tahap yang dipublikasikan yang terlihat di portal.
+                </p>
               </div>
-              <p className="text-xs text-slate-500">
-                Setelah mengubah nilai atau sebaran, tekan <em>Perbarui publikasi</em> agar portal
-                memperoleh snapshot terbaru.
-              </p>
-            </div>
-          )}
+              <div className="tka-pub-status-row">
+                {kelasIzin.map((k) => {
+                  const st = statusPub[k]
+                  const ok = !!st?.published
+                  return (
+                    <span
+                      key={k}
+                      className={ok ? 'tka-pub-badge tka-pub-badge--ok' : 'tka-pub-badge'}
+                      title={
+                        ok
+                          ? [
+                              st?.publishedByNama ? `oleh ${st.publishedByNama}` : '',
+                              st?.jumlahSiswa != null ? `${st.jumlahSiswa} siswa` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : 'Belum ada snapshot nilai di portal'
+                      }
+                    >
+                      <span className="tka-pub-badge-dot" aria-hidden />
+                      {k}
+                      {ok ? ' live' : ' belum'}
+                    </span>
+                  )
+                })}
+              </div>
+            </header>
 
+            <div className="tka-pub-card-body">
+              <div className="tka-rekap-publikasi-form">
+                <label className="tka-rekap-field">
+                  <span>Kelas yang dikirim</span>
+                  <select
+                    className="lms-input"
+                    value={kelasPublish || kelasIzin[0] || ''}
+                    onChange={(e) => setKelasPublish(e.target.value)}
+                  >
+                    {kelasIzin.map((k) => (
+                      <option key={k} value={k} disabled={!bolehPublishTkaOrtu(user, profil, k)}>
+                        {k}
+                        {statusPub[k]?.published ? ' · sudah di portal' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="tka-rekap-field tka-rekap-field--grow">
+                  <span>Catatan singkat untuk orang tua (opsional)</span>
+                  <input
+                    className="lms-input"
+                    value={catatanOrtu}
+                    onChange={(e) => setCatatanOrtu(e.target.value)}
+                    maxLength={500}
+                    placeholder="Mis. Fokus BI & Matematika"
+                  />
+                </label>
+                <div className="tka-pub-actions">
+                  <button
+                    type="button"
+                    className="lms-btn-primary text-sm"
+                    disabled={
+                      busyPub ||
+                      loading ||
+                      !kelasPublish ||
+                      !bolehPublishTkaOrtu(user, profil, kelasPublish)
+                    }
+                    onClick={() => void handlePublish()}
+                  >
+                    {busyPub
+                      ? 'Memproses…'
+                      : statusPub[kelasPublish || '']?.published
+                        ? 'Perbarui nilai di portal'
+                        : 'Kirim nilai ke portal'}
+                  </button>
+                  {statusPub[kelasPublish || '']?.published ? (
+                    <button
+                      type="button"
+                      className="lms-btn-secondary text-sm"
+                      disabled={busyPub || loading}
+                      onClick={() => void handleTarik()}
+                    >
+                      Tarik nilai dari portal
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              {baris && (
+                <div className="tka-pub-kesiapan">
+                  <p className="tka-pub-kesiapan-judul">
+                    Isi snapshot · {kesiapan.kelas} · {NAMA_TAHAP_TRYOUT_TKA[tahap]}
+                  </p>
+                  <div className="tka-rekap-table-wrap">
+                    <table className="tka-rekap-table tka-sb-table">
+                      <thead>
+                        <tr>
+                          <th className="tka-rekap-th-nama">Mata pelajaran</th>
+                          <th>Siswa bernilai</th>
+                          <th>Ada sebaran</th>
+                          <th>Masuk ranking</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {kesiapan.perMapel.map((p) => (
+                          <tr key={p.mapel}>
+                            <td className="tka-rekap-nama">{LABEL_MAPEL_TKA[p.mapel]}</td>
+                            <td className="tka-sb-hitung">
+                              {p.nilai} / {kesiapan.jumlah}
+                            </td>
+                            <td className="tka-sb-hitung">
+                              {p.sebaran} / {kesiapan.jumlah}
+                            </td>
+                            <td className="tka-sb-hitung">
+                              {kesiapan.wajib.includes(KUNCI_ORTU[p.mapel]) ? 'ya' : 'tidak'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="tka-pub-kesiapan-hint">
+                    Setelah mengubah nilai atau sebaran di tab mapel, tekan{' '}
+                    <em>Perbarui nilai di portal</em> agar orang tua melihat data terbaru.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ── Langkah 2: analisis jawaban ── */}
           <AnalisisOrtuRekapPanel
             tahap={tahap}
             kelas={kelasPublish || kelasIzin[0] || ''}

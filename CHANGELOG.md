@@ -1,5 +1,17 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24m — UI tab Publikasi portal: dua langkah jelas (nilai vs analisis)
+
+- **Masalah:** tab «Publikasi ke portal» generik — nilai/ranking dan analisis jawaban bercampur, label tombol membingungkan («Perbarui publikasi» vs «Publikasikan analisis»).
+- **Desain ulang:**
+  - Intro: dua kiriman **independen** (nilai & ranking · analisis per soal).
+  - **Langkah 1** kartu ungu: kirim/perbarui/tarik nilai; badge status 6A/6B; tabel kesiapan.
+  - **Langkah 2** kartu teal: alur A→B, pratinjau satu siswa, kirim analisis kelas.
+- Label tombol lebih eksplisit («Kirim nilai ke portal», «Perbarui nilai di portal», «Kirim analisis kelas …»).
+- Logika publish **tidak berubah** — hanya markup + CSS.
+- File: `TkaRekap.tsx`, `AnalisisOrtuRekapPanel.tsx`, `styles/tka.css`.
+- Deploy: hosting LMS.
+
 ## 2026-12-24l — Analisis ortu: teks soal lengkap (BS pernyataan, opsi PG, jodoh)
 
 - **Masalah:** pratinjau/portal hanya menampilkan `teks` stem. Soal **BS** tampak «Tentukan Benar atau Salah…» tanpa isi pernyataan; **PG/PGK** tanpa opsi; **jodoh** tanpa pasangan.

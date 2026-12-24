@@ -1,3 +1,10 @@
+## §Tka.Publikasi.UI — dua langkah nilai vs analisis (2026-12-24m)
+
+1. Tab Publikasi memisahkan visual: **langkah 1 nilai/ranking** vs **langkah 2 analisis jawaban**.
+2. Tombol tidak memakai kata «publikasi» generik saja — «Kirim nilai ke portal» / «Kirim analisis kelas …».
+3. Logika `publikasikanTkaOrtu` dan `simpanAnalisisOrtu` tetap independen; UI tidak menggabungkan write.
+4. Acuan: `TkaRekap.tsx` tab publikasi, `AnalisisOrtuRekapPanel.tsx`, `.tka-pub-*` di `tka.css`.
+
 ## §Tka.AnalisisOrtu.TeksLengkap — stem + pernyataan/opsi/jodoh (2026-12-24l)
 
 1. Jangan hanya menyimpan `teksPolos(s.teks)` ke `teksSoal`. Soal BS TKA sering stem generik («Tentukan B/S…»); isi ada di `pernyataan[].teks`.

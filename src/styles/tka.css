@@ -1027,27 +1027,6 @@
 }
 
 /* Publication panel */
-.tka-rekap-publikasi {
-  border: 1px solid #c7d2fe;
-  background: linear-gradient(145deg, #eef2ff 0%, #f5f7ff 50%, #fff 100%);
-  border-radius: 1.1rem;
-  padding: 1.1rem 1.2rem 1.15rem;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.06);
-}
-.tka-rekap-publikasi-judul {
-  margin: 0 0 0.35rem;
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: #312e81;
-  letter-spacing: -0.01em;
-}
-.tka-rekap-publikasi-desc {
-  margin: 0 0 0.95rem;
-  font-size: 0.78rem;
-  color: #4338ca;
-  line-height: 1.5;
-  max-width: 48rem;
-}
 .tka-rekap-publikasi-form {
   display: flex;
   flex-wrap: wrap;
@@ -1056,12 +1035,6 @@
 }
 .tka-rekap-publikasi-form .tka-rekap-field--grow {
   flex: 1 1 14rem;
-}
-.tka-rekap-publikasi-status {
-  margin: 0.85rem 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.85rem;
 }
 .tka-rekap-pub-chip {
   display: inline-flex;
@@ -1077,6 +1050,255 @@
 .tka-rekap-pub-chip--ok {
   background: #d1fae5;
   color: #065f46;
+}
+
+/* ── Tab Publikasi ke portal: dua langkah ── */
+.tka-pub {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.tka-pub-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1.15rem;
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, #f8fafc 0%, #fff 55%, #f1f5f9 100%);
+}
+.tka-pub-intro-eyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6366f1;
+}
+.tka-pub-intro-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+.tka-pub-intro-desc {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: #475569;
+}
+.tka-pub-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 15rem;
+}
+.tka-pub-legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  color: #334155;
+  line-height: 1.35;
+}
+.tka-pub-legend strong {
+  display: block;
+  font-weight: 700;
+  color: #0f172a;
+}
+.tka-pub-legend-hint {
+  display: block;
+  color: #64748b;
+  font-weight: 500;
+}
+.tka-pub-legend-no {
+  flex-shrink: 0;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #4f46e5;
+  color: #fff;
+}
+.tka-pub-legend-no--2 {
+  background: #0d9488;
+}
+
+.tka-pub-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+.tka-pub-card--analisis {
+  border-color: #99f6e4;
+  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.06);
+}
+.tka-pub-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.15rem 0.85rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: linear-gradient(180deg, #fafbff 0%, #fff 100%);
+}
+.tka-pub-card--analisis .tka-pub-card-head {
+  background: linear-gradient(180deg, #f0fdfa 0%, #fff 100%);
+  border-bottom-color: #ccfbf1;
+}
+.tka-pub-step {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  background: #4f46e5;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+}
+.tka-pub-step--2 {
+  background: #0d9488;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
+}
+.tka-pub-card-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #0f172a;
+}
+.tka-pub-card-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #64748b;
+  max-width: 42rem;
+}
+.tka-pub-card-body {
+  padding: 1rem 1.15rem 1.15rem;
+}
+.tka-pub-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+.tka-pub-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+.tka-pub-badge--ok {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+.tka-pub-badge-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #94a3b8;
+}
+.tka-pub-badge--ok .tka-pub-badge-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+.tka-pub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tka-pub-kesiapan {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed #e2e8f0;
+}
+.tka-pub-kesiapan-judul {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+.tka-pub-kesiapan-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+.tka-pub-alur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  font-size: 0.75rem;
+  color: #0f766e;
+  font-weight: 600;
+}
+.tka-pub-alur-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tka-pub-alur-no {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: #0d9488;
+  color: #fff;
+}
+.tka-pub-alur-arrow {
+  color: #5eead4;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .tka-pub-intro {
+    padding: 0.9rem 1rem;
+  }
+  .tka-pub-card-head,
+  .tka-pub-card-body {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+  .tka-pub-status-row {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 
 .tka-rekap-sumber {

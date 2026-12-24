@@ -279,78 +279,107 @@ export default function AnalisisOrtuRekapPanel({
   const mapelLabel = mapelTahap.map((m) => LABEL_MAPEL_TKA[m]).join(', ')
 
   return (
-    <div className="tka-rekap-publikasi mt-4 border-t border-slate-200 pt-4">
-      <p className="tka-rekap-publikasi-judul">Analisis jawaban ke portal</p>
-      <p className="tka-rekap-publikasi-desc">
-        Tampilan per-soal (jawaban ananda, kunci, pembahasan) di portal orang tua — terpisah dari
-        publikasi skor/ranking. Sumber: kuis LMS tahap{' '}
-        <strong>{NAMA_TAHAP_TRYOUT_TKA[tahap]}</strong> ({mapelLabel}). Kelas aktif:{' '}
-        <strong>{kelas || '—'}</strong>.
-      </p>
+    <section className="tka-pub-card tka-pub-card--analisis" aria-labelledby="tka-pub-analisis-judul">
+      <header className="tka-pub-card-head">
+        <span className="tka-pub-step tka-pub-step--2">2</span>
+        <div className="min-w-0 flex-1">
+          <h3 id="tka-pub-analisis-judul" className="tka-pub-card-title">
+            Analisis jawaban per soal
+          </h3>
+          <p className="tka-pub-card-sub">
+            Tampilan per soal di portal: jawaban ananda, kunci, pembahasan.
+            <strong> Terpisah</strong> dari kiriman nilai/ranking di langkah 1.
+            Sumber: kuis LMS {NAMA_TAHAP_TRYOUT_TKA[tahap]}
+            {mapelTahap.length
+              ? ` (${mapelTahap.map((m) => LABEL_MAPEL_TKA[m]).join(', ')})`
+              : ''}
+            . Kelas aktif: <strong>{kelas || '—'}</strong>.
+          </p>
+        </div>
+      </header>
 
-      <div className="tka-rekap-publikasi-form flex flex-wrap items-end gap-3">
-        <label className="tka-rekap-field min-w-[12rem] flex-1">
-          <span>Siswa (pratinjau / satu orang)</span>
-          <select
-            className="lms-input"
-            value={siswaId}
-            onChange={(e) => setSiswaId(e.target.value)}
-          >
-            <option value="">— pilih siswa —</option>
-            {siswaKelas.map((s) => (
-              <option key={s.siswaId} value={s.siswaId}>
-                {s.siswaNama}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="lms-btn-secondary text-sm"
-          disabled={busy || !siswaId}
-          onClick={() => void bukaPratinjau()}
-        >
-          {busy ? 'Memuat…' : 'Pratinjau analisis'}
-        </button>
-        <button
-          type="button"
-          className="lms-btn-secondary text-sm"
-          disabled={busy || !siswaId}
-          onClick={() => void handleMuatTersimpan()}
-        >
-          Lihat yang tersimpan
-        </button>
-        <button
-          type="button"
-          className="lms-btn-primary text-sm"
-          disabled={busy || siswaKelas.length === 0}
-          onClick={() => void handleBatchPublish()}
-          title="Publikasikan analisis untuk semua siswa kelas ini yang punya jawaban LMS"
-        >
-          Publikasikan analisis kelas {kelas}
-        </button>
+      <div className="tka-pub-card-body">
+        <div className="tka-pub-alur">
+          <span className="tka-pub-alur-item">
+            <span className="tka-pub-alur-no">A</span>
+            Pilih satu siswa → Pratinjau
+          </span>
+          <span className="tka-pub-alur-arrow" aria-hidden>
+            →
+          </span>
+          <span className="tka-pub-alur-item">
+            <span className="tka-pub-alur-no">B</span>
+            Cocok? Kirim satu / seluruh kelas
+          </span>
+        </div>
+
+        <div className="tka-rekap-publikasi-form">
+          <label className="tka-rekap-field min-w-[14rem] flex-1">
+            <span>Siswa untuk pratinjau</span>
+            <select
+              className="lms-input"
+              value={siswaId}
+              onChange={(e) => setSiswaId(e.target.value)}
+            >
+              <option value="">— pilih siswa —</option>
+              {siswaKelas.map((s) => (
+                <option key={s.siswaId} value={s.siswaId}>
+                  {s.siswaNama}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="tka-pub-actions">
+            <button
+              type="button"
+              className="lms-btn-secondary text-sm"
+              disabled={busy || !siswaId}
+              onClick={() => void bukaPratinjau()}
+            >
+              {busy ? 'Memuat…' : 'Pratinjau'}
+            </button>
+            <button
+              type="button"
+              className="lms-btn-secondary text-sm"
+              disabled={busy || !siswaId}
+              onClick={() => void handleMuatTersimpan()}
+              title="Buka draf atau yang sudah live di portal untuk siswa ini"
+            >
+              Lihat tersimpan
+            </button>
+            <button
+              type="button"
+              className="lms-btn-primary text-sm"
+              disabled={busy || siswaKelas.length === 0}
+              onClick={() => void handleBatchPublish()}
+              title="Publikasikan analisis semua siswa kelas ini yang punya jawaban LMS"
+            >
+              Kirim analisis kelas {kelas}
+            </button>
+          </div>
+        </div>
+
+        {error ? (
+          <p className="mt-3 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800 ring-1 ring-red-200">
+            {error}
+          </p>
+        ) : null}
+        {pesan ? (
+          <p className="mt-3 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900 ring-1 ring-emerald-200">
+            {pesan}
+          </p>
+        ) : null}
+        {batchLog ? (
+          <pre className="mt-3 max-h-36 overflow-auto rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 ring-1 ring-slate-200">
+            {batchLog}
+          </pre>
+        ) : null}
+
+        <p className="tka-pub-kesiapan-hint mt-3">
+          Siswa tanpa attempt di kuis LMS dilewati saat kirim kelas. Setelah mengubah soal/kunci
+          di kuis, pratinjau ulang lalu kirim ulang analisis.
+        </p>
       </div>
-
-      {error ? (
-        <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200">
-          {error}
-        </p>
-      ) : null}
-      {pesan ? (
-        <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900 ring-1 ring-emerald-200">
-          {pesan}
-        </p>
-      ) : null}
-      {batchLog ? (
-        <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
-          {batchLog}
-        </pre>
-      ) : null}
-
-      <p className="mt-2 text-xs text-slate-500">
-        Tips: pratinjau dulu satu siswa, lalu batch kelas. Siswa tanpa attempt LMS dilewati.
-        Publish skor (atas) dan publish analisis (panel ini) saling independen.
-      </p>
 
       <AnalisisOrtuPratinjauModal
         open={open}
@@ -364,6 +393,6 @@ export default function AnalisisOrtuRekapPanel({
         onPublikasikan={() => void handlePublikasikan()}
         onMuatTersimpan={() => void handleMuatTersimpan()}
       />
-    </div>
+    </section>
   )
 }
