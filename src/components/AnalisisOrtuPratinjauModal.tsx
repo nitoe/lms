@@ -16,6 +16,7 @@ import type {
 import { LABEL_STATUS_SOAL_ORTU } from '../types/tkaAnalisisOrtu'
 import type { MapelOrtuTka } from '../types/tkaPublikasi'
 import { LABEL_MAPEL_ORTU } from '../types/tkaPublikasi'
+import { GambarSoal } from './soal/GambarSoal'
 
 type Props = {
   open: boolean
@@ -112,13 +113,17 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
         </div>
       ) : null}
 
-      {s.gambarDataUrl ? (
+      {s.gambarId || s.gambarDataUrl ? (
         <div className="mb-3 flex justify-center rounded-lg border border-slate-200 bg-white p-2">
-          <img
-            src={s.gambarDataUrl}
-            alt={`Gambar soal ${s.no}`}
-            className="max-h-72 max-w-full object-contain"
-          />
+          {s.gambarId ? (
+            <GambarSoal id={s.gambarId} className="soal-img--soal max-h-80" alt={`Gambar soal ${s.no}`} />
+          ) : (
+            <img
+              src={s.gambarDataUrl}
+              alt={`Gambar soal ${s.no}`}
+              className="max-h-80 max-w-full object-contain"
+            />
+          )}
         </div>
       ) : null}
 

@@ -42,9 +42,15 @@ export type SoalAnalisisOrtu = {
    */
   stimulusHtml?: string
   /**
-   * Data URL gambar soal (dari lms_gambar via gambarId).
-   * Hanya diisi bila ukuran masih aman untuk dokumen Firestore.
-   * Portal tidak bisa baca lms_gambar langsung (rules guru/siswa).
+   * ID `lms_gambar` (gambar bacaan / ilustrasi soal).
+   * Pratinjau LMS: render lewat GambarSoal (live), sama seperti kuis siswa.
+   * Banyak soal TKA menyimpan tabel numerasi sebagai gambar, bukan HTML.
+   */
+  gambarId?: string
+  /**
+   * Data URL gambar terkompres (dari gambarId).
+   * Wajib untuk portal (rules lms_gambar tidak terbuka ke ortu).
+   * Pratinjau LMS: cadangan bila GambarSoal gagal.
    */
   gambarDataUrl?: string
   /** Jawaban siswa dalam bentuk teks terbaca. */

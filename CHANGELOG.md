@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24i — Analisis ortu: gambar bacaan TKA via gambarId (bukan hanya data URL)
+
+- **Akar masalah:** banyak soal TKA menyimpan tabel numerasi sebagai **gambar** (`gambarId` / `stimulusImage` impor), bukan tabel HTML. Teks stimulus hanya narasi → tampak «SiswaAditBeni…» menempel.
+- Pratinjau LMS sekarang menampilkan gambar lewat **`GambarSoal` + `gambarId`** (sama seperti kuis siswa), tidak bergantung embed data URL.
+- `gambarDataUrl` tetap diisi (terkompres) untuk **portal**; bila kompres gagal, data URL asli dipakai jika ≤ hard ceiling (tidak dibuang diam-diam).
+- Stimulus teks: pipeline `stimulusKeHtml` selaras `StimulusSoal` siswa.
+- File: `tkaAnalisisOrtu.ts` (types+lib), `AnalisisOrtuPratinjauModal.tsx`.
+- Deploy: hosting LMS → **Pratinjau ulang** (hard refresh Ctrl+Shift+R).
+
 ## 2026-12-24h — Pratinjau analisis ortu: modal lebar + tabel stimulus utuh
 
 - Modal pratinjau diperlebar (hingga ~1100px / 96vw) agar nyaman di desktop, bukan hanya pola mobile.

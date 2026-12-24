@@ -27,7 +27,7 @@ import {
   teksKunciAnalisis,
 } from './exportAnalisisKuis'
 import { ambilGambar } from './gambar'
-import { bersihHtmlStimulus, teksPolos } from './html'
+import { bersihHtmlStimulus, stimulusKeHtml, teksPolos } from './html'
 import { skorKe100, type JawabanKuis } from './jawabanKuis'
 import { urutanCetakSoal } from './urutanCetakSoal'
 import type { SoalKuis, TahapTryOutTka } from '../types/kuis'
@@ -260,7 +260,11 @@ async function resolveGambarDataUrl(gambarId: string | undefined): Promise<strin
     if (!data || typeof data !== 'string') return undefined
     if (!data.startsWith('data:image/')) return undefined
     const kecil = await kompresDataUrlSnapshot(data)
-    return kecil
+    if (kecil) return kecil
+    // Jangan buang gambar: pakai asli bila masih di bawah hard ceiling.
+    if (data.length <= BATAS_GAMBAR_DATA_URL) return data
+    // Terlalu besar untuk embed portal — biarkan kosong; pratinjau LMS tetap pakai gambarId.
+    return undefined
   } catch {
     return undefined
   }
@@ -295,11 +299,13 @@ export async function bangunMapelAnalisisOrtu(input: {
 
     const teksSoal = potongTeks(teksPolos(s.teks), BATAS_TEKS_SOAL)
 
-    // Stimulus: utamakan HTML (tabel/img). Jangan potong HTML — tabel numerasi harus utuh.
+    // Stimulus teks: sama pipeline kuis siswa (stimulusKeHtml → sanitasi).
+    // Banyak butir TKA: tabel numerasi ada di gambarId, bukan di HTML stimulus.
     let stimulusHtml: string | undefined
     if (s.stimulus) {
-      const a = bersihHtmlStimulusOrtu(s.stimulus)
-      const b = a || bersihHtmlStimulus(s.stimulus)
+      const sumber = stimulusKeHtml(s.stimulus)
+      const a = bersihHtmlStimulusOrtu(sumber)
+      const b = a || bersihHtmlStimulus(sumber)
       stimulusHtml = b || undefined
     }
     const stimulusRaw = s.stimulus ? teksPolosStimulus(s.stimulus) : ''
@@ -310,18 +316,18 @@ export async function bangunMapelAnalisisOrtu(input: {
     const pembahasanRaw = s.pembahasan ? teksPolos(s.pembahasan) : ''
     const pembahasan = pembahasanRaw ? potongTeks(pembahasanRaw, 800) : undefined
 
-    // Gambar soal (gambarId) + fallback img data/https di dalam stimulus HTML asli
-    let gambarDataUrl = await resolveGambarDataUrl(
-      (s as { gambarId?: string }).gambarId,
-    )
+    const gambarIdSoal = (s as { gambarId?: string }).gambarId || undefined
+    // Embed data URL untuk portal; pratinjau LMS mengandalkan gambarId → GambarSoal.
+    let gambarDataUrl = await resolveGambarDataUrl(gambarIdSoal)
     if (!gambarDataUrl && s.stimulus) {
       const m = s.stimulus.match(
         /<img[^>]+src=["'](data:image\/[^"']+|https:\/\/[^"']+)["']/i,
       )
       if (m?.[1]?.startsWith('data:image/')) {
-        gambarDataUrl = await kompresDataUrlSnapshot(m[1])
+        gambarDataUrl = (await kompresDataUrlSnapshot(m[1])) || (
+          m[1].length <= BATAS_GAMBAR_DATA_URL ? m[1] : undefined
+        )
       } else if (m?.[1]?.startsWith('https://')) {
-        // URL eksternal: simpan apa adanya (portal bisa load hotlink)
         gambarDataUrl = m[1]
       }
     }
@@ -333,6 +339,7 @@ export async function bangunMapelAnalisisOrtu(input: {
       teksSoal,
       ...(stimulus ? { stimulus } : {}),
       ...(stimulusHtml ? { stimulusHtml } : {}),
+      ...(gambarIdSoal ? { gambarId: gambarIdSoal } : {}),
       ...(gambarDataUrl ? { gambarDataUrl } : {}),
       jawabTeks,
       kunciTeks,

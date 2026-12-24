@@ -1,3 +1,11 @@
+## §Tka.AnalisisOrtu.GambarId — tabel TKA sering berupa gambar (2026-12-24i)
+
+1. Impor tka2026: `stimulusImage` → `lms_gambar` → `gambarId`. Tabel numerasi = gambar, bukan HTML.
+2. Pratinjau guru: render `GambarSoal(gambarId)` — jangan hanya mengandalkan `gambarDataUrl`.
+3. Portal: tetap butuh `gambarDataUrl` (rules `lms_gambar` tidak terbuka ortu).
+4. Kompres gagal ≠ hilangkan gambar: fallback data URL asli ≤ ceiling; pratinjau tetap punya `gambarId`.
+5. Acuan: `StimulusSoal`, `GambarSoal`, `resolveGambarDataUrl`, modal analisis ortu.
+
 ## §Tka.AnalisisOrtu.PratinjauUI — modal desktop + tabel (2026-12-24h)
 
 1. Modal analisis ortu: `max-w-[min(1100px,96vw)]`, bukan `max-w-3xl` (terlalu sempit desktop).
