@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24h — Pratinjau analisis ortu: modal lebar + tabel stimulus utuh
+
+- Modal pratinjau diperlebar (hingga ~1100px / 96vw) agar nyaman di desktop, bukan hanya pola mobile.
+- Stimulus **mengutamakan HTML** (`stimulusHtml`) agar **tabel numerasi** tampil dengan border sel, bukan teks menempel (`HariSeninSelasa…`).
+- Fallback teks polos stimulus sekarang memisahkan sel tabel (` · `) dan baris (newline).
+- Gambar: tetap dari `gambarId` (terkompres); fallback `img` data/https di HTML stimulus.
+- File: `AnalisisOrtuPratinjauModal.tsx`, `tkaAnalisisOrtu.ts`.
+- Deploy: hosting LMS; **pratinjau ulang** (snapshot lama tanpa stimulusHtml tetap teks polos).
+
 ## 2026-12-24g — Analisis ortu: kompres gambar snapshot
 
 - Saat membangun snapshot, gambar dari `lms_gambar` dikompres ulang di klien:

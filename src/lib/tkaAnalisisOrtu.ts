@@ -69,6 +69,37 @@ function potongTeks(s: string, maks: number): string {
 }
 
 /**
+ * Teks polos stimulus yang menghargai tabel (sel dipisah « · », baris dipisah newline).
+ * Dipakai hanya sebagai fallback bila stimulusHtml kosong.
+ */
+function teksPolosStimulus(html: string | undefined): string {
+  if (!html) return ''
+  try {
+    const el = document.createElement('div')
+    el.innerHTML = html
+    el.querySelectorAll('br').forEach((n) => n.replaceWith(document.createTextNode('\n')))
+    el.querySelectorAll('td, th').forEach((cell) => {
+      const txt = (cell.textContent || '').trim()
+      cell.textContent = txt ? `${txt} · ` : ''
+    })
+    el.querySelectorAll('tr').forEach((tr) => {
+      tr.appendChild(document.createTextNode('\n'))
+    })
+    el.querySelectorAll('p, li, div, h1, h2, h3, h4').forEach((n) => {
+      n.appendChild(document.createTextNode('\n'))
+    })
+    return (el.textContent || '')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/ ·\s*\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/\s+·\s*$/gm, '')
+      .trim()
+  } catch {
+    return teksPolos(html)
+  }
+}
+
+/**
  * Stimulus untuk ortu: tabel + img (src https / data:) agar bacaan numerasi & ilustrasi
  * di dalam stimulus HTML tetap tampil. Tanpa style/script/event.
  */
@@ -264,14 +295,14 @@ export async function bangunMapelAnalisisOrtu(input: {
 
     const teksSoal = potongTeks(teksPolos(s.teks), BATAS_TEKS_SOAL)
 
-    // Stimulus: HTML (tabel/img) + teks polos ringkas
-    const stimulusHtmlRaw = s.stimulus ? bersihHtmlStimulusOrtu(s.stimulus) : ''
-    // Fallback tabel-only sanitizer bila ortu-sanitize kosong tapi stimulus ada
-    const stimulusHtml =
-      stimulusHtmlRaw ||
-      (s.stimulus ? bersihHtmlStimulus(s.stimulus) : '') ||
-      undefined
-    const stimulusRaw = s.stimulus ? teksPolos(s.stimulus) : ''
+    // Stimulus: utamakan HTML (tabel/img). Jangan potong HTML — tabel numerasi harus utuh.
+    let stimulusHtml: string | undefined
+    if (s.stimulus) {
+      const a = bersihHtmlStimulusOrtu(s.stimulus)
+      const b = a || bersihHtmlStimulus(s.stimulus)
+      stimulusHtml = b || undefined
+    }
+    const stimulusRaw = s.stimulus ? teksPolosStimulus(s.stimulus) : ''
     const stimulus = stimulusRaw ? potongTeks(stimulusRaw, BATAS_STIMULUS) : undefined
 
     const jawabTeks = teksJawabanAnalisis(s, jawabRaw)
@@ -279,9 +310,21 @@ export async function bangunMapelAnalisisOrtu(input: {
     const pembahasanRaw = s.pembahasan ? teksPolos(s.pembahasan) : ''
     const pembahasan = pembahasanRaw ? potongTeks(pembahasanRaw, 800) : undefined
 
-    const gambarDataUrl = await resolveGambarDataUrl(
+    // Gambar soal (gambarId) + fallback img data/https di dalam stimulus HTML asli
+    let gambarDataUrl = await resolveGambarDataUrl(
       (s as { gambarId?: string }).gambarId,
     )
+    if (!gambarDataUrl && s.stimulus) {
+      const m = s.stimulus.match(
+        /<img[^>]+src=["'](data:image\/[^"']+|https:\/\/[^"']+)["']/i,
+      )
+      if (m?.[1]?.startsWith('data:image/')) {
+        gambarDataUrl = await kompresDataUrlSnapshot(m[1])
+      } else if (m?.[1]?.startsWith('https://')) {
+        // URL eksternal: simpan apa adanya (portal bisa load hotlink)
+        gambarDataUrl = m[1]
+      }
+    }
 
     soalOut.push({
       no,

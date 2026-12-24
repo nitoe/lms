@@ -88,17 +88,24 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
       </div>
 
       {s.stimulusHtml || s.stimulus ? (
-        <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50/90 px-2.5 py-2">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+        <div className="mb-3 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/90 px-3 py-2.5">
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
             Bacaan / stimulus
           </p>
           {s.stimulusHtml ? (
             <div
-              className="mt-0.5 text-sm leading-relaxed text-slate-700 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-1.5 [&_td]:py-0.5 [&_th]:border [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:px-1.5 [&_th]:py-0.5 [&_img]:max-h-48 [&_img]:max-w-full [&_img]:rounded"
+              className={
+                'tka-an-stim text-[13.5px] leading-relaxed text-slate-800 ' +
+                '[&_p]:mb-1.5 [&_p:last-child]:mb-0 ' +
+                '[&_table]:my-2 [&_table]:w-full [&_table]:min-w-[16rem] [&_table]:border-collapse [&_table]:text-[12.5px] ' +
+                '[&_th]:border [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold ' +
+                '[&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 ' +
+                '[&_img]:my-2 [&_img]:max-h-64 [&_img]:max-w-full [&_img]:rounded-lg'
+              }
               dangerouslySetInnerHTML={{ __html: s.stimulusHtml }}
             />
           ) : (
-            <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+            <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-800">
               {s.stimulus}
             </p>
           )}
@@ -106,11 +113,11 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
       ) : null}
 
       {s.gambarDataUrl ? (
-        <div className="mb-2">
+        <div className="mb-3 flex justify-center rounded-lg border border-slate-200 bg-white p-2">
           <img
             src={s.gambarDataUrl}
             alt={`Gambar soal ${s.no}`}
-            className="max-h-52 max-w-full rounded-lg border border-slate-200 object-contain"
+            className="max-h-72 max-w-full object-contain"
           />
         </div>
       ) : null}
@@ -237,12 +244,12 @@ export default function AnalisisOrtuPratinjauModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/45 p-2 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/45 p-1 sm:items-center sm:p-3 md:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="analisis-ortu-judul"
     >
-      <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex max-h-[96vh] w-full max-w-[min(1100px,96vw)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

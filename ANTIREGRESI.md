@@ -1,3 +1,11 @@
+## §Tka.AnalisisOrtu.PratinjauUI — modal desktop + tabel (2026-12-24h)
+
+1. Modal analisis ortu: `max-w-[min(1100px,96vw)]`, bukan `max-w-3xl` (terlalu sempit desktop).
+2. Stimulus TKA numerasi hampir selalu tabel HTML — **wajib** `stimulusHtml` + CSS `[&_td]/[&_th]`.
+3. `teksPolos` biasa menempelkan isi sel (`SeninSelasa…`); pakai `teksPolosStimulus` untuk fallback.
+4. Setelah upgrade kode, pratinjau ulang / publish ulang agar field `stimulusHtml` terisi.
+5. Acuan: `AnalisisOrtuPratinjauModal`, `bersihHtmlStimulusOrtu`, `teksPolosStimulus`.
+
 ## §Tka.AnalisisOrtu.KompresGambar — optimasi ukuran snapshot (2026-12-24g)
 
 1. Jangan menyimpan data URL bank mentah di analisis ortu (bisa 100–300 KB/gambar → dokumen tembus 1 MiB).
