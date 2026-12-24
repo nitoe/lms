@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24e — Analisis ortu: sertakan stimulus/bacaan di snapshot
+
+- Snapshot per soal kini memuat **stimulus** (bacaan) teks polos bila ada di bank, selain teks soal + pembahasan.
+- Batas: soal ~480 karakter, stimulus ~1600, pembahasan ~800 (potong di batas kata).
+- Tampilan pratinjau LMS + portal menampilkan blok «Bacaan / stimulus» di atas teks soal.
+- **Perlu publish ulang** analisis agar snapshot lama mendapat stimulus.
+- File: `tkaAnalisisOrtu.ts` (types+lib), `AnalisisOrtuPratinjauModal.tsx`; portal `tryout-tka.html`.
+- Deploy: hosting LMS + hosting portal.
+
 ## 2026-12-24d — Rekap TKA: pratinjau & publikasi analisis ortu di tab Publikasi
 
 - Tombol analisis **bukan hanya** di Hasil kuis — sekarang di **Rekap TKA → tab Publikasi ke portal**.

@@ -44,7 +44,8 @@ const MAPEL_TKA_KE_ORTU: Record<MapelTkaNama, MapelOrtuTka> = {
   'TKA IPA': 'IPA',
 }
 
-const BATAS_TEKS_SOAL = 320
+const BATAS_TEKS_SOAL = 480
+const BATAS_STIMULUS = 1600
 
 function potongTeks(s: string, maks: number): string {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -115,16 +116,19 @@ export function bangunMapelAnalisisOrtu(input: {
     const status = statusSoalDariDetail(d, skorMaks, jawabAda)
 
     const teksSoal = potongTeks(teksPolos(s.teks), BATAS_TEKS_SOAL)
+    const stimulusRaw = s.stimulus ? teksPolos(s.stimulus) : ''
+    const stimulus = stimulusRaw ? potongTeks(stimulusRaw, BATAS_STIMULUS) : undefined
     const jawabTeks = teksJawabanAnalisis(s, jawabRaw)
     const kunciTeks = teksKunciAnalisis(s) || '—'
     const pembahasanRaw = s.pembahasan ? teksPolos(s.pembahasan) : ''
-    const pembahasan = pembahasanRaw ? potongTeks(pembahasanRaw, 600) : undefined
+    const pembahasan = pembahasanRaw ? potongTeks(pembahasanRaw, 800) : undefined
 
     soalOut.push({
       no,
       soalId: s.id,
       tipe: s.tipe,
       teksSoal,
+      ...(stimulus ? { stimulus } : {}),
       jawabTeks,
       kunciTeks,
       status,

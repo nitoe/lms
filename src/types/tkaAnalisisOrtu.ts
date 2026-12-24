@@ -31,6 +31,11 @@ export type SoalAnalisisOrtu = {
   tipe: string
   /** Teks soal polos (dipotong bila sangat panjang). */
   teksSoal: string
+  /**
+   * Stimulus / bacaan soal (teks polos), bila ada di bank.
+   * Dipotong bila sangat panjang agar snapshot tetap ringkas.
+   */
+  stimulus?: string
   /** Jawaban siswa dalam bentuk teks terbaca. */
   jawabTeks: string
   /** Kunci jawaban dalam bentuk teks terbaca. */

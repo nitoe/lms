@@ -87,6 +87,17 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
         </span>
       </div>
 
+      {s.stimulus ? (
+        <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50/90 px-2.5 py-2">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+            Bacaan / stimulus
+          </p>
+          <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+            {s.stimulus}
+          </p>
+        </div>
+      ) : null}
+
       <p className="mb-2 text-sm leading-relaxed text-slate-800">{s.teksSoal || '(tanpa teks)'}</p>
 
       <div className="grid gap-2 sm:grid-cols-2">

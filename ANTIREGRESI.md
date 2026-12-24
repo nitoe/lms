@@ -1,3 +1,10 @@
+## §Tka.AnalisisOrtu.Stimulus — bacaan ikut snapshot (2026-12-24e)
+
+1. Field `stimulus` (HTML bank) di-teks-polos ke `SoalAnalisisOrtu.stimulus`.
+2. Jangan hanya mengandalkan `teks` soal untuk TKA — banyak butir bergantung bacaan.
+3. Snapshot lama tanpa stimulus: publish ulang dari LMS.
+4. Acuan: `bangunMapelAnalisisOrtu`, modal pratinjau, portal `htmlAnalisisOrtu`.
+
 ## §Tka.AnalisisOrtu — snapshot analisis per-soal untuk portal orang tua (2026-12-24)
 
 1. Koleksi `lms_tka_analisis_ortu/{KELAS}_{tahap}_{siswaId}`; independen skor/ranking.
