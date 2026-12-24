@@ -192,14 +192,14 @@ export default function App() {
           element={
             <WajibTkaStaf>
               <TkaRekap />
+            </WajibTkaStaf>
+          }
+        />
         <Route
           path="tka/perkembangan"
           element={
             <WajibTkaStaf>
               <TkaPerkembangan />
-            </WajibTkaStaf>
-          }
-        />
             </WajibTkaStaf>
           }
         />
