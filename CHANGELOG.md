@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24u — Analisis ortu: lipat/buka per soal & materi
+
+- Setiap butir soal bisa diklik untuk **buka/tutup** rincian (stimulus, teks, jawaban, kunci, pembahasan).
+- Kelompok materi juga bisa dilipat.
+- Default: soal **salah/sebagian/kosong** terbuka; soal **benar** tertutup (ringkas 2 baris).
+- Portal: tombol **Buka semua** / **Tutup semua**.
+- File: `AnalisisOrtuPratinjauModal.tsx`, portal `tryout-tka.html`.
+
 ## 2026-12-24t — Analisis ortu: perbaiki batch tarik & publish
 
 - **Tarik batch** memakai `daftarAnalisisOrtuKelas(..., { hanyaPublished: true })` — tidak lagi mengandalkan roster × id (sering 0 ditarik / 26 dilewati).
