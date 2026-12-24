@@ -263,6 +263,14 @@ function PanelMapel({
           <p className="text-[11px] text-slate-500">
             {benar}/{total} benar · skor {m.skor}/{m.skorMaks}
           </p>
+          <p className="text-[10px] text-slate-400">
+            Materi terisi: {m.soal.filter((s) => !!(s.tipeMateri && String(s.tipeMateri).trim())).length}/
+            {total}
+            {' · '}
+            judul sumber:{' '}
+            {m.soal.filter((s) => !!(s as { sumberPaketJudul?: string }).sumberPaketJudul).length}/
+            {total}
+          </p>
         </div>
       </div>
 

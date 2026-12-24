@@ -20,6 +20,7 @@ import {
 } from '../lib/tkaAkses'
 import {
   bangunDokAnalisisOrtu,
+  lengkapiTipeMateriSoalList,
   mapelTkaKeOrtu,
   muatAnalisisOrtu,
   simpanAnalisisOrtu,
@@ -105,10 +106,14 @@ export default function AnalisisOrtuRekapPanel({
         (x) => x.siswaId === siswa.siswaId || x.siswaUid === siswa.siswaId,
       )
       if (!j) continue
+      const mentah = kuisPakai.soal ?? []
+      const { soal: soalList } = await lengkapiTipeMateriSoalList(mentah, {
+        simpanKeKuisId: kuisPakai.id,
+      })
       out.push({
         mapelTka: mapel,
         jawaban: j,
-        soalList: kuisPakai.soal ?? [],
+        soalList,
       })
     }
     return out

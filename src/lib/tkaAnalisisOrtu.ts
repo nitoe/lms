@@ -28,6 +28,7 @@ import {
 } from './exportAnalisisKuis'
 import { ambilGambar } from './gambar'
 import { ambilPaket } from './soal'
+import { updateKuis } from './kuis'
 import { bersihHtmlStimulus, stimulusKeHtml, teksPolos } from './html'
 import { skorKe100, type JawabanKuis } from './jawabanKuis'
 import { urutanCetakSoal } from './urutanCetakSoal'
@@ -328,6 +329,7 @@ const MATERI_TKA_KNOWN = [
   'Pemahaman Tekstual',
   'Pemahaman Inferensial',
   'Evaluasi dan Apresiasi',
+  'Pemahaman teks',
   'Bilangan',
   'Data',
   'Pancaindra Manusia',
@@ -400,12 +402,58 @@ async function petaMateriDariPaketSumber(
   return peta
 }
 
+
+/**
+ * Lengkapi `tipeMateri` pada soal kuis dari paket / judul sumber.
+ * Opsional simpan balik ke `lms_kuis` agar sebaran & analisis berikutnya stabil.
+ * Return soal baru + jumlah yang dilengkapi.
+ */
+export async function lengkapiTipeMateriSoalList(
+  soalList: SoalKuis[],
+  opsi?: { simpanKeKuisId?: string },
+): Promise<{ soal: SoalKuis[]; dilengkapi: number }> {
+  if (!soalList.length) return { soal: soalList, dilengkapi: 0 }
+  const materiPaket = await petaMateriDariPaketSumber(soalList)
+  let dilengkapi = 0
+  const soal = soalList.map((s) => {
+    if (s.tipeMateri && String(s.tipeMateri).trim()) return s
+    const sid = (s as { sumberPaketId?: string }).sumberPaketId
+    const dariPaket = sid ? materiPaket.get(String(sid)) : undefined
+    const dariJudul = materiDariJudulAtauTeks(
+      (s as { sumberPaketJudul?: string }).sumberPaketJudul,
+    )
+    const m = dariPaket || dariJudul
+    if (!m) return s
+    dilengkapi += 1
+    return { ...s, tipeMateri: m }
+  })
+  if (dilengkapi > 0 && opsi?.simpanKeKuisId) {
+    try {
+      await updateKuis(opsi.simpanKeKuisId, { soal })
+    } catch (e) {
+      console.warn('[analisis-materi] gagal simpan tipeMateri ke kuis', e)
+    }
+  }
+  if (dilengkapi === 0) {
+    const sampel = soalList.slice(0, 3).map((s) => ({
+      id: s.id,
+      tipeMateri: s.tipeMateri,
+      sumberPaketId: (s as { sumberPaketId?: string }).sumberPaketId,
+      sumberPaketJudul: (s as { sumberPaketJudul?: string }).sumberPaketJudul,
+    }))
+    console.warn('[analisis-materi] tidak ada materi terisi dari paket/judul', sampel)
+  }
+  return { soal, dilengkapi }
+}
+
 export async function bangunMapelAnalisisOrtu(input: {
   mapelOrtu: MapelOrtuTka
   jawaban: JawabanKuis
   soalList: SoalKuis[]
 }): Promise<MapelAnalisisOrtu> {
-  const { mapelOrtu, jawaban, soalList } = input
+  const { mapelOrtu, jawaban } = input
+  // Lengkapi tipeMateri di memori (paket / judul sumber) sebelum bangun butir.
+  const { soal: soalList } = await lengkapiTipeMateriSoalList(input.soalList)
   const detailById = new Map((jawaban.detail ?? []).map((d) => [d.soalId, d]))
   const jawabMap = jawaban.jawaban ?? {}
   const materiPaket = await petaMateriDariPaketSumber(soalList)

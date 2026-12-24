@@ -1,3 +1,10 @@
+## §Tka.AnalisisOrtu.LengkapiMateriKuis (2026-12-24s)
+
+1. Jangan andalkan guru mengisi materi per butir — wariskan dari paket/judul.
+2. `lengkapiTipeMateriSoalList` boleh menulis `lms_kuis.soal[].tipeMateri` (hanya field itu + ringkasan).
+3. Bila diagnostik pratinjau «judul sumber: 0/n» → soal kuis tanpa `sumberPaketJudul` (bukan dari bank atau snapshot lama rusak).
+4. Bila «judul sumber: n/n» tapi «Materi terisi: 0/n» → parse judul gagal; periksa pola judul paket.
+
 ## §Tka.AnalisisOrtu.MateriJudul — materi dari judul paket (2026-12-24q)
 
 1. Bank TKA mengelompokkan lewat **paket per materi** (judul memuat Bilangan / Data / …); soal individual sering tanpa `tipeMateri`.

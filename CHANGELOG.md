@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24s — Analisis materi: lengkapi tipeMateri ke soal kuis + simpan balik
+
+- Akar: soal kuis TKA sering tanpa `tipeMateri` (materi hanya di judul/kategori paket).
+- `lengkapiTipeMateriSoalList`: isi dari paket / `sumberPaketJudul`, opsional **simpan ke `lms_kuis`**.
+- Dipanggil dari panel publikasi (sebelum bangun analisis) + di dalam `bangunMapelAnalisisOrtu`.
+- Pratinjau menampilkan diagnostik «Materi terisi: x/y · judul sumber: a/b».
+- Setelah deploy: buka pratinjau sekali (akan menulis materi ke kuis bila judul/paket ada), lalu kirim ulang analisis.
+- File: `tkaAnalisisOrtu.ts`, `AnalisisOrtuRekapPanel.tsx`, `AnalisisOrtuPratinjauModal.tsx`.
+
 ## 2026-12-24r — Analisis materi: parse judul case-insensitive + sumberPaketJudul di snapshot
 
 - Resolusi materi lebih kuat: cocok label kanonis **tanpa membedakan huruf besar/kecil**; parse setelah tanda — / – / -.
