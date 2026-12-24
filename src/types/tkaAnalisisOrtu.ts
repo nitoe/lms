@@ -32,6 +32,13 @@ export type SoalAnalisisOrtu = {
   /** Teks soal polos (dipotong bila sangat panjang). */
   teksSoal: string
   /**
+   * Materi / elemen / dimensi TKA (dari `tipeMateri` di bank/kuis).
+   * Contoh MTK: Bilangan, Geometri dan Pengukuran, Data.
+   * Contoh BI: Pemahaman Tekstual, Pemahaman Inferensial, Evaluasi dan Apresiasi.
+   * Opsional — snapshot lama tanpa field ini digroup sebagai «Lainnya».
+   */
+  tipeMateri?: string
+  /**
    * Stimulus / bacaan soal (teks polos ringkas), bila ada.
    * Untuk pencarian / fallback; tampilan utama pakai stimulusHtml.
    */

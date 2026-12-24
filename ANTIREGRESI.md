@@ -1,3 +1,11 @@
+## §Tka.AnalisisOrtu.Materi — kelompok dimensi/elemen (2026-12-24o)
+
+1. Field `tipeMateri` wajib ikut snapshot bila ada di `lms_kuis.soal` (bukan hanya stem teks).
+2. Portal/pratinjau mengelompokkan dalam tab mapel; urutan kanonis sama `MATERI_TKA` di `tkaAkses.ts`.
+3. Tanpa label → «Lainnya / belum dilabeli»; publish ulang setelah bank/kuis dilabeli.
+4. Filter «perlu perhatian» diterapkan dulu, lalu group — bukan sebaliknya.
+5. Acuan: `bangunMapelAnalisisOrtu`, `tryout-tka.html` (`URUT_MATERI`), `kelompokSoalByMateri` di modal.
+
 ## §Tka.Publikasi.UI — dua langkah nilai vs analisis (2026-12-24m)
 
 1. Tab Publikasi memisahkan visual: **langkah 1 nilai/ranking** vs **langkah 2 analisis jawaban**.

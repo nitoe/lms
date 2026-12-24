@@ -83,6 +83,11 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
         <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
           {s.tipe}
         </span>
+        {s.tipeMateri ? (
+          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+            {s.tipeMateri}
+          </span>
+        ) : null}
         <span className="ml-auto text-[11px] font-semibold tabular-nums text-slate-600">
           {s.skor}/{s.skorMaks}
         </span>
@@ -164,6 +169,48 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
   )
 }
 
+/** Urutan materi kanonis (selaras MATERI_TKA). */
+const URUT_MATERI_ORTU: Record<string, string[]> = {
+  BI: ['Pemahaman Tekstual', 'Pemahaman Inferensial', 'Evaluasi dan Apresiasi'],
+  MTK: ['Bilangan', 'Geometri dan Pengukuran', 'Data'],
+  IPA: [
+    'Pancaindra Manusia',
+    'Siklus Hidup dan Pelestarian Makhluk Hidup',
+    'Zat dan Wujudnya',
+    'Energi dan Perubahannya',
+    'Gaya dan Pengaruhnya',
+    'Bumi dan Pelestarian SDA',
+    'Sistem Organ Manusia',
+    'Ekosistem dan Lingkungan',
+    'Gelombang Bunyi dan Cahaya',
+    'Energi Alternatif',
+    'Bumi dan Antariksa',
+  ],
+}
+
+function kelompokSoalByMateri(soal: SoalAnalisisOrtu[], mapelKey: string) {
+  const buckets = new Map<string, SoalAnalisisOrtu[]>()
+  for (const s of soal) {
+    const mat = (s.tipeMateri && String(s.tipeMateri).trim()) || 'Lainnya / belum dilabeli'
+    const arr = buckets.get(mat) ?? []
+    arr.push(s)
+    buckets.set(mat, arr)
+  }
+  const kanon = URUT_MATERI_ORTU[mapelKey] ?? []
+  const names = Array.from(buckets.keys())
+  names.sort((a, b) => {
+    if (a === 'Lainnya / belum dilabeli') return 1
+    if (b === 'Lainnya / belum dilabeli') return -1
+    const ia = kanon.indexOf(a)
+    const ib = kanon.indexOf(b)
+    if (ia >= 0 && ib >= 0) return ia - ib
+    if (ia >= 0) return -1
+    if (ib >= 0) return 1
+    return a.localeCompare(b, 'id')
+  })
+  return names.map((nm) => ({ materi: nm, soal: buckets.get(nm)! }))
+}
+
 function PanelMapel({
   m,
   filterSalah,
@@ -177,6 +224,7 @@ function PanelMapel({
 
   const benar = m.soal.filter((s) => s.status === 'benar').length
   const total = m.soal.length
+  const kelompok = kelompokSoalByMateri(soal, m.mapel)
 
   return (
     <section className="space-y-3">
@@ -205,9 +253,17 @@ function PanelMapel({
             : 'Belum ada soal pada mapel ini.'}
         </p>
       ) : (
-        <div className="space-y-2.5">
-          {soal.map((s) => (
-            <KartuSoal key={s.soalId} s={s} />
+        <div className="space-y-4">
+          {kelompok.map((g) => (
+            <div key={g.materi} className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+                <h4 className="text-xs font-bold text-slate-700">{g.materi}</h4>
+                <span className="text-[11px] font-semibold text-slate-500">{g.soal.length} soal</span>
+              </div>
+              {g.soal.map((s) => (
+                <KartuSoal key={s.soalId} s={s} />
+              ))}
+            </div>
           ))}
         </div>
       )}

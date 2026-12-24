@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24o — Analisis ortu: kelompok per materi/dimensi (tipeMateri)
+
+- Snapshot per butir menyertakan **`tipeMateri`** dari soal kuis (Bilangan / Geometri… · Pemahaman Tekstual…).
+- Portal + pratinjau LMS: dalam tab mapel, soal dikelompokkan menurut materi; urutan kanonis MATERI_TKA.
+- Snapshot lama tanpa `tipeMateri` → grup «Lainnya / belum dilabeli» — **publish ulang** analisis.
+- File LMS: `types/tkaAnalisisOrtu.ts`, `lib/tkaAnalisisOrtu.ts`, `AnalisisOrtuPratinjauModal.tsx`. Portal: `tryout-tka.html`.
+- Deploy: hosting LMS + portal.
+
 ## 2026-12-24n — Rekap TKA: hapus banner petunjuk manual di header
 
 - Kotak kuning «Nilai akhir berasal dari kuis LMS… Try Out I & II terkunci…» di atas filter tahap/kelas **dihapus** (tidak diperlukan penyusun; memadati header).

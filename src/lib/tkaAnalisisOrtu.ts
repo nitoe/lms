@@ -378,6 +378,9 @@ export async function bangunMapelAnalisisOrtu(input: {
       soalId: s.id,
       tipe: s.tipe,
       teksSoal,
+      ...(s.tipeMateri && String(s.tipeMateri).trim()
+        ? { tipeMateri: String(s.tipeMateri).trim() }
+        : {}),
       ...(stimulus ? { stimulus } : {}),
       ...(stimulusHtml ? { stimulusHtml } : {}),
       ...(gambarIdSoal ? { gambarId: gambarIdSoal } : {}),
