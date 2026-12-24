@@ -1,3 +1,14 @@
+## §Kuis.PerbaruiDariBank — tarik konten bank ke snapshot kuis (2026-12-24k)
+
+1. **Snapshot tetap sumber kebenaran attempt.** Jangan sinkron otomatis saat buka Atur kuis; hanya aksi eksplisit «Dari bank» / «Perbarui semua dari bank».
+2. **Cocokkan** `sumberPaketId` + `sumberSoalId` (fallback: `sumberSoalId` di semua paket ruang). Paket draf tetap boleh dibaca untuk tarik konten.
+3. **Pertahankan** `id` soal di `lms_kuis.soal` (pemetaan jawaban), `poin` yang diatur guru, jejak `sumber*`.
+4. **Timpa** seluruh field konten dari bank lewat `perbaruiKontenDariBank` (`susunKuis.ts`) — deep clone, bukan merge field per field yang mudah lupa stimulus/gambarId.
+5. **Jangan ganti id** snapshot. Bila kunci berubah setelah siswa mengerjakan → Hitung ulang nilai (CF), bukan menghapus jawaban.
+6. **UI:** pratinjau menampilkan snapshot kuis (`StimulusSoal` + `SoalTampil`); tombol perbarui ada di baris soal dan di modal pratinjau.
+7. Setelah simpan + kunci/stimulus berubah: publish ulang analisis ortu bila dipakai.
+8. Acuan: `KuisDetail.tsx`, `perbaruiKontenDariBank`, `temukanSoalBank`, ANTIREGRESI §Kuis.HitungUlangNilai.
+
 ## §Tka.AnalisisOrtu.GambarId — tabel TKA sering berupa gambar (2026-12-24i)
 
 1. Impor tka2026: `stimulusImage` → `lms_gambar` → `gambarId`. Tabel numerasi = gambar, bukan HTML.

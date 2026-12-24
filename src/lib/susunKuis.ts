@@ -35,6 +35,67 @@ export function snapshotSoal(
   }
 }
 
+
+/**
+ * Timpa konten snapshot kuis dari soal bank terbaru.
+ *
+ * Dipertahankan (stabilitas attempt & skor):
+ * - `id` soal di dokumen kuis (pemetaan `lms_jawaban.jawaban[soalId]`)
+ * - `poin` yang sudah diatur di Atur kuis
+ * - jejak `sumberPaketId` / `sumberSoalId` / `sumberPaketJudul` / `sumberMapel`
+ *   (sumberSoalId & judul paket bisa diperbarui bila paket meta diberikan)
+ *
+ * Diganti: seluruh field konten dari bank (teks, stimulus, gambarId, opsi, kunci,
+ * pembahasan, media, field TKA, tipe, dll.).
+ *
+ * ANTIREGRESI §Kuis.PerbaruiDariBank — jangan ganti id snapshot; sinkron hanya eksplisit.
+ */
+export function perbaruiKontenDariBank(
+  kuisSoal: SoalKuis,
+  bankSoal: Soal,
+  paket?: Pick<PaketSoal, 'id' | 'judul'> & { mapel?: string },
+): SoalKuis {
+  const salin = JSON.parse(JSON.stringify(bankSoal)) as Soal
+  const out: SoalKuis = {
+    ...salin,
+    id: kuisSoal.id,
+    poin: typeof kuisSoal.poin === 'number' && kuisSoal.poin >= 0 ? kuisSoal.poin : (typeof salin.poin === 'number' ? salin.poin : 1),
+    sumberPaketId: paket?.id ?? kuisSoal.sumberPaketId,
+    sumberSoalId: kuisSoal.sumberSoalId || bankSoal.id,
+    sumberPaketJudul: paket?.judul ?? kuisSoal.sumberPaketJudul,
+  }
+  const mapel = paket?.mapel ?? kuisSoal.sumberMapel
+  if (mapel) out.sumberMapel = mapel
+  return out
+}
+
+/**
+ * Cari soal bank yang cocok dengan jejak sumber snapshot kuis.
+ * 1) sumberPaketId + sumberSoalId (atau id snapshot)
+ * 2) fallback: sumberSoalId / id di semua paket
+ */
+export function temukanSoalBank(
+  kuisSoal: SoalKuis,
+  paketList: PaketSoal[],
+): { paket: PaketSoal; soal: Soal } | null {
+  const sid = String(kuisSoal.sumberSoalId || kuisSoal.id || '').trim()
+  if (!sid) return null
+
+  if (kuisSoal.sumberPaketId) {
+    const pk = paketList.find((p) => p.id === kuisSoal.sumberPaketId)
+    if (pk) {
+      const s = (pk.soal ?? []).find((x) => x.id === sid)
+      if (s) return { paket: pk, soal: s }
+    }
+  }
+
+  for (const pk of paketList) {
+    const s = (pk.soal ?? []).find((x) => x.id === sid)
+    if (s) return { paket: pk, soal: s }
+  }
+  return null
+}
+
 export type KandidatSoal = {
   soal: Soal
   paket: Pick<PaketSoal, 'id' | 'judul'> & { mapel?: string }

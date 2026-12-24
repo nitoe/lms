@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { daftarPaketUntukKuis, updateKuis } from '../lib/kuis'
-import { hitungRingkasanKuis, snapshotSoal } from '../lib/susunKuis'
+import { hitungRingkasanKuis, snapshotSoal, perbaruiKontenDariBank, temukanSoalBank } from '../lib/susunKuis'
 import { adalahMapelGabungan } from '../lib/lombaAkses'
 import { teksPolos } from '../lib/html'
 import type { JenisPenilaianKuis, KuisLms, ModePelaksanaanKuis, SoalKuis, TahapTryOutTka } from '../types/kuis'
@@ -20,6 +20,8 @@ import { klasifikasiDomainTkaDenganAi } from '../lib/domainTkaAi'
 import { useAuth } from '../context/AuthContext'
 import PilihSoalManual, { type PilihanSoalRef } from './soal/PilihSoalManual'
 import SoalGandaDialog from './soal/SoalGandaDialog'
+import SoalTampil from './soal/SoalTampil'
+import StimulusSoal, { punyaStimulus } from './soal/StimulusSoal'
 import { sidikJariSoal } from '../lib/soalGanda'
 import '../styles/soal.css'
 
@@ -82,6 +84,9 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
   const [paketIdsTambah, setPaketIdsTambah] = useState<string[]>([])
   const [pilihanTambah, setPilihanTambah] = useState<PilihanSoalRef[]>([])
   const [loadingPaket, setLoadingPaket] = useState(false)
+  /** Indeks soal di array `soal` yang sedang dipratinjau (null = modal tertutup). */
+  const [pratinjauIdx, setPratinjauIdx] = useState<number | null>(null)
+  const [busyPerbarui, setBusyPerbarui] = useState(false)
   /** TKA: nilai tidak masuk rapor/Penilaian — sembunyikan blok Penilaian & TP (ANTIREGRESI §91). */
   const { user } = useAuth()
   const isTka = adalahMapelTka(kuis.mapel)
@@ -175,6 +180,120 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
     setSoal((prev) => prev.filter((_, i) => i !== idx))
   }
 
+  /** Muat paket bank (siap + draf) sekali; dipakai pratinjau sumber & perbarui konten. */
+  async function pastikanPaketBank(): Promise<PaketSoal[]> {
+    if (paketSiap.length > 0) return paketSiap
+    setLoadingPaket(true)
+    try {
+      // Sertakan semua status: soal bisa dari paket yang kini draf lagi; tetap boleh tarik konten.
+      const list = await daftarPaketUntukKuis(kuis)
+      setPaketSiap(list)
+      return list
+    } finally {
+      setLoadingPaket(false)
+    }
+  }
+
+  /**
+   * Timpa konten satu butir dari bank (sumberPaketId + sumberSoalId).
+   * id snapshot & poin dipertahankan. Tidak auto-simpan — guru klik Simpan perubahan.
+   */
+  async function perbaruiSatuDariBank(idx: number) {
+    const s = soal[idx]
+    if (!s) return
+    if (!s.sumberSoalId && !s.sumberPaketId) {
+      setInfo('Soal ini tidak punya jejak sumber bank (mungkin dibuat di luar alur bank).')
+      return
+    }
+    const ok = confirm(
+      'Perbarui konten soal ini dari bank?\n\n' +
+        'Teks, stimulus, gambar, opsi, dan kunci diganti dari versi bank terbaru.\n' +
+        'Nomor/id di kuis dan poin tetap.\n\n' +
+        'Jawaban siswa lama tetap tersimpan; bila kunci berubah, gunakan Hitung ulang nilai di tab Hasil.',
+    )
+    if (!ok) return
+    setBusyPerbarui(true)
+    setError('')
+    setInfo('')
+    try {
+      const list = await pastikanPaketBank()
+      const ketemu = temukanSoalBank(s, list)
+      if (!ketemu) {
+        setError(
+          'Soal sumber tidak ditemukan di bank (paket dihapus / id berubah). ' +
+            'Perbarui manual lewat Hapus + Tambah dari bank, atau edit di bank dulu.',
+        )
+        return
+      }
+      const baru = perbaruiKontenDariBank(s, ketemu.soal, {
+        id: ketemu.paket.id,
+        judul: ketemu.paket.judul || 'Paket',
+        mapel: ketemu.paket.mapel,
+      })
+      setSoal((prev) => {
+        const next = [...prev]
+        next[idx] = baru
+        return next
+      })
+      setInfo('Konten soal diperbarui dari bank. Jangan lupa Simpan perubahan.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memperbarui dari bank.')
+    } finally {
+      setBusyPerbarui(false)
+    }
+  }
+
+  /**
+   * Massal: semua butir yang punya jejak sumber dan masih ada di bank.
+   */
+  async function perbaruiSemuaDariBank() {
+    const punyaSumber = soal.filter((s) => s.sumberSoalId || s.sumberPaketId)
+    if (punyaSumber.length === 0) {
+      setInfo('Tidak ada soal dengan jejak sumber bank.')
+      return
+    }
+    const ok = confirm(
+      `Perbarui konten ${punyaSumber.length} soal dari bank?\n\n` +
+        'Hanya butir yang masih ditemukan di paket sumber yang diganti.\n' +
+        'Id snapshot & poin per butir dipertahankan.\n\n' +
+        'Setelah simpan: bila kunci berubah dan sudah ada attempt, jalankan Hitung ulang nilai.',
+    )
+    if (!ok) return
+    setBusyPerbarui(true)
+    setError('')
+    setInfo('')
+    try {
+      const list = await pastikanPaketBank()
+      let n = 0
+      let tidakKetemu = 0
+      const next = soal.map((s) => {
+        if (!s.sumberSoalId && !s.sumberPaketId) return s
+        const ketemu = temukanSoalBank(s, list)
+        if (!ketemu) {
+          tidakKetemu += 1
+          return s
+        }
+        n += 1
+        return perbaruiKontenDariBank(s, ketemu.soal, {
+          id: ketemu.paket.id,
+          judul: ketemu.paket.judul || 'Paket',
+          mapel: ketemu.paket.mapel,
+        })
+      })
+      setSoal(next)
+      const ekstra = tidakKetemu ? `; ${tidakKetemu} tidak ditemukan di bank` : ''
+      setInfo(
+        n > 0
+          ? `${n} soal diperbarui dari bank${ekstra}. Jangan lupa Simpan perubahan.`
+          : `Tidak ada soal yang diperbarui${ekstra}.`,
+      )
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memperbarui dari bank.')
+    } finally {
+      setBusyPerbarui(false)
+    }
+  }
+
   async function bukaTambahDariBank() {
     setError('')
     setInfo('')
@@ -184,13 +303,15 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
     try {
       let list = paketSiap
       if (list.length === 0) {
-        list = (await daftarPaketUntukKuis(kuis)).filter((p) => p.status === 'siap' && (p.soal?.length ?? 0) > 0)
+        // Cache semua paket (siap+draf) agar «Perbarui dari bank» bisa menemukan sumber draf.
+        list = await daftarPaketUntukKuis(kuis)
         setPaketSiap(list)
       }
+      const siap = list.filter((p) => p.status === 'siap' && (p.soal?.length ?? 0) > 0)
       // Prefill paket yang sudah jadi sumber kuis (jika masih siap)
-      const pre = sumberPaketIds.filter((id) => list.some((p) => p.id === id)).slice(0, BATAS_PAKET_SUMBER)
+      const pre = sumberPaketIds.filter((id) => siap.some((p) => p.id === id)).slice(0, BATAS_PAKET_SUMBER)
       setPaketIdsTambah(pre)
-      if (!list.length) {
+      if (!siap.length) {
         setInfo('Belum ada paket berstatus «siap» di bank untuk ruang ini.')
       }
     } catch (e) {
@@ -822,6 +943,15 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
             <button
               type="button"
               className="lms-btn-secondary text-xs"
+              disabled={busy || busyPerbarui || soal.length === 0}
+              onClick={() => void perbaruiSemuaDariBank()}
+              title="Tarik konten terbaru dari bank untuk semua soal yang punya jejak sumber"
+            >
+              {busyPerbarui ? 'Memperbarui…' : 'Perbarui semua dari bank'}
+            </button>
+            <button
+              type="button"
+              className="lms-btn-secondary text-xs"
               disabled={busy || soal.length < 2}
               onClick={() => setDialogGanda(true)}
               title="Cari dan hapus soal yang isinya sama"
@@ -909,6 +1039,23 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
                           </div>
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                            onClick={() => setPratinjauIdx(idxAsli)}
+                            title="Pratinjau soal seperti di kuis"
+                          >
+                            Pratinjau
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-lg border border-sky-200 px-2 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50"
+                            disabled={busyPerbarui || busy}
+                            onClick={() => void perbaruiSatuDariBank(idxAsli)}
+                            title="Tarik konten terbaru dari bank (stimulus, gambar, opsi, kunci)"
+                          >
+                            Dari bank
+                          </button>
                           <label className="flex items-center gap-1 text-xs text-slate-600">
                             Poin
                             <input
@@ -1008,20 +1155,20 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
               {loadingPaket && (
                 <p className="text-sm text-slate-600">Memuat paket siap…</p>
               )}
-              {!loadingPaket && paketSiap.length === 0 && (
+              {!loadingPaket && paketSiap.filter((p) => p.status === 'siap' && (p.soal?.length ?? 0) > 0).length === 0 && (
                 <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
                   Belum ada paket berstatus «siap» untuk ruang ini. Buat dan tandai siap di Bank
                   soal terlebih dahulu.
                 </div>
               )}
-              {!loadingPaket && paketSiap.length > 0 && (
+              {!loadingPaket && paketSiap.some((p) => p.status === 'siap' && (p.soal?.length ?? 0) > 0) && (
                 <>
                   <div>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Pilih paket sumber
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {paketSiap.map((p) => {
+                      {paketSiap.filter((p) => p.status === 'siap' && (p.soal?.length ?? 0) > 0).map((p) => {
                         const aktif = paketIdsTambah.includes(p.id)
                         const n = p.soal?.length ?? 0
                         return (
@@ -1093,6 +1240,72 @@ export default function KuisDetail({ kuis, onUpdated }: Props) {
                 </button>
               </div>
             </footer>
+          </div>
+        </div>
+      )}
+
+      {pratinjauIdx != null && soal[pratinjauIdx] && (
+        <div
+          className="soal-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau soal kuis"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPratinjauIdx(null)
+          }}
+        >
+          <div className="soal-modal-kotak soal-modal-kotak--lebar">
+            <header className="soal-modal-kepala">
+              <div className="min-w-0">
+                <p className="soal-modal-sub">Snapshot di kuis ini</p>
+                <h2 className="truncate text-base font-bold text-slate-900">
+                  Pratinjau soal {pratinjauIdx + 1}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {NAMA_TIPE[soal[pratinjauIdx].tipe]}
+                  {soal[pratinjauIdx].sumberPaketJudul
+                    ? ` · sumber: ${soal[pratinjauIdx].sumberPaketJudul}`
+                    : ''}
+                  {' · '}
+                  poin {soal[pratinjauIdx].poin}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="lms-btn-secondary text-xs"
+                  disabled={busyPerbarui || busy}
+                  onClick={() => void perbaruiSatuDariBank(pratinjauIdx)}
+                >
+                  Perbarui dari bank
+                </button>
+                <button
+                  type="button"
+                  className="lms-btn-secondary text-xs"
+                  onClick={() => setPratinjauIdx(null)}
+                >
+                  Tutup
+                </button>
+              </div>
+            </header>
+            <div className="soal-modal-badan space-y-4 overflow-y-auto">
+              {punyaStimulus(soal[pratinjauIdx]) && (
+                <StimulusSoal soal={soal[pratinjauIdx]} />
+              )}
+              <SoalTampil
+                soal={soal[pratinjauIdx]}
+                nomor={pratinjauIdx + 1}
+                jawaban={undefined}
+                onJawab={() => {}}
+                seed={`pratinjau-${soal[pratinjauIdx].id}`}
+                tanpaStimulus
+              />
+              <p className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                Ini isi <strong>snapshot di kuis</strong>, bukan bank secara langsung. Setelah
+                mengedit bank, klik «Perbarui dari bank» lalu «Simpan perubahan». Bila kunci
+                berubah dan siswa sudah mengerjakan, jalankan Hitung ulang nilai di tab Hasil.
+              </p>
+            </div>
           </div>
         </div>
       )}

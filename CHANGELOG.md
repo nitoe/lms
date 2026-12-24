@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24k — Atur kuis: pratinjau soal + perbarui konten dari bank
+
+- **Masalah:** Atur kuis hanya bisa ubah identitas/jadwal/token/poin. Tidak ada pratinjau isi snapshot, tidak ada cara menarik perbaikan bank (mis. hapus URL ibb di stimulus) ke kuis yang sudah disusun. Analisis ortu tetap menampilkan thumbnail rusak.
+- **Pratinjau:** tombol per butir → modal stimulus + `SoalTampil` (snapshot kuis, bukan bank live).
+- **Perbarui dari bank (per butir & massal):** cocokkan `sumberPaketId` + `sumberSoalId`; timpa konten (teks, stimulus, gambarId, opsi, kunci, media, field TKA); **pertahankan** `id` snapshot, `poin`, jejak sumber. Tidak auto-simpan — guru klik Simpan perubahan.
+- **Stabilitas skor:** id soal di kuis tidak diganti (pemetaan `lms_jawaban`); bila kunci berubah setelah attempt, tetap lewat Hitung ulang nilai.
+- File: `src/lib/susunKuis.ts` (`perbaruiKontenDariBank`, `temukanSoalBank`), `src/components/KuisDetail.tsx`.
+- Deploy: hosting LMS. Setelah perbarui + simpan: publish ulang analisis ortu bila dipakai.
+- Antiregresi: §Kuis.PerbaruiDariBank.
+
 ## 2026-12-24j — Fix build TS analisis ortu
 
 - `AnalisisOrtuPratinjauTombol`: `bangunDariAttempt` async + `mapelTka` cast `MapelTkaNama`.
