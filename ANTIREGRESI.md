@@ -1,3 +1,11 @@
+## §Tka.AnalisisOrtu.Media — tabel & gambar di snapshot ortu (2026-12-24f)
+
+1. `stimulusHtml` = sanitasi tabel (+ img https/data). Jangan hanya teks polos untuk TKA numerasi.
+2. `gambarId` bank → `ambilGambar` → `gambarDataUrl` di snapshot (portal tidak baca `lms_gambar`).
+3. Batas ukuran data URL per gambar; melebihi → gambar dilewati (teks tetap).
+4. Publish ulang setelah upgrade agar snapshot lama terisi media.
+5. Acuan: `bersihHtmlStimulusOrtu`, `bangunMapelAnalisisOrtu` (async), modal + portal.
+
 ## §Tka.AnalisisOrtu.Stimulus — bacaan ikut snapshot (2026-12-24e)
 
 1. Field `stimulus` (HTML bank) di-teks-polos ke `SoalAnalisisOrtu.stimulus`.

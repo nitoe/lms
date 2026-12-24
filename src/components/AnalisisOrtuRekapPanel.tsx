@@ -131,7 +131,7 @@ export default function AnalisisOrtuRekapPanel({
         setBusy(false)
         return
       }
-      const built = bangunDokAnalisisOrtu({
+      const built = await bangunDokAnalisisOrtu({
         kelas: siswaAktif.kelas,
         tahap,
         siswaId: siswaAktif.siswaId,
@@ -157,7 +157,7 @@ export default function AnalisisOrtuRekapPanel({
     try {
       const mapelInput = await kumpulkanMapelInput(siswaAktif)
       if (!mapelInput.length) throw new Error('Tidak ada jawaban LMS untuk disimpan.')
-      const built = bangunDokAnalisisOrtu({
+      const built = await bangunDokAnalisisOrtu({
         kelas: siswaAktif.kelas,
         tahap,
         siswaId: siswaAktif.siswaId,
@@ -184,7 +184,7 @@ export default function AnalisisOrtuRekapPanel({
     try {
       const mapelInput = await kumpulkanMapelInput(siswaAktif)
       if (!mapelInput.length) throw new Error('Tidak ada jawaban LMS untuk dipublikasikan.')
-      const built = bangunDokAnalisisOrtu({
+      const built = await bangunDokAnalisisOrtu({
         kelas: siswaAktif.kelas,
         tahap,
         siswaId: siswaAktif.siswaId,
@@ -250,7 +250,7 @@ export default function AnalisisOrtuRekapPanel({
             skip++
             continue
           }
-          const built = bangunDokAnalisisOrtu({
+          const built = await bangunDokAnalisisOrtu({
             kelas: s.kelas,
             tahap,
             siswaId: s.siswaId,

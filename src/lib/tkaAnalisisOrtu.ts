@@ -4,9 +4,12 @@
  * - Pratinjau: bangun di memori (tanpa tulis Firestore).
  * - Draf / published: tulis ke lms_tka_analisis_ortu.
  * - Mapel digabung (publish BI tidak menghapus MTK yang sudah ada).
+ * - Stimulus: HTML aman (tabel) + teks polos; gambar soal dari lms_gambar → data URL
+ *   (portal tidak bisa baca lms_gambar).
  *
  * ANTIREGRESI §Tka.AnalisisOrtu — snapshot stabil; nomor soal = urutanCetakSoal.
  */
+import DOMPurify from 'dompurify'
 import {
   collection,
   doc,
@@ -23,7 +26,8 @@ import {
   teksJawabanAnalisis,
   teksKunciAnalisis,
 } from './exportAnalisisKuis'
-import { teksPolos } from './html'
+import { ambilGambar } from './gambar'
+import { bersihHtmlStimulus, teksPolos } from './html'
 import { skorKe100, type JawabanKuis } from './jawabanKuis'
 import { urutanCetakSoal } from './urutanCetakSoal'
 import type { SoalKuis, TahapTryOutTka } from '../types/kuis'
@@ -46,6 +50,8 @@ const MAPEL_TKA_KE_ORTU: Record<MapelTkaNama, MapelOrtuTka> = {
 
 const BATAS_TEKS_SOAL = 480
 const BATAS_STIMULUS = 1600
+/** Data URL gambar soal per butir — jaga total dokumen < 1 MiB. */
+const BATAS_GAMBAR_DATA_URL = 180_000
 
 function potongTeks(s: string, maks: number): string {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -56,11 +62,62 @@ function potongTeks(s: string, maks: number): string {
 }
 
 /**
+ * Stimulus untuk ortu: tabel + img (src https / data:) agar bacaan numerasi & ilustrasi
+ * di dalam stimulus HTML tetap tampil. Tanpa style/script/event.
+ */
+export function bersihHtmlStimulusOrtu(html: string | undefined): string {
+  if (!html) return ''
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [
+      'p',
+      'br',
+      'strong',
+      'b',
+      'em',
+      'i',
+      'u',
+      's',
+      'sub',
+      'sup',
+      'ul',
+      'ol',
+      'li',
+      'span',
+      'table',
+      'thead',
+      'tbody',
+      'tfoot',
+      'tr',
+      'th',
+      'td',
+      'caption',
+      'img',
+    ],
+    ALLOWED_ATTR: [
+      'colspan',
+      'rowspan',
+      'scope',
+      'dir',
+      'lang',
+      'src',
+      'alt',
+      'width',
+      'height',
+      'loading',
+      'referrerpolicy',
+    ],
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|data):)/i,
+  })
+}
+
+/**
  * Tentukan status butir dari detail jawaban + skor.
  * Pola selaras exportAnalisisKuis (StatusHasilSoal) tapi enum ringkas untuk ortu.
  */
 export function statusSoalDariDetail(
-  detail: { benar?: boolean; skor?: number; butuhManual?: boolean; dinilaiManual?: boolean } | undefined,
+  detail:
+    | { benar?: boolean; skor?: number; butuhManual?: boolean; dinilaiManual?: boolean }
+    | undefined,
   skorMaks: number,
   jawabAda: boolean,
 ): StatusSoalAnalisisOrtu {
@@ -86,19 +143,30 @@ export function statusSoalDariDetail(
   return 'sebagian'
 }
 
+async function resolveGambarDataUrl(gambarId: string | undefined): Promise<string | undefined> {
+  if (!gambarId) return undefined
+  try {
+    const data = await ambilGambar(gambarId)
+    if (!data || typeof data !== 'string') return undefined
+    if (!data.startsWith('data:image/')) return undefined
+    if (data.length > BATAS_GAMBAR_DATA_URL) return undefined
+    return data
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Bangun analisis satu mapel dari attempt + daftar soal kuis.
- * Tidak menulis Firestore — aman untuk pratinjau.
+ * Async: resolve gambarId → data URL. Tidak menulis Firestore.
  */
-export function bangunMapelAnalisisOrtu(input: {
+export async function bangunMapelAnalisisOrtu(input: {
   mapelOrtu: MapelOrtuTka
   jawaban: JawabanKuis
   soalList: SoalKuis[]
-}): MapelAnalisisOrtu {
+}): Promise<MapelAnalisisOrtu> {
   const { mapelOrtu, jawaban, soalList } = input
-  const detailById = new Map(
-    (jawaban.detail ?? []).map((d) => [d.soalId, d]),
-  )
+  const detailById = new Map((jawaban.detail ?? []).map((d) => [d.soalId, d]))
   const jawabMap = jawaban.jawaban ?? {}
 
   const urutan = urutanCetakSoal(soalList)
@@ -116,12 +184,25 @@ export function bangunMapelAnalisisOrtu(input: {
     const status = statusSoalDariDetail(d, skorMaks, jawabAda)
 
     const teksSoal = potongTeks(teksPolos(s.teks), BATAS_TEKS_SOAL)
+
+    // Stimulus: HTML (tabel/img) + teks polos ringkas
+    const stimulusHtmlRaw = s.stimulus ? bersihHtmlStimulusOrtu(s.stimulus) : ''
+    // Fallback tabel-only sanitizer bila ortu-sanitize kosong tapi stimulus ada
+    const stimulusHtml =
+      stimulusHtmlRaw ||
+      (s.stimulus ? bersihHtmlStimulus(s.stimulus) : '') ||
+      undefined
     const stimulusRaw = s.stimulus ? teksPolos(s.stimulus) : ''
     const stimulus = stimulusRaw ? potongTeks(stimulusRaw, BATAS_STIMULUS) : undefined
+
     const jawabTeks = teksJawabanAnalisis(s, jawabRaw)
     const kunciTeks = teksKunciAnalisis(s) || '—'
     const pembahasanRaw = s.pembahasan ? teksPolos(s.pembahasan) : ''
     const pembahasan = pembahasanRaw ? potongTeks(pembahasanRaw, 800) : undefined
+
+    const gambarDataUrl = await resolveGambarDataUrl(
+      (s as { gambarId?: string }).gambarId,
+    )
 
     soalOut.push({
       no,
@@ -129,6 +210,8 @@ export function bangunMapelAnalisisOrtu(input: {
       tipe: s.tipe,
       teksSoal,
       ...(stimulus ? { stimulus } : {}),
+      ...(stimulusHtml ? { stimulusHtml } : {}),
+      ...(gambarDataUrl ? { gambarDataUrl } : {}),
       jawabTeks,
       kunciTeks,
       status,
@@ -156,9 +239,9 @@ export function bangunMapelAnalisisOrtu(input: {
 
 /**
  * Bangun dokumen lengkap di memori (pratinjau / sebelum simpan).
- * `mapelInput` = daftar mapel yang sudah punya jawaban + soal.
+ * Async karena resolve gambar.
  */
-export function bangunDokAnalisisOrtu(input: {
+export async function bangunDokAnalisisOrtu(input: {
   kelas: string
   tahap: TahapTryOutTka
   siswaId: string
@@ -170,7 +253,7 @@ export function bangunDokAnalisisOrtu(input: {
   }>
   status?: 'draf' | 'published'
   catatanGuru?: string
-}): TkaAnalisisOrtuDok {
+}): Promise<TkaAnalisisOrtuDok> {
   const kelas = String(input.kelas).toUpperCase()
   const id = idTkaAnalisisOrtu(kelas, input.tahap, input.siswaId)
   const mapel: Partial<Record<MapelOrtuTka, MapelAnalisisOrtu>> = {}
@@ -178,7 +261,7 @@ export function bangunDokAnalisisOrtu(input: {
   for (const m of input.mapelInput) {
     const kunci = MAPEL_TKA_KE_ORTU[m.mapelTka]
     if (!kunci) continue
-    mapel[kunci] = bangunMapelAnalisisOrtu({
+    mapel[kunci] = await bangunMapelAnalisisOrtu({
       mapelOrtu: kunci,
       jawaban: m.jawaban,
       soalList: m.soalList,
@@ -225,38 +308,54 @@ export async function daftarAnalisisOrtuKelas(
   )
   const snap = await getDocs(q)
   let list = snap.docs.map((d) => dariDokAnalisis(d.id, d.data() as DocumentData))
-  if (opsi?.hanyaPublished) {
-    list = list.filter((x) => x.published)
-  }
-  list.sort((a, b) => (a.siswaNama || '').localeCompare(b.siswaNama || '', 'id'))
+  if (opsi?.hanyaPublished) list = list.filter((x) => x.published)
   return list
 }
 
+function dariDokAnalisis(id: string, data: DocumentData): TkaAnalisisOrtuDok {
+  return {
+    id,
+    kelas: String(data.kelas ?? ''),
+    tahap: data.tahap as TahapTryOutTka,
+    siswaId: String(data.siswaId ?? ''),
+    siswaNama: String(data.siswaNama ?? ''),
+    status: data.status === 'published' ? 'published' : 'draf',
+    published: data.published === true || data.status === 'published',
+    publishedAt: data.publishedAt,
+    publishedBy: data.publishedBy,
+    publishedByNama: data.publishedByNama,
+    mapel: (data.mapel as TkaAnalisisOrtuDok['mapel']) || {},
+    catatanGuru: data.catatanGuru ? String(data.catatanGuru) : undefined,
+    updatedAt: data.updatedAt,
+    createdAt: data.createdAt,
+  }
+}
+
 /**
- * Simpan draf atau publish satu siswa.
- * Mapel digabung dengan dokumen yang sudah ada agar publish satu mapel
- * tidak menghapus mapel lain (ANTIREGRESI §Tka.AnalisisOrtu.MergeMapel).
+ * Simpan / merge dokumen analisis.
+ * - Merge mapel: mapel baru menimpa kunci yang sama; mapel lain tetap.
+ * - status published → published=true + publishedAt.
+ * - status draf → published=false (tarik dari portal).
  */
 export async function simpanAnalisisOrtu(
   dok: TkaAnalisisOrtuDok,
   opsi: { status: 'draf' | 'published' },
 ): Promise<TkaAnalisisOrtuDok> {
-  const user = auth.currentUser
-  const status = opsi.status
-  const published = status === 'published'
-  const ref = doc(db, 'lms_tka_analisis_ortu', dok.id)
-
-  // Gabung mapel dengan yang sudah tersimpan
+  const uid = auth.currentUser?.uid
+  if (!uid) throw new Error('Belum login.')
+  const id = dok.id || idTkaAnalisisOrtu(dok.kelas, dok.tahap, dok.siswaId)
+  const ref = doc(db, 'lms_tka_analisis_ortu', id)
   const existing = await getDoc(ref)
+  const prev = existing.exists() ? (existing.data() as DocumentData) : null
+
   const mapelGabung: Partial<Record<MapelOrtuTka, MapelAnalisisOrtu>> = {
-    ...((existing.exists()
-      ? (existing.data() as DocumentData).mapel
-      : {}) as Partial<Record<MapelOrtuTka, MapelAnalisisOrtu>>),
-    ...dok.mapel,
+    ...((prev?.mapel as Partial<Record<MapelOrtuTka, MapelAnalisisOrtu>>) || {}),
+    ...(dok.mapel || {}),
   }
 
+  const status = opsi.status
+  const published = status === 'published'
   const payload: Record<string, unknown> = {
-    id: dok.id,
     kelas: String(dok.kelas).toUpperCase(),
     tahap: dok.tahap,
     siswaId: dok.siswaId,
@@ -265,33 +364,31 @@ export async function simpanAnalisisOrtu(
     published,
     mapel: mapelGabung,
     updatedAt: serverTimestamp(),
+    updatedBy: uid,
   }
   if (dok.catatanGuru) payload.catatanGuru = dok.catatanGuru
+  if (!existing.exists()) payload.createdAt = serverTimestamp()
+
   if (published) {
     payload.publishedAt = serverTimestamp()
-    if (user) {
-      payload.publishedBy = user.uid
-      payload.publishedByNama = user.displayName || user.email || ''
-    }
+    payload.publishedBy = uid
+    payload.publishedByNama = dok.publishedByNama || auth.currentUser?.displayName || ''
   } else {
-    // Draf: jangan biarkan publishedAt menipu — status draf = belum portal
+    // Tarik: tetap simpan draf, hilangkan flag published
     payload.published = false
   }
 
   await setDoc(ref, payload, { merge: true })
-
   return {
     ...dok,
+    id,
     status,
     published,
     mapel: mapelGabung,
   }
 }
 
-/**
- * Tarik dari portal: status kembali draf, published=false.
- * Data mapel tetap (bisa dipublish ulang tanpa bangun ulang).
- */
+/** Tarik dari portal (status → draf, published false). Mapel tetap. */
 export async function tarikAnalisisOrtu(
   kelas: string,
   tahap: TahapTryOutTka,
@@ -307,33 +404,12 @@ export async function tarikAnalisisOrtu(
       status: 'draf',
       published: false,
       updatedAt: serverTimestamp(),
+      updatedBy: auth.currentUser?.uid || null,
     },
     { merge: true },
   )
 }
 
-function dariDokAnalisis(id: string, data: DocumentData): TkaAnalisisOrtuDok {
-  const status = data.status === 'published' ? 'published' : 'draf'
-  return {
-    id,
-    kelas: String(data.kelas ?? ''),
-    tahap: data.tahap as TahapTryOutTka,
-    siswaId: String(data.siswaId ?? ''),
-    siswaNama: String(data.siswaNama ?? ''),
-    status,
-    published: data.published === true || status === 'published',
-    publishedAt: data.publishedAt,
-    publishedBy: typeof data.publishedBy === 'string' ? data.publishedBy : undefined,
-    publishedByNama:
-      typeof data.publishedByNama === 'string' ? data.publishedByNama : undefined,
-    mapel: (data.mapel as TkaAnalisisOrtuDok['mapel']) ?? {},
-    catatanGuru: typeof data.catatanGuru === 'string' ? data.catatanGuru : undefined,
-    updatedAt: data.updatedAt,
-  }
-}
-
-/** Mapel TKA → kunci ortu (BI/MTK/IPA). */
-export function mapelTkaKeOrtu(mapel: string): MapelOrtuTka | null {
-  if (mapel in MAPEL_TKA_KE_ORTU) return MAPEL_TKA_KE_ORTU[mapel as MapelTkaNama]
-  return null
+export function mapelTkaKeOrtu(mapel: MapelTkaNama): MapelOrtuTka | null {
+  return MAPEL_TKA_KE_ORTU[mapel] ?? null
 }

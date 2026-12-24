@@ -54,7 +54,7 @@ export default function AnalisisOrtuPratinjauTombol({
   function bangunDariAttempt(): TkaAnalisisOrtuDok {
     const siswaId = jawaban.siswaId || jawaban.siswaUid || ''
     if (!siswaId) throw new Error('Siswa belum punya ID yang valid.')
-    return bangunDokAnalisisOrtu({
+    return await bangunDokAnalisisOrtu({
       kelas,
       tahap: tahap!,
       siswaId,

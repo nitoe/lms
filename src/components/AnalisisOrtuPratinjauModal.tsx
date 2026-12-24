@@ -87,14 +87,31 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
         </span>
       </div>
 
-      {s.stimulus ? (
+      {s.stimulusHtml || s.stimulus ? (
         <div className="mb-2 rounded-lg border border-slate-200 bg-slate-50/90 px-2.5 py-2">
           <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
             Bacaan / stimulus
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-            {s.stimulus}
-          </p>
+          {s.stimulusHtml ? (
+            <div
+              className="mt-0.5 text-sm leading-relaxed text-slate-700 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-1.5 [&_td]:py-0.5 [&_th]:border [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:px-1.5 [&_th]:py-0.5 [&_img]:max-h-48 [&_img]:max-w-full [&_img]:rounded"
+              dangerouslySetInnerHTML={{ __html: s.stimulusHtml }}
+            />
+          ) : (
+            <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+              {s.stimulus}
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {s.gambarDataUrl ? (
+        <div className="mb-2">
+          <img
+            src={s.gambarDataUrl}
+            alt={`Gambar soal ${s.no}`}
+            className="max-h-52 max-w-full rounded-lg border border-slate-200 object-contain"
+          />
         </div>
       ) : null}
 

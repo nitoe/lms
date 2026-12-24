@@ -32,10 +32,21 @@ export type SoalAnalisisOrtu = {
   /** Teks soal polos (dipotong bila sangat panjang). */
   teksSoal: string
   /**
-   * Stimulus / bacaan soal (teks polos), bila ada di bank.
-   * Dipotong bila sangat panjang agar snapshot tetap ringkas.
+   * Stimulus / bacaan soal (teks polos ringkas), bila ada.
+   * Untuk pencarian / fallback; tampilan utama pakai stimulusHtml.
    */
   stimulus?: string
+  /**
+   * Stimulus HTML aman (tabel, paragraf). Dari bersihHtmlStimulus / ortu.
+   * Portal & pratinjau merender ini agar tabel numerasi tampil utuh.
+   */
+  stimulusHtml?: string
+  /**
+   * Data URL gambar soal (dari lms_gambar via gambarId).
+   * Hanya diisi bila ukuran masih aman untuk dokumen Firestore.
+   * Portal tidak bisa baca lms_gambar langsung (rules guru/siswa).
+   */
+  gambarDataUrl?: string
   /** Jawaban siswa dalam bentuk teks terbaca. */
   jawabTeks: string
   /** Kunci jawaban dalam bentuk teks terbaca. */

@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24f — Analisis ortu: tabel stimulus + gambar soal
+
+- **Tabel** di stimulus (bacaan numerasi TKA) dirender sebagai HTML aman (`stimulusHtml`), bukan teks polos.
+- **Gambar soal** (`gambarId` → `lms_gambar`) di-resolve ke data URL dan disimpan di snapshot (`gambarDataUrl`) agar portal bisa menampilkan (rules `lms_gambar` tidak terbuka ke ortu).
+- Batas data URL ~180 KB/gambar agar dokumen tetap di bawah limit Firestore 1 MiB.
+- Img di dalam HTML stimulus (https/data) ikut diizinkan sanitizer ortu.
+- **Publish ulang** analisis agar snapshot lama mendapat tabel/gambar.
+- File: types+lib `tkaAnalisisOrtu`, modal pratinjau, tombol/rekap (await async), portal `tryout-tka.html`.
+- Deploy: hosting LMS + portal. Rules tidak berubah.
+
 ## 2026-12-24e — Analisis ortu: sertakan stimulus/bacaan di snapshot
 
 - Snapshot per soal kini memuat **stimulus** (bacaan) teks polos bila ada di bank, selain teks soal + pembahasan.
