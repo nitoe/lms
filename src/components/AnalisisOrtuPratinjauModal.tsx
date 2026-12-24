@@ -63,9 +63,7 @@ function BadgeStatus({ status }: { status: StatusSoalAnalisisOrtu }) {
 }
 
 function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
-  const bukaAwal =
-    s.status === 'salah' || s.status === 'sebagian' || s.status === 'kosong'
-  const [open, setOpen] = useState(bukaAwal)
+  // Rincian per soal selalu tampil. Lipat/buka hanya untuk kelompok materi/dimensi.
   const border =
     s.status === 'benar'
       ? 'border-l-emerald-500'
@@ -79,16 +77,7 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
     <article
       className={`rounded-xl border border-slate-200 border-l-4 ${border} bg-white p-3 shadow-sm`}
     >
-      <button
-        type="button"
-        className="mb-0 flex w-full flex-wrap items-center gap-2 text-left"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        title="Klik untuk buka/tutup rincian"
-      >
-        <span className="text-[10px] text-slate-400" aria-hidden>
-          {open ? '▼' : '▶'}
-        </span>
+      <div className="mb-0 flex w-full flex-wrap items-center gap-2 text-left">
         <span className="text-xs font-bold text-slate-500">No. {s.no}</span>
         <BadgeStatus status={s.status} />
         <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
@@ -102,87 +91,79 @@ function KartuSoal({ s }: { s: SoalAnalisisOrtu }) {
         <span className="ml-auto text-[11px] font-semibold tabular-nums text-slate-600">
           {s.skor}/{s.skorMaks}
         </span>
-      </button>
+      </div>
 
-      {!open ? (
-        <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-slate-500">
+      <div className="mt-2 space-y-2">
+        {s.stimulusHtml || s.stimulus ? (
+          <div className="mb-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/90 px-3 py-2.5">
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              Bacaan / stimulus
+            </p>
+            {s.stimulusHtml ? (
+              <div
+                className={
+                  'tka-an-stim text-[13.5px] leading-relaxed text-slate-800 ' +
+                  '[&_p]:mb-1.5 [&_p:last-child]:mb-0 ' +
+                  '[&_table]:my-2 [&_table]:w-full [&_table]:min-w-[16rem] [&_table]:border-collapse [&_table]:text-[12.5px] ' +
+                  '[&_th]:border [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold ' +
+                  '[&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 ' +
+                  '[&_img]:my-2 [&_img]:max-h-[220px] [&_img]:max-w-full [&_img]:rounded-lg'
+                }
+                dangerouslySetInnerHTML={{ __html: s.stimulusHtml }}
+              />
+            ) : (
+              <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-800">
+                {s.stimulus}
+              </p>
+            )}
+          </div>
+        ) : null}
+
+        {s.gambarDataUrl ? (
+          <div className="mb-1">
+            <img
+              src={s.gambarDataUrl}
+              alt={`Gambar soal ${s.no}`}
+              className="max-h-60 max-w-full rounded-lg border border-slate-200 object-contain"
+              loading="lazy"
+            />
+          </div>
+        ) : null}
+
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
           {s.teksSoal || '(tanpa teks)'}
         </p>
-      ) : null}
 
-      {open ? (
-        <div className="mt-2 space-y-2">
-          {s.stimulusHtml || s.stimulus ? (
-            <div className="mb-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50/90 px-3 py-2.5">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                Bacaan / stimulus
-              </p>
-              {s.stimulusHtml ? (
-                <div
-                  className={
-                    'tka-an-stim text-[13.5px] leading-relaxed text-slate-800 ' +
-                    '[&_p]:mb-1.5 [&_p:last-child]:mb-0 ' +
-                    '[&_table]:my-2 [&_table]:w-full [&_table]:min-w-[16rem] [&_table]:border-collapse [&_table]:text-[12.5px] ' +
-                    '[&_th]:border [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold ' +
-                    '[&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 ' +
-                    '[&_img]:my-2 [&_img]:max-h-[220px] [&_img]:max-w-full [&_img]:rounded-lg'
-                  }
-                  dangerouslySetInnerHTML={{ __html: s.stimulusHtml }}
-                />
-              ) : (
-                <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-800">
-                  {s.stimulus}
-                </p>
-              )}
-            </div>
-          ) : null}
-
-          {s.gambarDataUrl ? (
-            <div className="mb-1">
-              <img
-                src={s.gambarDataUrl}
-                alt={`Gambar soal ${s.no}`}
-                className="max-h-60 max-w-full rounded-lg border border-slate-200 object-contain"
-                loading="lazy"
-              />
-            </div>
-          ) : null}
-
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-            {s.teksSoal || '(tanpa teks)'}
-          </p>
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg bg-slate-50 px-2.5 py-2 ring-1 ring-slate-100">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                Jawaban ananda
-              </p>
-              <p className="mt-0.5 text-sm text-slate-800 whitespace-pre-wrap break-words">
-                {s.jawabTeks || '(kosong)'}
-              </p>
-            </div>
-            <div className="rounded-lg bg-muh-50/60 px-2.5 py-2 ring-1 ring-muh-100">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muh-700">
-                Kunci jawaban
-              </p>
-              <p className="mt-0.5 text-sm text-slate-800 whitespace-pre-wrap break-words">
-                {s.kunciTeks || '—'}
-              </p>
-            </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg bg-slate-50 px-2.5 py-2 ring-1 ring-slate-100">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              Jawaban ananda
+            </p>
+            <p className="mt-0.5 text-sm text-slate-800 whitespace-pre-wrap break-words">
+              {s.jawabTeks || '(kosong)'}
+            </p>
           </div>
-
-          {s.pembahasan ? (
-            <div className="mt-1 rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-2.5 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                Pembahasan
-              </p>
-              <p className="mt-0.5 text-sm leading-relaxed text-slate-700 whitespace-pre-wrap">
-                {s.pembahasan}
-              </p>
-            </div>
-          ) : null}
+          <div className="rounded-lg bg-muh-50/60 px-2.5 py-2 ring-1 ring-muh-100">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-muh-700">
+              Kunci jawaban
+            </p>
+            <p className="mt-0.5 text-sm text-slate-800 whitespace-pre-wrap break-words">
+              {s.kunciTeks || '—'}
+            </p>
+          </div>
         </div>
-      ) : null}
+
+        {s.pembahasan ? (
+          <div className="mt-1 rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-2.5 py-2">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              Pembahasan
+            </p>
+            <p className="mt-0.5 text-sm leading-relaxed text-slate-700 whitespace-pre-wrap">
+              {s.pembahasan}
+            </p>
+          </div>
+        ) : null}
+      </div>
     </article>
   )
 }

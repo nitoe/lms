@@ -1,3 +1,11 @@
+
+## § Analisis ortu — lipat hanya materi/dimensi (2026-12-24v)
+
+- **Jangan** menambahkan toggle buka/tutup pada kartu **per soal** di pratinjau LMS atau portal.
+- Lipat/buka hanya untuk **kelompok materi/dimensi** (`MateriGroup` / `.to-an-materi`).
+- Rincian soal (stimulus, teks, jawaban, kunci, pembahasan) selalu tampil agar orang tua tidak kehilangan konteks.
+- Tombol Buka semua / Tutup semua hanya memengaruhi kelompok materi.
+
 ## §Tka.AnalisisOrtu.BatchTarikPublish (2026-12-24t)
 
 1. Tarik batch: query published by kelas×tahap, bukan loop roster + muat per siswaId (format id bisa beda).

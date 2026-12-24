@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24v — Analisis ortu: lipat/buka hanya untuk materi/dimensi (bukan per soal)
+
+- Koreksi 2026-12-24u: fitur buka/tutup **hanya** pada kelompok **materi/dimensi** (elemen).
+- Rincian setiap butir soal (stimulus, teks, jawaban, kunci, pembahasan) **selalu tampil** — tidak lagi bisa dilipat per soal.
+- Portal: tombol «Buka semua» / «Tutup semua» mengatur kelompok materi saja.
+- File: `AnalisisOrtuPratinjauModal.tsx`, portal `tryout-tka.html`.
+
 ## 2026-12-24u — Analisis ortu: lipat/buka per soal & materi
 
 - Setiap butir soal bisa diklik untuk **buka/tutup** rincian (stimulus, teks, jawaban, kunci, pembahasan).
