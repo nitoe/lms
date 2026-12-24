@@ -1,3 +1,10 @@
+## §Tka.AnalisisOrtu.MateriJudul — materi dari judul paket (2026-12-24q)
+
+1. Bank TKA mengelompokkan lewat **paket per materi** (judul memuat Bilangan / Data / …); soal individual sering tanpa `tipeMateri`.
+2. Domain penilaian (`domain`) ≠ materi; domain khusus IPA yang sudah tidak aktif di TKA — jangan andalkan domain untuk group analisis BI/MTK.
+3. Snapshot analisis: soal → paket.tipeMateri → parse `sumberPaketJudul` / `paket.judul`.
+4. Publish ulang analisis cukup; tidak wajib perbarui konten kuis dari bank hanya demi label materi.
+
 ## §Tka.AnalisisOrtu.MateriPaket — fallback tipeMateri dari paket (2026-12-24p)
 
 1. Soal di kuis sering tanpa `tipeMateri` meski paket bank punya (kunci materi paket §86).

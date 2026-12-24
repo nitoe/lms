@@ -1,5 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24q — Analisis materi: fallback dari judul paket bank
+
+- Materi TKA sering **hanya di kategori/judul paket** («Bank Soal Paket 1 — Bilangan»), bukan di tiap soal; field `tipeMateri` paket kadang kosong.
+- Urutan isi `tipeMateri` snapshot analisis:
+  1. `soal.tipeMateri`
+  2. `paket.tipeMateri` (via sumberPaketId)
+  3. parse judul paket / `sumberPaketJudul` (label kanonis Bilangan, Geometri dan Pengukuran, Data, Pemahaman Tekstual, …)
+- Tidak perlu «Perbarui dari bank» hanya untuk materi — cukup **publish ulang analisis**.
+- File: `src/lib/tkaAnalisisOrtu.ts`.
+
 ## 2026-12-24p — Analisis ortu: materi dari paket + tarik analisis + header grup selalu
 
 - **Akar:** banyak soal kuis TKA tidak menyimpan `tipeMateri` per butir (materi di level **paket**). Snapshot tanpa materi → portal tidak menampilkan kelompok dimensi.

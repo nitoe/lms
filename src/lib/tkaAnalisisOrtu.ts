@@ -321,6 +321,47 @@ function teksSoalLengkapAnalisis(s: SoalKuis): string {
  * Materi dari paket sumber bila soal snapshot tidak menyimpan tipeMateri
  * (paket TKA sering mengunci materi di level paket — ANTIREGRESI §86).
  */
+
+/** Label materi kanonis TKA (selaras MATERI_TKA / filter bank). */
+const MATERI_TKA_KNOWN = [
+  'Geometri dan Pengukuran', // sebelum 'Data' / potongan pendek
+  'Pemahaman Tekstual',
+  'Pemahaman Inferensial',
+  'Evaluasi dan Apresiasi',
+  'Bilangan',
+  'Data',
+  'Pancaindra Manusia',
+  'Siklus Hidup dan Pelestarian Makhluk Hidup',
+  'Zat dan Wujudnya',
+  'Energi dan Perubahannya',
+  'Gaya dan Pengaruhnya',
+  'Bumi dan Pelestarian SDA',
+  'Sistem Organ Manusia',
+  'Ekosistem dan Lingkungan',
+  'Gelombang Bunyi dan Cahaya',
+  'Energi Alternatif',
+  'Bumi dan Antariksa',
+] as const
+
+/**
+ * Ambil materi dari judul paket / sumberPaketJudul
+ * (mis. «Bank Soal Paket 1 — Bilangan») bila field tipeMateri kosong.
+ */
+function materiDariJudulAtauTeks(teks?: string | null): string | undefined {
+  if (!teks) return undefined
+  const t = String(teks)
+  for (const m of MATERI_TKA_KNOWN) {
+    if (t.includes(m)) return m
+  }
+  // Pola «… — Materi» / «… - Materi»
+  const m = t.match(/\s[—–\-]\s*([^—–\-]+)\s*$/)
+  if (m?.[1]) {
+    const cand = m[1].trim()
+    if (cand.length >= 3 && cand.length <= 80) return cand
+  }
+  return undefined
+}
+
 async function petaMateriDariPaketSumber(
   soalList: SoalKuis[],
 ): Promise<Map<string, string>> {
@@ -338,7 +379,11 @@ async function petaMateriDariPaketSumber(
     ids.map(async (id) => {
       try {
         const p = await ambilPaket(id)
-        const m = p?.tipeMateri && String(p.tipeMateri).trim()
+        if (!p) return
+        const m =
+          (p.tipeMateri && String(p.tipeMateri).trim()) ||
+          materiDariJudulAtauTeks(p.judul) ||
+          undefined
         if (m) peta.set(id, m)
       } catch {
         /* paket terhapus / rules — abaikan */
@@ -410,7 +455,10 @@ export async function bangunMapelAnalisisOrtu(input: {
     const dariSoal = s.tipeMateri ? String(s.tipeMateri).trim() : ''
     const sidPaket = (s as { sumberPaketId?: string }).sumberPaketId
     const dariPaket = sidPaket ? materiPaket.get(String(sidPaket)) : undefined
-    const tipeMateriOut = dariSoal || dariPaket || undefined
+    const dariJudulSumber = materiDariJudulAtauTeks(
+      (s as { sumberPaketJudul?: string }).sumberPaketJudul,
+    )
+    const tipeMateriOut = dariSoal || dariPaket || dariJudulSumber || undefined
 
     soalOut.push({
       no,
