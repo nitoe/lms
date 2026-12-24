@@ -56,6 +56,7 @@ import PilihKonsensusAi from './PilihKonsensusAi'
 import StatusPenilaianAi from './StatusPenilaianAi'
 import { teksBiaya } from '../lib/kualitasAi'
 import KoreksiKunciKuisDialog from './KoreksiKunciKuisDialog'
+import AnalisisOrtuPratinjauTombol from './AnalisisOrtuPratinjauTombol'
 import { daftarKunciPg } from '../types/soal'
 
 type Props = {
@@ -831,7 +832,14 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
                 <div className="mt-1.5 flex justify-end">
                   <BadgeStatus perluManual={perluHeader} status={terpilih.status} />
                 </div>
-                <div className="mt-2 flex justify-end">
+                <div className="mt-2 flex flex-wrap justify-end gap-2">
+                  {adalahMapelTka(kuis.mapel) && kuis.tahapTryOutTka && terpilih.siswaId ? (
+                    <AnalisisOrtuPratinjauTombol
+                      kuis={kuis}
+                      jawaban={terpilih}
+                      kelasSiswa={terpilih.kelas || ''}
+                    />
+                  ) : null}
                   <button
                     type="button"
                     className="lms-btn-secondary text-xs"

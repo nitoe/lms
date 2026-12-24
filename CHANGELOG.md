@@ -1,5 +1,22 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24c — Portal ortu: tampilan analisis jawaban TKA per soal
+
+- Orang tua melihat blok **Analisis jawaban** di `tryout-tka.html` (portal) bila dokumen `lms_tka_analisis_ortu` published.
+- Loader `loadAnalisisTkaAnak` di portal `assets/firebase.js`.
+- Tidak mengubah kode LMS React pada rilis ini (Fase 1–3 sudah mencakup publish dari Hasil kuis).
+- **Deploy portal** setelah rules `lms_tka_analisis_ortu` aktif.
+- Antiregresi: §Tka.AnalisisOrtu (portal filter published).
+
+## 2026-12-24b — Analisis TKA ortu: simpan draf, publikasikan, tarik + rules
+
+- UI modal: Simpan draf, Publikasikan, Tarik, Lihat yang tersimpan; merge mapel; rules SDM01Penilaian.
+- Deploy: rules dulu, lalu hosting LMS.
+
+## 2026-12-24 — Fondasi + pratinjau analisis hasil TKA untuk orang tua
+
+- Types/lib snapshot, modal pratinjau, tombol di Hasil kuis TKA.
+
 ## 2026-12-17m — Ujian Sekolah: alur staf terisolasi (tertulis + praktik)
 
 - **Kartu bentuk** di dashboard US dapat diklik → hub khusus (bukan menu Tugas/Kuis kelas).

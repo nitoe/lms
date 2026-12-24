@@ -1,3 +1,15 @@
+## §Tka.AnalisisOrtu — snapshot analisis per-soal untuk portal orang tua (2026-12-24)
+
+1. **Koleksi:** `lms_tka_analisis_ortu/{KELAS}_{tahap}_{siswaId}` — satu dokumen per siswa × tahap.
+2. **Independen** dari skor/ranking (`lms_tka_hasil_ortu`).
+3. **Snapshot** stabil; nomor = `urutanCetakSoal`.
+4. **Status:** draf | published. Portal **hanya** tampilkan published (`loadAnalisisTkaAnak` menolak non-published).
+5. **Merge mapel** saat simpan dari LMS (satu mapel tidak menghapus mapel lain).
+6. **Rules:** write `tkaBolehPublishKelas`; read terbuka (filter client). Deploy dari SDM01Penilaian.
+7. **Portal:** `tryout-tka.html` blok Analisis jawaban; `assets/firebase.js` → `loadAnalisisTkaAnak`.
+8. **LMS:** modal pratinjau + simpan/publish di Hasil kuis TKA.
+9. Acuan: lib/types LMS `tkaAnalisisOrtu`, `AnalisisOrtuPratinjau*`, `firestore.rules`, portal `tryout-tka.html` + `firebase.js`.
+
 ## §Us.Isolasi — UI Ujian Sekolah tidak bercampur katalog Tugas/Kuis (2026-12-17m)
 
 1. **Entry staf:** dari `/ujian-sekolah` saja (kartu bentuk → `/ujian-sekolah/tertulis` atau `/ujian-sekolah/praktik`).
