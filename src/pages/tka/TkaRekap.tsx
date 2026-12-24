@@ -37,6 +37,7 @@ import {
 import type { BarisRekapTka, SelNilaiTka } from '../../types/rekapTka'
 import type { KuisLms } from '../../types/kuis'
 import TkaRekapMapel from './TkaRekapMapel'
+import AnalisisOrtuRekapPanel from '../../components/AnalisisOrtuRekapPanel'
 import '../../styles/tka.css'
 
 const LABEL_SINGKAT: Record<MapelTkaNama, string> = {
@@ -476,7 +477,7 @@ export default function TkaRekap() {
           key={tabEfektif}
           mapel={tabEfektif as MapelTkaNama}
           tahap={tahap}
-          baris={baris}
+          baris={baris ?? []}
           kelasIzin={kelasIzin}
           kelasFilter={kelasFilter}
           kuis={kuisPerMapel?.[tabEfektif as MapelTkaNama] ?? []}
@@ -849,6 +850,14 @@ export default function TkaRekap() {
               </p>
             </div>
           )}
+
+          <AnalisisOrtuRekapPanel
+            tahap={tahap}
+            kelas={kelasPublish || kelasIzin[0] || ''}
+            baris={baris ?? []}
+            kuisPerMapel={kuisPerMapel}
+            mapelTahap={mapelTahap}
+          />
         </div>
       )}
     </div>

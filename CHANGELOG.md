@@ -1,5 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24d — Rekap TKA: pratinjau & publikasi analisis ortu di tab Publikasi
+
+- Tombol analisis **bukan hanya** di Hasil kuis — sekarang di **Rekap TKA → tab Publikasi ke portal**.
+- Panel **Analisis jawaban ke portal**: pilih siswa → Pratinjau / Lihat tersimpan; **Publikasikan analisis kelas** (batch siswa yang punya jawaban LMS).
+- Independen dari publish skor/ranking.
+- File: `AnalisisOrtuRekapPanel.tsx`, `TkaRekap.tsx` (+ dependensi modal/lib fase sebelumnya).
+- Deploy: hosting LMS (rules `lms_tka_analisis_ortu` harus sudah ada).
+- Antiregresi: §Tka.AnalisisOrtu.
+
 ## 2026-12-24c — Portal ortu: tampilan analisis jawaban TKA per soal
 
 - Orang tua melihat blok **Analisis jawaban** di `tryout-tka.html` (portal) bila dokumen `lms_tka_analisis_ortu` published.

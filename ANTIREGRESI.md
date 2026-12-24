@@ -1,5 +1,14 @@
 ## §Tka.AnalisisOrtu — snapshot analisis per-soal untuk portal orang tua (2026-12-24)
 
+1. Koleksi `lms_tka_analisis_ortu/{KELAS}_{tahap}_{siswaId}`; independen skor/ranking.
+2. Entry LMS: (a) **Hasil kuis** TKA → tombol pratinjau; (b) **Rekap TKA → Publikasi ke portal** → panel Analisis jawaban (pratinjau satu siswa + batch kelas).
+3. Batch hanya siswa yang punya **jawaban LMS** (kuis tahap cocok); nilai impor manual tanpa butir dilewati.
+4. Merge mapel saat simpan; portal hanya `published`.
+5. Rules: `tkaBolehPublishKelas`. Deploy rules SDM01Penilaian sebelum write.
+6. Acuan: `AnalisisOrtuRekapPanel`, `AnalisisOrtuPratinjauModal/Tombol`, `tkaAnalisisOrtu.ts`, `TkaRekap.tsx`, portal `tryout-tka.html`.
+
+## §Tka.AnalisisOrtu — snapshot analisis per-soal untuk portal orang tua (2026-12-24)
+
 1. **Koleksi:** `lms_tka_analisis_ortu/{KELAS}_{tahap}_{siswaId}` — satu dokumen per siswa × tahap.
 2. **Independen** dari skor/ranking (`lms_tka_hasil_ortu`).
 3. **Snapshot** stabil; nomor = `urutanCetakSoal`.
