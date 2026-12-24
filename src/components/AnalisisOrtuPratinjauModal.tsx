@@ -16,7 +16,6 @@ import type {
 import { LABEL_STATUS_SOAL_ORTU } from '../types/tkaAnalisisOrtu'
 import type { MapelOrtuTka } from '../types/tkaPublikasi'
 import { LABEL_MAPEL_ORTU } from '../types/tkaPublikasi'
-import { GambarSoal } from './soal/GambarSoal'
 
 type Props = {
   open: boolean
