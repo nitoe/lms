@@ -1,3 +1,10 @@
+## §Tka.AnalisisOrtu.BatchTarikPublish (2026-12-24t)
+
+1. Tarik batch: query published by kelas×tahap, bukan loop roster + muat per siswaId (format id bisa beda).
+2. Publish batch: cocokkan jawaban LMS dengan id **atau** nama; cache daftar jawaban per kuis.
+3. Jangan panggil `updateKuis` di dalam loop siswa saat lengkapi materi (race Firestore).
+4. Pesan «0 ditarik, N dilewati (bukan published)» biasanya karena filter published salah sumber — gunakan daftarAnalisisOrtuKelas.
+
 ## §Tka.AnalisisOrtu.LengkapiMateriKuis (2026-12-24s)
 
 1. Jangan andalkan guru mengisi materi per butir — wariskan dari paket/judul.

@@ -20,6 +20,7 @@ import {
 } from '../lib/tkaAkses'
 import {
   bangunDokAnalisisOrtu,
+  daftarAnalisisOrtuKelas,
   lengkapiTipeMateriSoalList,
   mapelTkaKeOrtu,
   muatAnalisisOrtu,
@@ -36,6 +37,23 @@ type Props = {
   baris: BarisRekapTka[]
   kuisPerMapel: Record<MapelTkaNama, KuisLms[]> | null
   mapelTahap: readonly MapelTkaNama[]
+}
+
+function normNama(s: string): string {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Cocokkan baris rekap dengan dokumen jawaban (id / uid / nama). */
+function cocokSiswaJawaban(siswa: BarisRekapTka, j: JawabanKuis): boolean {
+  const id = String(siswa.siswaId || '')
+  if (id && (j.siswaId === id || j.siswaUid === id)) return true
+  const n1 = normNama(siswa.siswaNama)
+  const n2 = normNama(j.siswaNama)
+  if (n1 && n2 && n1 === n2) return true
+  return false
 }
 
 function pilihKuisUtama(list: KuisLms[] | undefined): KuisLms | null {
@@ -73,6 +91,35 @@ export default function AnalisisOrtuRekapPanel({
 
   const siswaAktif = siswaKelas.find((s) => s.siswaId === siswaId) || null
 
+  /**
+   * Cache jawaban per kuisId+kelas agar batch tidak query ulang 26×.
+   * Materi dilengkapi sekali per kuis (tanpa tulis berulang ke lms_kuis di loop siswa).
+   */
+  const cacheJawaban = new Map<string, JawabanKuis[]>()
+  const cacheSoalMateri = new Map<string, KuisLms['soal']>()
+
+  async function jawabanUntukKuis(
+    kuisId: string,
+    kelasSiswa: string,
+    mapel: string,
+  ): Promise<JawabanKuis[]> {
+    const key = `${kuisId}|${String(kelasSiswa).toUpperCase()}|${mapel}`
+    if (cacheJawaban.has(key)) return cacheJawaban.get(key)!
+    const list = await daftarJawabanKuisMultiKelas(kuisId, [kelasSiswa], mapel)
+    const ringkas = ringkasPerSiswa(list)
+    cacheJawaban.set(key, ringkas)
+    return ringkas
+  }
+
+  async function soalDenganMateri(kuis: KuisLms): Promise<KuisLms['soal']> {
+    if (cacheSoalMateri.has(kuis.id)) return cacheSoalMateri.get(kuis.id)!
+    const mentah = kuis.soal ?? []
+    // Jangan simpanKeKuis di batch loop — hindari race updateDoc 26× ke dokumen sama.
+    const { soal } = await lengkapiTipeMateriSoalList(mentah)
+    cacheSoalMateri.set(kuis.id, soal)
+    return soal
+  }
+
   async function kumpulkanMapelInput(
     siswa: BarisRekapTka,
   ): Promise<
@@ -89,27 +136,20 @@ export default function AnalisisOrtuRekapPanel({
       const kuis = pilihKuisUtama(kuisPerMapel?.[mapel])
       if (!kuis?.id || !(kuis.soal?.length)) continue
 
-      // Prefer kuisId dari sel rekap bila ada
       const refId = siswa.perMapel[mapel]?.kuisId
       const kuisPakai =
         refId && kuisPerMapel?.[mapel]?.find((k) => k.id === refId)
           ? kuisPerMapel[mapel].find((k) => k.id === refId)!
           : kuis
 
-      const list = await daftarJawabanKuisMultiKelas(
+      const ringkas = await jawabanUntukKuis(
         kuisPakai.id,
-        [siswa.kelas],
+        siswa.kelas,
         kuisPakai.mapel,
       )
-      const ringkas = ringkasPerSiswa(list)
-      const j = ringkas.find(
-        (x) => x.siswaId === siswa.siswaId || x.siswaUid === siswa.siswaId,
-      )
+      const j = ringkas.find((x) => cocokSiswaJawaban(siswa, x))
       if (!j) continue
-      const mentah = kuisPakai.soal ?? []
-      const { soal: soalList } = await lengkapiTipeMateriSoalList(mentah, {
-        simpanKeKuisId: kuisPakai.id,
-      })
+      const soalList = await soalDenganMateri(kuisPakai)
       out.push({
         mapelTka: mapel,
         jawaban: j,
@@ -261,7 +301,7 @@ export default function AnalisisOrtuRekapPanel({
   async function handleBatchTarik() {
     if (
       !window.confirm(
-        `Tarik SEMUA analisis published kelas ${kelas} tahap ${tahap} dari portal?\nOrang tua tidak lagi melihat analisis untuk siswa yang ditarik.`,
+        `Tarik SEMUA analisis published kelas ${kelas} tahap ${NAMA_TAHAP_TRYOUT_TKA[tahap] || tahap} dari portal?\nOrang tua tidak lagi melihat analisis untuk siswa yang ditarik.`,
       )
     ) {
       return
@@ -271,26 +311,34 @@ export default function AnalisisOrtuRekapPanel({
     setPesan('')
     setBatchLog('')
     let ok = 0
-    let skip = 0
     let gagal = 0
     const detail: string[] = []
     try {
-      for (const s of siswaKelas) {
+      // Query dokumen published di kelas×tahap — jangan andalkan roster + id siswa (bisa beda format).
+      const publishedList = await daftarAnalisisOrtuKelas(kelas, tahap, {
+        hanyaPublished: true,
+      })
+      if (!publishedList.length) {
+        setPesan(
+          `Tidak ada analisis berstatus published untuk kelas ${kelas} tahap ${NAMA_TAHAP_TRYOUT_TKA[tahap] || tahap}. Cek tahap/kelas filter, atau publish dulu.`,
+        )
+        return
+      }
+      for (const d of publishedList) {
         try {
-          const tersimpan = await muatAnalisisOrtu(s.kelas, tahap, s.siswaId)
-          if (!tersimpan?.published) {
-            skip++
-            continue
-          }
-          await tarikAnalisisOrtu(s.kelas, tahap, s.siswaId)
+          await tarikAnalisisOrtu(d.kelas, tahap, d.siswaId)
           ok++
         } catch (e) {
           gagal++
-          detail.push(`${s.siswaNama}: ${e instanceof Error ? e.message : 'gagal'}`)
+          detail.push(`${d.siswaNama || d.siswaId}: ${e instanceof Error ? e.message : 'gagal'}`)
         }
       }
-      setPesan(`Tarik batch: ${ok} ditarik, ${skip} dilewati (bukan published), ${gagal} gagal.`)
+      setPesan(
+        `Tarik batch: ${ok} ditarik dari ${publishedList.length} published, ${gagal} gagal.`,
+      )
       if (detail.length) setBatchLog(detail.slice(0, 8).join('\n'))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memuat daftar analisis published.')
     } finally {
       setBusy(false)
     }
@@ -299,7 +347,7 @@ export default function AnalisisOrtuRekapPanel({
   async function handleBatchPublish() {
     if (
       !window.confirm(
-        `Publikasikan analisis jawaban untuk semua siswa kelas ${kelas} tahap ${tahap} yang punya jawaban LMS?\n` +
+        `Publikasikan analisis jawaban untuk semua siswa kelas ${kelas} tahap ${NAMA_TAHAP_TRYOUT_TKA[tahap] || tahap} yang punya jawaban LMS?\n` +
           `Jumlah roster filter: ${siswaKelas.length}.`,
       )
     ) {
@@ -309,16 +357,36 @@ export default function AnalisisOrtuRekapPanel({
     setError('')
     setPesan('')
     setBatchLog('')
+    // Reset cache tiap batch
+    cacheJawaban.clear()
+    cacheSoalMateri.clear()
     let ok = 0
     let skip = 0
     let gagal = 0
     const detail: string[] = []
     try {
+      // Diagnostik: berapa jawaban terambil per kuis utama
+      const diag: string[] = []
+      for (const mapel of mapelTahap) {
+        const kuis = pilihKuisUtama(kuisPerMapel?.[mapel])
+        if (!kuis?.id) {
+          diag.push(`${LABEL_MAPEL_TKA[mapel] || mapel}: tidak ada kuis tahap`)
+          continue
+        }
+        const ringkas = await jawabanUntukKuis(kuis.id, kelas, kuis.mapel)
+        diag.push(
+          `${LABEL_MAPEL_TKA[mapel] || mapel}: ${ringkas.length} jawaban di kuis «${kuis.judul || kuis.id}»`,
+        )
+      }
+
       for (const s of siswaKelas) {
         try {
           const mapelInput = await kumpulkanMapelInput(s)
           if (!mapelInput.length) {
             skip++
+            if (detail.length < 12) {
+              detail.push(`${s.siswaNama}: tidak cocok dengan jawaban LMS (id/nama)`)
+            }
             continue
           }
           const built = await bangunDokAnalisisOrtu({
@@ -341,7 +409,7 @@ export default function AnalisisOrtuRekapPanel({
       setPesan(
         `Batch selesai: ${ok} dipublikasikan, ${skip} dilewati (tanpa jawaban LMS), ${gagal} gagal.`,
       )
-      if (detail.length) setBatchLog(detail.slice(0, 8).join('\n'))
+      setBatchLog([...diag, ...detail].slice(0, 16).join('\n'))
     } finally {
       setBusy(false)
     }

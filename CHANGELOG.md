@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-24t — Analisis ortu: perbaiki batch tarik & publish
+
+- **Tarik batch** memakai `daftarAnalisisOrtuKelas(..., { hanyaPublished: true })` — tidak lagi mengandalkan roster × id (sering 0 ditarik / 26 dilewati).
+- **Publish batch**: cache jawaban per kuis; cocokkan siswa by `siswaId` / `siswaUid` / **nama**; jangan `updateKuis` 26× di loop (race).
+- Log diagnostik: jumlah jawaban terambil per mapel + nama siswa yang tidak cocok.
+- File: `src/components/AnalisisOrtuRekapPanel.tsx`.
+
 ## 2026-12-24s — Analisis materi: lengkapi tipeMateri ke soal kuis + simpan balik
 
 - Akar: soal kuis TKA sering tanpa `tipeMateri` (materi hanya di judul/kategori paket).
