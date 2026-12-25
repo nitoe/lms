@@ -29,7 +29,6 @@ import type { MateriBlok, MateriHalaman, MateriLms, TpRingkas } from '../../type
 import {
   BATAS_BLOK_PER_HALAMAN,
   BATAS_HALAMAN_PER_MATERI,
-  BATAS_UKURAN,
 } from '../../types/materi'
 import { bersihHtmlMateri, materiPunyaRumus, materiTakBisaVisual } from '../../lib/html'
 import { ambilGambarDariClipboardApi } from '../../lib/gambar'
