@@ -31,7 +31,7 @@ const NAV_US: NavItem = { to: '/ujian-sekolah', label: 'Ujian Sekolah', icon: 'u
 /** Menu Lomba: admin selalu; guru pengampu setelah punya lomba (lihat LombaList). */
 const NAV_LOMBA: NavItem = { to: '/lomba', label: 'Lomba', icon: 'lomba' }
 /** Menu Kurikulum: hanya admin LMS (dashboard + migrasi periode). */
-const NAV_KURIKULUM: NavItem = { to: '/admin/kurikulum', label: 'Kurikulum', icon: 'rekap' }
+const NAV_KURIKULUM: NavItem = { to: '/admin/kurikulum', label: 'Kurikulum', icon: 'table' }
 
 /** Menu Pengaturan hanya tampil untuk akun pemilik AI (ANTIREGRESI §Pengaturan.SaklarAi). */
 const NAV_PENGATURAN: NavItem = { to: '/pengaturan', label: 'Pengaturan', icon: 'settings' }

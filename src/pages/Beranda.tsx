@@ -17,8 +17,6 @@ import {
 } from '../components/ikonRuang'
 import { daftarRuangKelas, type RuangKelas } from '../lib/kelasLms'
 import { muatRuangGuru } from '../lib/ruangGuru'
-import { adalahAdminLms } from '../lib/lombaAkses'
-import { peranDari } from '../lib/peran'
 import { NAMA_PERAN } from '../lib/peran'
 import { kunciRuang, urutkanAgenda, useRingkasanRuang } from '../lib/ringkasanRuang'
 import { bolehAksesTkaStaf } from '../lib/tkaAkses'
