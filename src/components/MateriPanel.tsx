@@ -1121,13 +1121,10 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
           key={sampulDialog.tipe === 'tp' ? sampulDialog.kunci : sampulDialog.id}
           open
           judul={sampulDialog.judul}
-          konteks={
-            sampulDialog.tipe === 'tp'
-              ? `${mapel} · ${sampulDialog.judul}`
-              : `${mapel} · ${sampulDialog.judul}`
-          }
+          konteks={`${mapel} · ${sampulDialog.judul}`}
           kelas={lombaId ? 'LB' : kelas}
           mapel={mapel}
+          mode={sampulDialog.tipe === 'materi' ? 'buku' : 'tp'}
           urlSaatIni={sampulDialog.url}
           busy={busy}
           onTutup={() => setSampulDialog(null)}

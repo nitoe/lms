@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25q — Sampul buku ≠ kartu TP (cover penuh)
+
+- **Buku materi:** sampul = ilustrasi full-bleed + scrim gelap agar judul terbaca (bukan fade samping 42%).
+- **Kartu TP:** tetap dekorasi samping + mask fade kiri.
+- Prompt AI terpisah: mode `buku` (portrait cover) vs `tp` (dekorasi samping).
+- File: `materi.css`, `SampulKartuDialog.tsx`, `MateriPanel.tsx`. Deploy hosting.
+
 ## 2026-12-25p — Prompt AI sampul: kualitas ilustrasi + seragam
 
 - Prompt disetel ulang: gaya ilustrasi buku anak / pastel dulu, tema materi, baru seragam (kemeja putih + bawahan biru tua) bila ada tokoh.

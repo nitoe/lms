@@ -560,9 +560,8 @@
   margin: 0 0 0.35rem;
 }
 
-/* ── Sampul kartu (latar + fade kiri) ── */
-.materi-tp-kartu--sampul::after,
-.materi-buku--sampul .materi-buku-cover::after {
+/* ── Sampul kartu TP: dekorasi samping + fade kiri ── */
+.materi-tp-kartu--sampul::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -581,12 +580,47 @@
   position: relative;
   z-index: 1;
 }
+
+/* ── Sampul buku: cover penuh (seperti sampul buku sungguhan) ── */
 .materi-buku--sampul .materi-buku-cover {
   isolation: isolate;
+  /* warna solid tetap di bawah sebagai fallback / edge */
+}
+.materi-buku--sampul .materi-buku-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--materi-sampul);
+  background-size: cover;
+  background-position: center center;
+  opacity: 1;
+  z-index: 0;
+}
+/* Scrim agar judul/meta tetap terbaca di atas ilustrasi */
+.materi-buku--sampul .materi-buku-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.55) 0%,
+    rgba(15, 23, 42, 0.12) 38%,
+    rgba(15, 23, 42, 0.08) 62%,
+    rgba(15, 23, 42, 0.5) 100%
+  );
 }
 .materi-buku--sampul .materi-buku-cover > * {
   position: relative;
   z-index: 1;
+}
+.materi-buku--sampul .materi-buku-judul {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.materi-buku--sampul .materi-buku-meta {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 .materi-tp-kartu-foot {

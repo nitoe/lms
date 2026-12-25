@@ -9,6 +9,8 @@ type Props = {
   konteks: string
   kelas: string
   mapel: string
+  /** tp = dekorasi kartu; buku = sampul cover portrait */
+  mode?: 'buku' | 'tp'
   urlSaatIni?: string | null
   busy?: boolean
   onTutup: () => void
@@ -21,6 +23,7 @@ export default function SampulKartuDialog({
   konteks,
   kelas,
   mapel,
+  mode = 'tp',
   urlSaatIni,
   busy: busyLuar,
   onTutup,
@@ -53,18 +56,26 @@ export default function SampulKartuDialog({
     setBusy(true)
     setError('')
     try {
-      // Kualitas dulu (gaya ilustrasi), baru identitas seragam — hindari daftar larangan panjang
-      // yang sering membuat model mengorbankan kualitas gambar.
+      // Buku = cover portrait penuh; TP = dekorasi samping.
+      // Kualitas ilustrasi dulu; seragam hanya bila ada tokoh.
       const petunjuk =
-        `High-quality soft children's book illustration, pastel watercolor, warm and cheerful, ` +
-        `decorative background for an elementary school learning card. ` +
-        `Subject theme: ${konteks}. ` +
-        `Prefer gentle scenery, objects, or symbols related to the theme; ` +
-        `if children appear, they wear SD Muhammadiyah Islamic school uniform: ` +
-        `white long-sleeve collared shirt and dark navy blue bottoms ` +
-        `(boys trousers / girls long skirt; girls may wear a soft white hijab). ` +
-        `Clean simple composition: more detail on the right side, calmer empty space on the left ` +
-        `for a soft fade into a solid color. No text, no letters, no logos, no watermark.`
+        mode === 'buku'
+          ? [
+              'High-quality soft children\'s book cover illustration, pastel watercolor, warm and cheerful.',
+              'Portrait orientation (taller than wide), full-bleed cover art for an elementary school textbook.',
+              `Cover theme: ${konteks}.`,
+              'Center a clear main subject related to the theme (scene, objects, or one or two children).',
+              'If children appear: SD Muhammadiyah Islamic school uniform — white long-sleeve collared shirt, dark navy blue bottoms (trousers or long skirt); girls may wear a soft white hijab.',
+              'Leave a little calm space near the top for a title overlay. No text, letters, logos, or watermark on the image.',
+            ].join(' ')
+          : [
+              'High-quality soft children\'s book illustration, pastel watercolor, warm and cheerful,',
+              'decorative side artwork for a learning card.',
+              `Subject theme: ${konteks}.`,
+              'Prefer gentle scenery or symbols of the theme on the right; calmer empty space on the left for a color fade.',
+              'If children appear: SD Muhammadiyah Islamic school uniform — white long-sleeve collared shirt, dark navy blue bottoms; girls may wear a soft white hijab.',
+              'No text, letters, logos, or watermark.',
+            ].join(' ')
       const { url: u } = await generateDanSimpanIlustrasiMateri({
         kelas,
         mapel,
