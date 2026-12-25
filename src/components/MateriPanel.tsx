@@ -865,7 +865,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
 
       {list && list.length === 0 && mode === 'tutup' && (
         <div className="lms-empty">
-          <p className="font-medium">Rak masih kosong</p>
+          <p className="font-medium">Belum ada materi</p>
           <p className="mt-1">
             Tekan <strong>Tambah materi</strong>, lalu pilih jenis yang sesuai. Untuk pelajaran biasa,
             gunakan <strong>Halaman LMS</strong>.
@@ -890,7 +890,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
               {g.items.length}
             </span>
           </h3>
-          <div className="materi-rak-papan">
+          <div className="materi-rak-grid">
             {g.items.map((m) => (
               <div key={m.id} className={`materi-buku ${toneBuku(m.jenis)}`}>
                 <div className="materi-buku-cover">

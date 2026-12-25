@@ -1,6 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25k — Materi: grid sampul rapat (tanpa papan rak kosong)
+
+- Ganti metafora papan kayu penuh-lebar (terlihat kosong bila 1–2 materi) menjadi **grid sampul** `auto-fill`.
+- Kartu: sampul berwarna + strip punggung + kaki aksi terintegrasi; hover naik ringan.
+- Pemilih jenis (lima kartu penjelasan) tetap.
+- Empty state: «Belum ada materi» (bukan «Rak masih kosong»).
+- File: `src/styles/materi.css`, `src/components/MateriPanel.tsx`. Deploy hosting LMS.
+
 ## 2026-12-25j — Fix build MateriPanel (import tidak terpakai)
 
 - Hapus import/fungsi sisa redesign rak buku yang memicu `TS6133` saat `tsc -b`: `adalahMapelTka`, `labelKelasDibagikan`, `jenisDariFileLokal`, `toneJenis`.
