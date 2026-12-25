@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSiswa } from '../../context/SiswaContext'
-import JenisIcon from '../../components/JenisIcon'
 import MateriHalamanViewer from '../../components/materi/MateriHalamanViewer'
 import MateriHtmlViewer from '../../components/materi/MateriHtmlViewer'
 import { daftarMateriKelas, pesanGagalMuatMateri } from '../../lib/materiSiswa'
 import {
-  formatUkuran,
   jumlahHalaman,
   kelompokkanMateri,
   labelJenis,
-  toneJenis,
 } from '../../lib/materiUi'
 import { aksenMapel, inisialMapel } from '../../lib/uiAksen'
 import SiswaIcon from './SiswaIcon'
+import { muatSampulRuangMap } from '../../lib/materi'
+import '../../styles/siswa-materi.css'
 import type { MateriLms } from '../../types/materi'
+
+const PdfBaca = lazy(() => import('../../components/materi/PdfBaca'))
 
 type Muat =
   | { status: 'loading' }
@@ -35,6 +36,12 @@ export default function SiswaMateri() {
   const [muat, setMuat] = useState<Muat>({ status: 'loading' })
   const [percobaan, setPercobaan] = useState(0)
   const [baca, setBaca] = useState<MateriLms | null>(null)
+
+  const [sampul, setSampul] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (kelas) void muatSampulRuangMap([kelas]).then(setSampul)
+  }, [kelas])
 
   useEffect(() => {
     if (!kelas) return
@@ -69,7 +76,18 @@ export default function SiswaMateri() {
     setPercobaan((n) => n + 1)
   }
 
+  const gambar = (mapel: string) => sampul[`${kelas.toUpperCase()}__${mapel}`]
+  const latar = (mapel: string, url = gambar(mapel)) =>
+    url ? `center / cover no-repeat url("${url}")` : aksenMapel(mapel).cover
+
   if (baca) {
+    if (baca.jenis === 'pdf' && baca.url) {
+      return (
+        <Suspense fallback={<div className="lms-empty">Memuat materi…</div>}>
+          <PdfBaca url={baca.url} judul={baca.judul} onTutup={() => setBaca(null)} />
+        </Suspense>
+      )
+    }
     if (baca.jenis === 'html') {
       return (
         <MateriHtmlViewer
@@ -121,7 +139,7 @@ export default function SiswaMateri() {
     const kelompok = kelompokkanMateri(terpilih.items)
     return (
       <div className="space-y-5">
-        <section className="kelas-hero" style={{ background: a.cover }}>
+        <section className="kelas-hero" style={{ background: gambar(terpilih.mapel) ? `linear-gradient(#0006,#0008), ${latar(terpilih.mapel)}` : a.cover }}>
           <div className="kelas-hero-deco" aria-hidden />
           <div className="kelas-hero-inner">
             <button
@@ -148,33 +166,33 @@ export default function SiswaMateri() {
 
         {kelompok.map((g) => (
           <section key={g.key} className="materi-group">
-            <h2 className="materi-group-title">{g.label}</h2>
-            <ul className="sw-materi-list">
-              {g.items.map((m) => (
-                <li key={m.id} className="sw-materi-item">
-                  <div className={`sw-materi-icon ${toneJenis(m.jenis)}`} aria-hidden>
-                    <JenisIcon jenis={m.jenis} size={24} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="sw-materi-title">{m.judul}</div>
-                    {m.deskripsi && <p className="sw-materi-desc">{m.deskripsi}</p>}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
-                      <span className="materi-jenis-chip">{labelJenis(m.jenis)}</span>
-                      {m.jenis === 'halaman' && <span>{jumlahHalaman(m)} halaman</span>}
-                      {m.ukuran ? <span>{formatUkuran(m.ukuran)}</span> : null}
+            <h2 className="sw-tp" title={g.label}>{g.label}</h2>
+            <ul className="sw-kartu-grid">
+              {g.items.map((m) => {
+                const isi = (
+                  <>
+                    <div className="sw-kartu-sampul" style={{ background: latar(m.mapel, m.sampulKartuUrl || gambar(m.mapel)) }} />
+                    <div className="sw-kartu-isi">
+                      <strong>{m.judul}</strong>
+                      <small>
+                        {labelJenis(m.jenis)}
+                        {m.jenis === 'halaman' && ` · ${jumlahHalaman(m)} halaman`}
+                      </small>
                     </div>
-                  </div>
-                  {m.jenis === 'halaman' || (m.jenis === 'html' && m.kontenHtml) ? (
-                    <button type="button" className="sw-btn-buka" onClick={() => setBaca(m)}>
-                      Baca
-                    </button>
-                  ) : m.url ? (
-                    <a href={m.url} target="_blank" rel="noreferrer" className="sw-btn-buka">
-                      Buka
-                    </a>
-                  ) : null}
-                </li>
-              ))}
+                  </>
+                )
+                const diDalam =
+                  m.jenis === 'halaman' || (m.jenis === 'html' && m.kontenHtml) || (m.jenis === 'pdf' && m.url)
+                return (
+                  <li key={m.id}>
+                    {diDalam || !m.url ? (
+                      <button type="button" className="sw-kartu" onClick={() => diDalam && setBaca(m)}>{isi}</button>
+                    ) : (
+                      <a className="sw-kartu" href={m.url} target="_blank" rel="noreferrer">{isi}</a>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         ))}
@@ -205,11 +223,13 @@ export default function SiswaMateri() {
               className="lms-card sw-mapel-card"
               onClick={() => setParams({ mapel: p.mapel })}
             >
-              <div className="lms-card-cover" style={{ background: a.cover }}>
+              <div className="lms-card-cover" style={{ background: latar(p.mapel) }}>
                 <div className="lms-card-cover-deco" aria-hidden />
-                <div className="lms-card-cover-mark" style={{ color: a.coverFg }} aria-hidden>
-                  {inisialMapel(p.mapel)}
-                </div>
+                {!gambar(p.mapel) && (
+                  <div className="lms-card-cover-mark" style={{ color: a.coverFg }} aria-hidden>
+                    {inisialMapel(p.mapel)}
+                  </div>
+                )}
               </div>
               <div className="lms-card-body">
                 <h2 className="lms-card-title">{p.mapel}</h2>

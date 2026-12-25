@@ -1,0 +1,13 @@
+.sw-kartu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.sw-kartu{display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;background:#fff;border:1px solid #e3e7ef;border-radius:16px;padding:0;text-align:left;cursor:pointer}
+.sw-kartu-sampul{aspect-ratio:16/10;background-size:cover;background-position:center}
+.sw-kartu-isi{display:flex;flex-direction:column;gap:4px;padding:10px 12px}
+.sw-kartu-isi strong{font-size:14px;line-height:1.35}
+.sw-kartu-isi small{font-size:12px;color:#64748b}
+.sw-tp{font-size:13px;font-weight:600;line-height:1.5;color:#1e293b;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pdfb{display:flex;flex-direction:column;gap:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pdfb-bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #e3e7ef;border-radius:12px;padding:8px 12px;font-size:13px}
+.pdfb-bar button{border:0;background:#eef2ff;border-radius:8px;padding:8px 12px;font-weight:700}
+.pdfb-bar strong{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pdfb-hal{display:block;width:100%;max-width:900px;margin:0 auto;aspect-ratio:210/297;background:#fff;box-shadow:0 1px 6px #0f172a1f;pointer-events:none}
+@media print{.pdfb{display:none}}

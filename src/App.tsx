@@ -4,41 +4,57 @@ import { useAuth } from './context/AuthContext'
 import { useSiswa } from './context/SiswaContext'
 import Layout from './components/Layout'
 import Login from './pages/Login'
-import OrangtuaMasuk from './pages/OrangtuaMasuk'
-import Beranda from './pages/Beranda'
-import AdminKurikulum from './pages/AdminKurikulum'
-import KelasList from './pages/KelasList'
-import KelasDetail from './pages/KelasDetail'
-import TugasDashboard from './pages/TugasDashboard'
-import TugasDetail from './pages/TugasDetail'
-import RekapNilai from './pages/RekapNilai'
-import SiswaMasuk from './pages/siswa/SiswaMasuk'
-import SiswaLayout from './pages/siswa/SiswaLayout'
-import SiswaBeranda from './pages/siswa/SiswaBeranda'
-import SiswaMateri from './pages/siswa/SiswaMateri'
-import SiswaPencapaian from './pages/siswa/SiswaPencapaian'
-import SiswaTugas from './pages/siswa/SiswaTugas'
-import SiswaKuis from './pages/siswa/SiswaKuis'
-import SiswaTka from './pages/siswa/SiswaTka'
-import SiswaUs from './pages/siswa/SiswaUs'
-import TkaBeranda from './pages/tka/TkaBeranda'
-import TkaRekap from './pages/tka/TkaRekap'
-import TkaImportRekap from './pages/tka/TkaImportRekap'
-import TkaPerkembangan from './pages/tka/TkaPerkembangan'
-import UsBeranda from './pages/us/UsBeranda'
-import UsPraktik from './pages/us/UsPraktik'
-import UsTertulis from './pages/us/UsTertulis'
-import LombaList from './pages/lomba/LombaList'
-import LombaDetail from './pages/lomba/LombaDetail'
-import LombaForm from './pages/lomba/LombaForm'
-import SiswaLomba from './pages/siswa/SiswaLomba'
-import SiswaLombaDetail from './pages/siswa/SiswaLombaDetail'
-import OrangtuaBeranda from './pages/OrangtuaBeranda'
-import Pengaturan from './pages/Pengaturan'
 import { isStaf } from './lib/peran'
 import { bolehAksesTkaStaf, bolehImportRekapTka } from './lib/tkaAkses'
 import { bolehAksesUsStaf } from './lib/ujianSekolahAkses'
 import { adalahPemilikAi } from './lib/pengaturanAi'
+
+
+/** Bila berkas lama hilang setelah deploy, muat ulang sekali. */
+const malas: typeof lazy = (muat) =>
+  lazy(() =>
+    muat().then(
+      (m) => (sessionStorage.removeItem('muat-ulang'), m),
+      (e) => {
+        if (sessionStorage.getItem('muat-ulang')) throw e
+        sessionStorage.setItem('muat-ulang', '1')
+        location.reload()
+        return new Promise<never>(() => {})
+      },
+    ),
+  )
+
+const OrangtuaMasuk = malas(() => import('./pages/OrangtuaMasuk'))
+const Beranda = malas(() => import('./pages/Beranda'))
+const AdminKurikulum = malas(() => import('./pages/AdminKurikulum'))
+const KelasList = malas(() => import('./pages/KelasList'))
+const KelasDetail = malas(() => import('./pages/KelasDetail'))
+const TugasDashboard = malas(() => import('./pages/TugasDashboard'))
+const TugasDetail = malas(() => import('./pages/TugasDetail'))
+const RekapNilai = malas(() => import('./pages/RekapNilai'))
+const SiswaMasuk = malas(() => import('./pages/siswa/SiswaMasuk'))
+const SiswaLayout = malas(() => import('./pages/siswa/SiswaLayout'))
+const SiswaBeranda = malas(() => import('./pages/siswa/SiswaBeranda'))
+const SiswaMateri = malas(() => import('./pages/siswa/SiswaMateri'))
+const SiswaPencapaian = malas(() => import('./pages/siswa/SiswaPencapaian'))
+const SiswaTugas = malas(() => import('./pages/siswa/SiswaTugas'))
+const SiswaKuis = malas(() => import('./pages/siswa/SiswaKuis'))
+const SiswaTka = malas(() => import('./pages/siswa/SiswaTka'))
+const SiswaUs = malas(() => import('./pages/siswa/SiswaUs'))
+const TkaBeranda = malas(() => import('./pages/tka/TkaBeranda'))
+const TkaRekap = malas(() => import('./pages/tka/TkaRekap'))
+const TkaImportRekap = malas(() => import('./pages/tka/TkaImportRekap'))
+const TkaPerkembangan = malas(() => import('./pages/tka/TkaPerkembangan'))
+const UsBeranda = malas(() => import('./pages/us/UsBeranda'))
+const UsPraktik = malas(() => import('./pages/us/UsPraktik'))
+const UsTertulis = malas(() => import('./pages/us/UsTertulis'))
+const LombaList = malas(() => import('./pages/lomba/LombaList'))
+const LombaDetail = malas(() => import('./pages/lomba/LombaDetail'))
+const LombaForm = malas(() => import('./pages/lomba/LombaForm'))
+const SiswaLomba = malas(() => import('./pages/siswa/SiswaLomba'))
+const SiswaLombaDetail = malas(() => import('./pages/siswa/SiswaLombaDetail'))
+const OrangtuaBeranda = malas(() => import('./pages/OrangtuaBeranda'))
+const Pengaturan = malas(() => import('./pages/Pengaturan'))
 
 // Dimuat malas: editor teks kaya (TipTap) cukup besar dan hanya dipakai guru (ANTIREGRESI §13).
 // Setelah deploy, hash chunk berubah. Browser yang masih memegang referensi chunk lama mendapat
@@ -122,7 +138,8 @@ function WajibSiswa({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={<div className="lms-empty">Memuat…</div>}>
+      <Routes>
       <Route path="/masuk" element={<Login />} />
       <Route path="/siswa/masuk" element={<SiswaMasuk />} />
       <Route path="/orangtua/masuk" element={<OrangtuaMasuk />} />
@@ -255,5 +272,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+      </Suspense>
   )
 }

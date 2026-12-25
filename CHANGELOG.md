@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25zb — Portal siswa: sampul, kartu materi, pembaca PDF, muatan ringan
+
+- Sampul mata pelajaran dari guru (`lms_sampul_tp`, kunci `ruang`) tampil di portal siswa.
+- Daftar materi siswa berbentuk kartu bersampul.
+- PDF dibuka di dalam LMS tanpa tombol unduh (`PdfBaca`, pdfjs-dist 4.10.38), termasuk materi lomba. Wajib `cors.json` pada bucket Storage.
+- Halaman dimuat saat dibuka (lazy): berkas JS utama 2,7 MB → 284 KB.
+
 ## 2026-12-25za — Tepi panel editor disamakan
 
 - Panel Identitas kini selebar panel Template/Impor dan bilah atas (sisa margin gaya lama dinetralkan).

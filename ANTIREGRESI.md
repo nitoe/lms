@@ -3101,3 +3101,9 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 
 - Penyebab: `margin` dan `max-width` lama di `materi-halaman.css` muncul kembali saat timpaan di `materi-studio.css` dihapus.
 - Aturan: anak langsung `.mh-studio` wajib bertepi sama; uji dengan panel Impor dan Identitas terbuka bersamaan.
+
+## Portal siswa: PDF dan muatan (2026-12-25)
+
+- Materi PDF siswa tidak boleh memakai `<a href={url}>`; gunakan `PdfBaca`.
+- Halaman baru di `App.tsx` diimpor lewat `lazy`, bukan impor statis.
+- `firestore.rules` di repo ini tertinggal dari repo penilaian (mis. tanpa `lms_sampul_tp`). Jangan deploy rules dari sini.

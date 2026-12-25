@@ -22,6 +22,10 @@ import StimulusSoal, { punyaStimulus } from '../../components/soal/StimulusSoal'
 import '../../styles/lomba.css'
 import '../../styles/soal.css'
 import '../../styles/tka.css'
+import { lazy, Suspense } from 'react'
+import '../../styles/siswa-materi.css'
+
+const PdfBaca = lazy(() => import('../../components/materi/PdfBaca'))
 
 /**
  * Detail lomba + pengerjaan kuis untuk siswa peserta.
@@ -353,6 +357,13 @@ export default function SiswaLombaDetail() {
     )
   }
 
+  if (bacaMateri && bacaMateri.jenis === 'pdf' && bacaMateri.url) {
+      return (
+        <Suspense fallback={<div className="lms-empty">Memuat materi…</div>}>
+          <PdfBaca url={bacaMateri.url} judul={bacaMateri.judul} onTutup={() => setBacaMateri(null)} />
+        </Suspense>
+      )
+    }
   if (bacaMateri && bacaMateri.jenis === 'html') {
     return (
       <MateriHtmlViewer
@@ -478,7 +489,7 @@ export default function SiswaLombaDetail() {
                   </div>
                 </div>
                 <div className="lomba-kuis-kartu-foot">
-                  {m.jenis === 'halaman' || (m.jenis === 'html' && m.kontenHtml) ? (
+                  {m.jenis === 'halaman' || (m.jenis === 'html' && m.kontenHtml) || (m.jenis === 'pdf' && m.url) ? (
                     <button
                       type="button"
                       className="lomba-kuis-btn lomba-kuis-btn--primary"
