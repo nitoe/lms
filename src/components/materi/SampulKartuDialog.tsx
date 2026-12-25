@@ -54,10 +54,13 @@ export default function SampulKartuDialog({
     setError('')
     try {
       const petunjuk =
-        `Ilustrasi dekoratif lembut untuk latar kartu materi sekolah dasar. ` +
-        `Tema: ${konteks}. Gaya: pastel, ramah anak, tanpa teks tertulis, tanpa logo, ` +
-        `komposisi sisi kanan lebih ramai agar sisi kiri bisa difade transparan ke warna solid kartu. ` +
-        `Bukan foto realistis; lebih seperti ilustrasi buku anak.`
+        `Ilustrasi dekoratif lembut untuk latar kartu materi SD Muhammadiyah (sekolah Islam Indonesia). ` +
+        `Tema pelajaran: ${konteks}. ` +
+        `Jika ada tokoh anak/siswa: seragam sekolah Islam — atasan kemeja putih lengan panjang ` +
+        `(boleh jilbab putih/lembut untuk siswi), bawahan biru tua (celana/rok), rapi dan sopan. ` +
+        `JANGAN memakai seragam sekolah negeri (mis. pramuka, PDH abu, dasi merah, rok kotak-kotak negeri). ` +
+        `Gaya: pastel, ramah anak, ilustrasi buku anak (bukan foto realistis), tanpa teks tertulis, tanpa logo. ` +
+        `Komposisi: sisi kanan lebih ramai visual; sisi kiri lebih polos agar bisa difade transparan ke warna solid kartu.`
       const { url: u } = await generateDanSimpanIlustrasiMateri({
         kelas,
         mapel,

@@ -1,6 +1,11 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25o — Prompt AI sampul: seragam SD Muhammadiyah
+
+- Prompt generate sampul kartu menekankan seragam **sekolah Islam**: kemeja putih lengan panjang + bawahan biru tua; hindari seragam negeri.
+- File: `src/components/materi/SampulKartuDialog.tsx`. Deploy hosting saja.
+
 ## 2026-12-25n — Sampul kosmetik kartu TP & materi (+ AI terbatas)
 
 - Gambar latar pada **kartu TP** dan **sampul buku materi**, fade transparan dari kiri agar menyatu warna kartu.
