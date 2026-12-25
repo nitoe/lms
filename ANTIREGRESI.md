@@ -3107,3 +3107,8 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Materi PDF siswa tidak boleh memakai `<a href={url}>`; gunakan `PdfBaca`.
 - Halaman baru di `App.tsx` diimpor lewat `lazy`, bukan impor statis.
 - `firestore.rules` di repo ini tertinggal dari repo penilaian (mis. tanpa `lms_sampul_tp`). Jangan deploy rules dari sini.
+
+## CORS Storage dipakai bersama (2026-12-25)
+
+- Satu bucket dipakai LMS dan perpustakaan; `gsutil cors set` menimpa seluruh pengaturan.
+- Aturan: jalankan `gsutil cors get` dulu, gabungkan semua `origin`, baru `set`. `cors.json` di repo harus memuat daftar lengkap.

@@ -1,6 +1,15 @@
 [
   {
-    "origin": ["https://lms.sdmuhammadiyah01kks.sch.id"],
+    "origin": [
+      "https://lms.sdmuhammadiyah01kks.sch.id",
+      "https://sdm01-lms.web.app",
+      "https://sdm01-lms.firebaseapp.com",
+      "https://perpustakaan.sdmuhammadiyah01kks.sch.id",
+      "https://sdm01kukusan-2e735.web.app",
+      "https://sdm01kukusan-2e735.firebaseapp.com",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ],
     "method": ["GET", "HEAD"],
     "responseHeader": ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"],
     "maxAgeSeconds": 3600
