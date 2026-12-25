@@ -3096,3 +3096,8 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 ## Lebar halaman editor (2026-12-25)
 
 - Halaman kerja mengikuti lebar shell; jangan memberi `max-width` tetap pada panel atau area tulis materi.
+
+## Panel editor tidak sejajar (2026-12-25)
+
+- Penyebab: `margin` dan `max-width` lama di `materi-halaman.css` muncul kembali saat timpaan di `materi-studio.css` dihapus.
+- Aturan: anak langsung `.mh-studio` wajib bertepi sama; uji dengan panel Impor dan Identitas terbuka bersamaan.

@@ -1,6 +1,11 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25za — Tepi panel editor disamakan
+
+- Panel Identitas kini selebar panel Template/Impor dan bilah atas (sisa margin gaya lama dinetralkan).
+- File: `materi-studio.css`. Deploy hosting.
+
 ## 2026-12-25z — Kesejajaran pratinjau dan panel impor
 
 - Panel Template/Impor dan pesan info/galat kini selebar badan materi; gaya panel disamakan.

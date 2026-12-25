@@ -99,3 +99,7 @@
 /* Pratinjau: tepi judul, isi, dan navigasi sejajar dengan bilah atas */
 .mh-pratinjau .mh-topbar{padding:10px 14px;background:#fff;border:1px solid #e3e7ef;border-radius:14px}
 .mh-pratinjau .mh-viewer{padding-left:0;padding-right:0}
+
+/* Semua panel utama memakai tepi kiri-kanan dan jarak dalam yang sama */
+.mh-studio>:not(.mh-stepper,input){box-sizing:border-box;width:100%;max-width:none;margin-left:0;margin-right:0}
+.mh-studio>:is(.mh-impor-panel,.mh-meta-panel){padding:22px 24px}
