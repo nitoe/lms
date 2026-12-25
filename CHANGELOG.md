@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25c — Panel kurikulum admin dipaksa tampil di Beranda
+
+- **Gejala:** badge Administrator + menu TKA ada, tetapi blok Dashboard Kurikulum / migrasi periode tidak muncul di antara hero dan ruang kelas.
+- **Perbaikan:** Beranda merender wrapper `data-admin-kurikulum` dengan gaya inline (tidak bergantung CSS saja); `sebagaiAdmin` diperluas (role, peranDari, email `arif.nitoe@gmail.com`); `MigrasiPeriodePanel` dipasang langsung di Beranda.
+- File: `src/pages/Beranda.tsx`, `AdminDashboardPanel.tsx` (migrasi tidak dobel).
+- Deploy: **hosting LMS** (hard refresh). Rules tidak berubah di rilis ini.
+
 ## 2026-12-25b — Akses TKA untuk admin LMS (arif.nitoe@gmail.com)
 
 - **Menu & rute TKA:** `bolehAksesTkaStaf` mengizinkan (1) daftar `EMAIL_AKSES_KHUSUS_TKA_LIST` dan (2) `role === 'admin'`.

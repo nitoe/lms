@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AdminDashboardPanel from '../components/AdminDashboardPanel'
+import { MigrasiPeriodePanel } from '../components/MigrasiPeriodePanel'
 import RuangCard from '../components/RuangCard'
 import {
   IkonCari,
@@ -58,8 +59,15 @@ export default function Beranda() {
    * arif.nitoe@gmail.com bisa terlewat bila field role di users belum «admin».
    */
   // Panel kurikulum: role/peran admin ATAU email admin LMS — selaras badge «Administrator».
-  const sebagaiAdmin =
-    adalahAdminLms(user, profil) || peranDari(profil) === 'admin'
+  const emailLogin = (user?.email || profil?.email || '').toLowerCase().trim()
+  const sebagaiAdmin = Boolean(
+    profil &&
+      profil.aktif !== false &&
+      (adalahAdminLms(user, profil) ||
+        peranDari(profil) === 'admin' ||
+        profil.role === 'admin' ||
+        emailLogin === 'arif.nitoe@gmail.com'),
+  )
   const { ringkas, aktif, memuat, error } = useRingkasanRuang(ruang, sebagaiAdmin)
 
   const sekarang = useMemo(() => new Date(), [aktif])
@@ -120,8 +128,33 @@ export default function Beranda() {
         </div>
       </section>
 
-      {/* Dashboard khusus admin / wakil kurikulum */}
-      <AdminDashboardPanel aktif={sebagaiAdmin} />
+      {/* Dashboard + migrasi periode — selalu tampil untuk admin LMS (jangan return null diam-diam) */}
+      {sebagaiAdmin ? (
+        <div
+          className="ad-panel"
+          style={{
+            marginBottom: '1.25rem',
+            padding: '1rem 1.1rem',
+            borderRadius: '1rem',
+            border: '2px solid #c7d2fe',
+            background: 'linear-gradient(180deg, #eef2ff 0%, #fff 40%)',
+          }}
+          data-admin-kurikulum="1"
+        >
+          <div style={{ marginBottom: '0.75rem' }}>
+            <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#1e1b4b' }}>
+              Dashboard Kurikulum
+            </h2>
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+              Khusus admin LMS — ringkasan performa dan migrasi periode akademik (tahun ajaran / semester).
+            </p>
+          </div>
+          <AdminDashboardPanel aktif={true} />
+          <div style={{ marginTop: '1rem' }}>
+            <MigrasiPeriodePanel />
+          </div>
+        </div>
+      ) : null}
 
       <div className="rg-bgrid">
         {/* Ruang kelas */}
