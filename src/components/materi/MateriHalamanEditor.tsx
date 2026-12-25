@@ -939,7 +939,6 @@ export default function MateriHalamanEditor({
     [materiAwal?.id, kelas, mapel, meta, halaman, tpTerpilih],
   )
 
-  const maxMb = Math.round(BATAS_UKURAN.gambarHalaman / (1024 * 1024))
 
   if (mode === 'pratinjau') {
     return (
