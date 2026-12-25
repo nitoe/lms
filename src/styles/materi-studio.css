@@ -13,7 +13,7 @@
 .mh-studio .mh-step-label small,.mh-studio .mh-step-label span,.mh-studio .mh-step-garis{display:none}
 
 /* Identitas: isian di kiri, TP di kanan */
-.mh-studio .mh-meta-panel{width:100%;max-width:1180px;margin:0 auto;background:#fff;border:1px solid var(--g);border-radius:16px;padding:24px}
+.mh-studio .mh-meta-panel{width:100%;background:#fff;border:1px solid var(--g);border-radius:16px;padding:24px}
 .mh-studio .mh-meta-panel-title{font-size:19px;font-weight:700}
 .mh-studio .mh-meta-lead{color:var(--m);font-size:13px;margin:4px 0 20px}
 .mh-studio .mh-meta{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 28px;align-items:start;align-content:start}
@@ -30,31 +30,25 @@
 .mh-studio .materi-tp-num--on{background:var(--a);color:#fff}
 .mh-studio .mh-meta-panel-foot{display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--g)}
 
-/* Isi halaman: rel halaman + meja tulis */
-.mh-studio .mh-body{display:grid;grid-template-columns:232px minmax(0,1fr);gap:0;background:#eef1f7;border:1px solid var(--g);border-radius:16px;overflow:clip;min-height:70vh}
+/* Isi halaman: ruang kerja selebar layar = daftar halaman | area tulis | panel tambah */
+.mh-studio .mh-body{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;width:100%;background:#eef1f7;border:1px solid var(--g);border-radius:16px;overflow:clip;min-height:calc(100vh - 220px)}
 .mh-studio.mh-shell--side-off .mh-body{grid-template-columns:minmax(0,1fr)}
-.mh-studio .mh-sidebar{background:#fff;border:0;border-right:1px solid var(--g);border-radius:0;padding:14px}
+.mh-studio .mh-sidebar{width:auto;max-width:none;background:#fff;border:0;border-right:1px solid var(--g);border-radius:0;padding:16px}
 .mh-studio .mh-side-add{background:var(--i);color:#fff;border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
-.mh-studio .mh-page-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid var(--g);border-radius:10px;background:#fff;text-align:left}
+.mh-studio .mh-page-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border:1px solid var(--g);border-radius:10px;background:#fff;text-align:left}
 .mh-studio .mh-page-item--on{border-color:var(--i);background:#eef2ff;box-shadow:inset 3px 0 0 var(--i)}
-.mh-studio .mh-canvas{background:transparent;padding:24px 16px 0;min-width:0}
-.mh-studio .mh-kertas{display:flex;flex-direction:column;gap:14px;width:100%;max-width:860px;margin:0 auto;background:transparent;padding:0}
+.mh-studio .mh-canvas{width:100%;max-width:none;min-width:0;background:transparent;padding:20px}
+.mh-studio .mh-kertas{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px 20px;align-items:start;width:100%;max-width:none;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+.mh-studio .mh-kertas>*{grid-column:1;min-width:0}
 .mh-studio .mh-kertas-kepala{display:flex;justify-content:space-between;align-items:center;margin:0;padding:0;border:0}
-.mh-studio .mh-kertas-meta{display:flex;gap:4px;font-size:12px;font-weight:600;color:var(--m)}
-.mh-studio .mh-kertas-ai{position:static;border:1px solid #c7d2fe;background:#eef2ff;color:var(--i);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700}
-.mh-studio .mh-kertas-ai--on{background:var(--i);color:#fff}
-.mh-studio .mh-kertas-judul{width:100%;background:#fff;border:1px solid var(--g);border-radius:12px;padding:14px 18px;margin:0;font-size:22px;font-weight:700}
+.mh-studio .mh-kertas-meta{display:flex;gap:4px;font-size:13px;font-weight:700;color:var(--m)}
+.mh-studio .mh-kertas-ai{position:static;border:0;background:var(--i);color:#fff;border-radius:999px;padding:8px 18px;font-size:12.5px;font-weight:700}
+.mh-studio .mh-kertas-judul{width:100%;margin:0;background:#fff;border:1px solid var(--g);border-radius:12px;padding:16px 22px;font-size:24px;font-weight:700}
 .mh-studio .mh-ai-bar{display:flex;flex-direction:column;gap:10px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:16px;margin:0}
 .mh-studio .mh-ai-bar-actions{display:flex;flex-wrap:wrap;gap:8px}
 
-/* Halaman kosong */
-.mh-studio .mh-kosong-halaman{background:#fff;border:1.5px dashed #cbd5e1;border-radius:12px;padding:18px;margin:0;text-align:center}
-.mh-studio .mh-kosong-judul{font-weight:700}
-.mh-studio .mh-kosong-sub{font-size:12.5px;color:var(--m);margin:2px 0 14px}
-.mh-studio .mh-kosong-aksi{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.mh-studio .mh-kosong-btn{display:flex;flex-direction:column;align-items:center;min-width:160px;padding:12px 16px;border:1px solid var(--g);border-radius:10px;background:#f8fafc;font-size:13px}
-.mh-studio .mh-kosong-btn span{font-size:11px;color:var(--m)}
-.mh-studio .mh-kosong-btn:hover:not(:disabled){border-color:var(--i);background:#eef2ff}
+/* Tombol di kartu kosong sudah ada di panel kanan */
+.mh-studio .mh-kosong-halaman{display:none}
 
 /* Blok */
 .mh-studio .mh-blok-list{display:flex;flex-direction:column;gap:14px}
@@ -72,13 +66,26 @@
 .mh-studio .mh-rich{min-height:220px}
 .mh-studio .mh-img-actions{display:flex;flex-wrap:wrap;gap:8px}
 
-/* Bilah tambah: menempel di bawah */
-.mh-studio .mh-sisip{position:sticky;bottom:12px;z-index:10;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;align-self:center;background:#fff;border:1px solid var(--g);border-radius:14px;padding:8px 14px;margin:6px 0 12px;box-shadow:0 8px 24px #0f172a1f}
-.mh-studio .mh-sisip-label{font-size:12px;font-weight:700;color:var(--m)}
-.mh-studio .mh-sisip-btn{border:1px solid var(--g);background:#f8fafc;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:600}
-.mh-studio .mh-sisip-btn::before{content:"+ ";color:var(--a)}
+.mh-studio .mh-teks-edit{padding:0;gap:0}
+.mh-studio .mh-mode-toggle{margin:10px 14px}
+.mh-studio .mh-rich{border:0;border-top:1px solid var(--g);border-radius:0;min-height:0}
+.mh-studio .mh-rich-bar{gap:4px;padding:8px 12px;background:#f8fafc}
+.mh-studio .mh-tb{min-height:34px;min-width:34px;font-size:13px;border-radius:8px}
+.mh-studio .mh-rich-area{min-height:max(360px,48vh);padding:24px 28px;font-size:16px;line-height:1.75}
+.mh-studio .mh-html-area{width:100%;min-height:max(360px,48vh);padding:18px 22px;border:0;border-top:1px solid var(--g);font:13.5px/1.6 ui-monospace,monospace}
+.mh-studio .mh-html-hint{padding:8px 14px;font-size:12px;color:var(--m)}
+
+/* Panel tambah konten di kanan */
+.mh-studio .mh-kertas>.mh-sisip{grid-column:2;grid-row:1/span 4;position:sticky;top:84px;display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:14px;background:#fff;border:1px solid var(--g);border-radius:14px;box-shadow:none}
+.mh-studio .mh-sisip-label{font-size:13px;font-weight:700}
+.mh-studio .mh-sisip-btn{display:block;text-align:left;border:1px solid var(--g);background:#f8fafc;border-radius:10px;padding:12px 14px;font-size:13.5px;font-weight:600}
+.mh-studio .mh-sisip-btn::before{content:"+  ";color:var(--a);font-weight:800}
 .mh-studio .mh-sisip-btn:hover:not(:disabled){background:#ecfdf5;border-color:var(--a)}
 .mh-studio .mh-sisip-hint{font-size:11px;color:var(--m)}
+@media (max-width:1100px){
+ .mh-studio .mh-kertas{grid-template-columns:minmax(0,1fr)}
+ .mh-studio .mh-kertas>.mh-sisip{grid-column:1;grid-row:auto;top:auto;bottom:12px;z-index:10;flex-direction:row;flex-wrap:wrap;align-items:center}
+}
 
 @media (max-width:900px){
  .mh-studio .mh-meta{grid-template-columns:minmax(0,1fr)}

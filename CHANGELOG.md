@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25x — Studio materi: lebar penuh, halaman isi ditata ulang
+
+- Batas lebar 1180 px (Identitas) dan 860 px (Isi) dihapus; mengikuti lebar layar.
+- Isi halaman: daftar halaman, area tulis besar, dan panel Tambah di kanan (pindah ke bawah pada layar ≤1100 px).
+- Kartu «Halaman masih kosong» disembunyikan karena tombolnya ganda.
+- File: `materi-studio.css`. Deploy hosting.
+
 ## 2026-12-25w — Desain ulang pembuat materi halaman (Studio)
 
 - Penyebab tampilan «polos»: banyak kelas di editor belum punya gaya CSS.

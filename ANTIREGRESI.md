@@ -3092,3 +3092,7 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Gejala: teks menempel («Halaman 1dari 1», «TambahTeksGambar»), tombol tampak seperti teks biasa.
 - Aturan: setiap `className` baru di editor wajib punya gaya pada commit yang sama; cek dengan mencari nama kelasnya di `src/styles/`.
 - Gaya studio ditulis di `materi-studio.css` dengan awalan `.mh-studio`; jangan menimpa lagi di akhir `materi-halaman.css`.
+
+## Lebar halaman editor (2026-12-25)
+
+- Halaman kerja mengikuti lebar shell; jangan memberi `max-width` tetap pada panel atau area tulis materi.
