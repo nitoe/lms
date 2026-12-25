@@ -3007,3 +3007,11 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 3. Nilai tidak sah dinormalisasi ke `slm` (sama dengan dokumen lama tanpa field); jenis yang tidak dikirim tidak menimpa dokumen.
 4. `updateKuis` tidak terkena (menyalin seluruh `data` ke payload); `rules` `lms_tugas` tidak membatasi `jenisPenilaian`.
 5. **Uji:** bundel `src/lib/tugas.ts` dengan esbuild (plugin menggantikan `./firebase`, `firebase/firestore`, `firebase/storage` dengan stub; stub `updateDoc` mencatat payload ke `globalThis`), lalu panggil `updateTugas('T1', { jenisPenilaian })` untuk `sas/sts/slm/latihan`: payload harus memuat nilainya; tanpa field → tidak ada; nilai tidak sah → `slm`.
+
+## §Periode.LoginPilih
+
+- Kunci localStorage **harus** `sdm01.periodeId` (bukan `lms.periodeId`) agar sinkron dengan Penilaian.
+- `PeriodeProvider` wajib memuat ulang saat `authenticated` berubah — jika hanya mount sekali di /login, pilihan semester diganti isDefault dan seolah “kembali ke semester 1”.
+- Create kuis/tugas: `bidangPeriodeDefault` → `ambilPeriodeKerja()` (sesi), jangan hardcode isDefault saja.
+- Jangan wajibkan pemilihan periode di login siswa / orang tua.
+

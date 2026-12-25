@@ -1,5 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25d — Pilih semester di login (selaras Penilaian)
+
+- Halaman **Login staf**: dropdown tahun ajaran + semester sebelum masuk (pola SDM01Penilaian).
+- Pilihan disimpan di `localStorage` kunci **`sdm01.periodeId`** (sama dengan Penilaian) agar semester konsisten di kedua aplikasi.
+- `PeriodeProvider` + switcher di topbar (ganti periode tanpa logout).
+- `bidangPeriodeDefault()` (create kuis/tugas) memakai **periode kerja sesi**, bukan hanya isDefault sekolah.
+- Siswa login: tidak ada pemilihan periode (tidak relevan).
 ## 2026-12-25c — Panel kurikulum admin dipaksa tampil di Beranda
 
 - **Gejala:** badge Administrator + menu TKA ada, tetapi blok Dashboard Kurikulum / migrasi periode tidak muncul di antara hero dan ruang kelas.

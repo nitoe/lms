@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { usePeriode } from '../context/PeriodeContext'
 import { logout } from '../lib/auth'
 import { NAMA_PERAN } from '../lib/peran'
+import { labelPeriode } from '../types/periodeAkademik'
 import { bolehAksesTkaStaf } from '../lib/tkaAkses'
 import { bolehAksesUsStaf } from '../lib/ujianSekolahAkses'
 import { adalahPemilikAi } from '../lib/pengaturanAi'
@@ -153,6 +155,7 @@ function Icon({ name }: { name: NavItem['icon'] }) {
 
 export default function Layout() {
   const { user, profil, peran } = useAuth()
+  const { periode, daftar: daftarPeriode, setPeriodeId, loading: periodeLoading } = usePeriode()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   /** Drawer mobile */
@@ -346,10 +349,36 @@ export default function Layout() {
               </p>
             </div>
           </div>
-          {/* Aksi kanan topbar dihapus: "Semua kelas" dan "+ Ruang kelas" hanya
-              mengarah ke /kelas dan menyesatkan (ruang kelas dari penugasan Penilaian).
-              Navigasi ruang kelas tetap lewat sidebar / menu Ruang Kelas. */}
-          <div className="flex items-center gap-2" aria-hidden="true" />
+          {/* Periode kerja — dipilih di login; bisa diganti di sini tanpa logout */}
+          <div className="flex min-w-0 items-center gap-2">
+            {periodeLoading ? (
+              <span className="hidden text-xs text-muted sm:inline">Periode…</span>
+            ) : daftarPeriode.length > 0 ? (
+              <label className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
+                <span className="hidden shrink-0 font-medium text-slate-500 sm:inline">Periode</span>
+                <select
+                  className="max-w-[11rem] truncate rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 shadow-sm sm:max-w-[14rem]"
+                  value={periode?.id ?? ''}
+                  onChange={(e) => {
+                    if (e.target.value) setPeriodeId(e.target.value)
+                  }}
+                  title="Periode kerja (tahun ajaran & semester)"
+                  aria-label="Pilih periode kerja"
+                >
+                  {daftarPeriode.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {labelPeriode(p)}
+                      {p.isDefault ? ' ★' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : periode ? (
+              <span className="truncate rounded-lg bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-800">
+                {labelPeriode(periode)}
+              </span>
+            ) : null}
+          </div>
         </header>
 
         <div className="lms-content">

@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { PeriodeProvider } from './context/PeriodeContext'
 import { SiswaProvider } from './context/SiswaContext'
 import App from './App'
 import './index.css'
@@ -31,9 +32,11 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <SiswaProvider>
-          <App />
-        </SiswaProvider>
+        <PeriodeProvider>
+          <SiswaProvider>
+            <App />
+          </SiswaProvider>
+        </PeriodeProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

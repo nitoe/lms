@@ -1,61 +1,139 @@
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { loginWithEmail } from '../lib/auth'
+import { isFirebaseConfigured } from '../lib/firebase'
+import {
+  daftarPeriodeKerja,
+  simpanPeriodeId,
+  bacaPeriodeIdTersimpan,
+  STORAGE_PERIODE_ID,
+} from '../lib/periodeKerja'
+import type { PeriodeAkademik } from '../types/periodeAkademik'
+import { labelPeriode, labelSemester } from '../types/periodeAkademik'
 
-function pesanGalat(e: unknown): string {
-  const kode = (e as { code?: string })?.code ?? ''
-  if (kode.includes('invalid-credential') || kode.includes('wrong-password') || kode.includes('user-not-found')) {
-    return 'Email atau kata sandi salah.'
-  }
-  if (kode.includes('too-many-requests')) return 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'
-  if (kode.includes('network')) return 'Tidak ada koneksi internet.'
-  return e instanceof Error ? e.message : 'Gagal masuk.'
-}
-
+/**
+ * Login staf. Pilih tahun ajaran + semester dulu (pola SDM01Penilaian),
+ * simpan ke localStorage sd m01.periodeId agar selaras aplikasi Penilaian.
+ */
 export default function Login() {
-  const { user, profil, loading } = useAuth()
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [sandi, setSandi] = useState('')
+  const [tampilSandi, setTampilSandi] = useState(false)
   const [galat, setGalat] = useState('')
   const [proses, setProses] = useState(false)
-  const [tampilSandi, setTampilSandi] = useState(false)
 
-  if (!loading && user && profil) return <Navigate to="/" replace />
+  const [periodeList, setPeriodeList] = useState<PeriodeAkademik[]>([])
+  const [periodeLoading, setPeriodeLoading] = useState(true)
+  const [tahunPilih, setTahunPilih] = useState('')
+  const [semesterPilih, setSemesterPilih] = useState<'1' | '2' | ''>('')
+
+  useEffect(() => {
+    let batal = false
+    setPeriodeLoading(true)
+    void daftarPeriodeKerja()
+      .then((list) => {
+        if (batal) return
+        setPeriodeList(list)
+        const saved = bacaPeriodeIdTersimpan()
+        const fromSaved = list.find((p) => p.id === saved)
+        const def = fromSaved ?? list.find((p) => p.isDefault) ?? list[0]
+        if (def) {
+          setTahunPilih(def.tahunAjaran)
+          setSemesterPilih(def.semester)
+        }
+      })
+      .catch((err) => {
+        console.error(err)
+        if (!batal) setPeriodeList([])
+      })
+      .finally(() => {
+        if (!batal) setPeriodeLoading(false)
+      })
+    return () => {
+      batal = true
+    }
+  }, [])
+
+  const daftarTahun = useMemo(() => {
+    const set = new Set(periodeList.map((p) => p.tahunAjaran))
+    return Array.from(set).sort((a, b) => b.localeCompare(a))
+  }, [periodeList])
+
+  const daftarSemester = useMemo(() => {
+    if (!tahunPilih) return [] as Array<'1' | '2'>
+    const set = new Set(
+      periodeList.filter((p) => p.tahunAjaran === tahunPilih).map((p) => p.semester),
+    )
+    return (Array.from(set) as Array<'1' | '2'>).sort()
+  }, [periodeList, tahunPilih])
+
+  const periodeTerpilih = useMemo(() => {
+    if (!tahunPilih || !semesterPilih) return null
+    return (
+      periodeList.find((p) => p.tahunAjaran === tahunPilih && p.semester === semesterPilih) ??
+      null
+    )
+  }, [periodeList, tahunPilih, semesterPilih])
+
+  useEffect(() => {
+    if (semesterPilih && !daftarSemester.includes(semesterPilih)) {
+      setSemesterPilih(daftarSemester[0] ?? '')
+    }
+  }, [tahunPilih, daftarSemester, semesterPilih])
 
   async function kirim(e: FormEvent) {
     e.preventDefault()
     setGalat('')
+    if (!isFirebaseConfigured) {
+      setGalat('Firebase belum dikonfigurasi.')
+      return
+    }
+    if (periodeList.length > 0 && !periodeTerpilih) {
+      setGalat('Pilih tahun ajaran dan semester terlebih dahulu.')
+      return
+    }
     setProses(true)
     try {
-      await loginWithEmail(email, sandi)
+      if (periodeTerpilih) {
+        simpanPeriodeId(periodeTerpilih.id)
+      } else {
+        try {
+          localStorage.removeItem(STORAGE_PERIODE_ID)
+        } catch {
+          /* ignore */
+        }
+      }
+      await loginWithEmail(email.trim(), sandi)
+      navigate('/', { replace: true })
     } catch (err) {
-      setGalat(pesanGalat(err))
+      setGalat(err instanceof Error ? err.message : 'Gagal masuk.')
     } finally {
       setProses(false)
     }
   }
 
+  const tombolDisabled =
+    proses || periodeLoading || (periodeList.length > 0 && !periodeTerpilih)
+
   return (
     <div className="auth-shell">
-      <aside className="auth-hero">
+      <aside className="auth-hero" aria-hidden>
         <div className="auth-hero-inner">
           <div className="auth-brand-row">
             <div className="auth-logo-tile">
-              <img src="/logo-sdm.png" alt="" className="h-9 w-9 object-contain" />
+              <img src="/logo-sdm.png" alt="" className="h-10 w-10 object-contain" />
             </div>
             <div>
-              <div className="auth-brand-name">LMS Sekolah</div>
-              <div className="auth-brand-tag">Belajar, tumbuh, berakhlak</div>
+              <p className="auth-brand-name">LMS Sekolah</p>
+              <p className="auth-brand-sub">SD Muhammadiyah 01 Kukusan</p>
             </div>
           </div>
-
-          <p className="auth-hero-kicker">SD Muhammadiyah 01 Kukusan</p>
-          <h1 className="auth-hero-title">Selamat datang di ruang kelas digital sekolah kita.</h1>
-          <p className="auth-hero-desc">
-            Materi, tugas, dan kuis dalam satu tempat. Siswa masuk dengan kelas &amp; NISN; guru memakai akun yang sama dengan aplikasi Penilaian.
+          <h1 className="auth-hero-title">Ruang belajar digital</h1>
+          <p className="auth-hero-text">
+            Materi, tugas, kuis, dan TKA — terhubung dengan nilai di aplikasi Penilaian per
+            semester.
           </p>
-
           <div className="auth-hero-pills">
             <div className="auth-hero-pill">
               <strong>Materi &amp; tugas</strong>
@@ -66,13 +144,13 @@ export default function Login() {
               <span>Latihan dan penilaian</span>
             </div>
             <div className="auth-hero-pill">
-              <strong>Mudah untuk siswa</strong>
-              <span>Cukup kelas, nama, NISN</span>
+              <strong>Per periode</strong>
+              <span>Semester ganjil / genap</span>
             </div>
           </div>
-
           <div className="auth-hero-quote">
-            “Barangsiapa menempuh jalan untuk mencari ilmu, maka Allah akan mudahkan baginya jalan menuju surga.”
+            “Barangsiapa menempuh jalan untuk mencari ilmu, maka Allah akan mudahkan baginya jalan
+            menuju surga.”
             <cite>— HR. Muslim</cite>
           </div>
         </div>
@@ -91,16 +169,69 @@ export default function Login() {
           </div>
 
           <div className="auth-tabs">
-            <Link to="/siswa/masuk" className="auth-tab">Siswa</Link>
-            <button type="button" className="auth-tab auth-tab--active">Staf</button>
+            <Link to="/siswa/masuk" className="auth-tab">
+              Siswa
+            </Link>
+            <button type="button" className="auth-tab auth-tab--active">
+              Staf
+            </button>
           </div>
 
           <h2 className="auth-panel-title">Assalamu&apos;alaikum wr. wb.</h2>
-          <p className="auth-panel-sub">Masuk dengan akun yang sama dengan aplikasi Penilaian.</p>
+          <p className="auth-panel-sub">
+            Pilih tahun ajaran &amp; semester, lalu masuk dengan akun yang sama dengan aplikasi
+            Penilaian.
+          </p>
 
           {galat && <div className="auth-alert auth-alert--error">{galat}</div>}
 
           <form onSubmit={kirim} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="auth-field">
+                <label htmlFor="tahun-ajaran">Tahun ajaran</label>
+                <select
+                  id="tahun-ajaran"
+                  value={tahunPilih}
+                  disabled={periodeLoading || daftarTahun.length === 0}
+                  onChange={(e) => setTahunPilih(e.target.value)}
+                  required={periodeList.length > 0}
+                >
+                  {periodeLoading && <option value="">Memuat…</option>}
+                  {!periodeLoading && daftarTahun.length === 0 && (
+                    <option value="">Belum ada periode</option>
+                  )}
+                  {daftarTahun.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="auth-field">
+                <label htmlFor="semester">Semester</label>
+                <select
+                  id="semester"
+                  value={semesterPilih}
+                  disabled={periodeLoading || daftarSemester.length === 0}
+                  onChange={(e) => setSemesterPilih(e.target.value as '1' | '2' | '')}
+                  required={periodeList.length > 0}
+                >
+                  {daftarSemester.length === 0 && <option value="">—</option>}
+                  {daftarSemester.map((s) => (
+                    <option key={s} value={s}>
+                      {labelSemester(s)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {periodeTerpilih && (
+              <p className="text-xs text-muted">
+                Periode kerja: <strong>{labelPeriode(periodeTerpilih)}</strong>
+                {periodeTerpilih.isDefault ? ' · default sekolah' : ''}
+              </p>
+            )}
+
             <div className="auth-field">
               <label htmlFor="email">Email</label>
               <input
@@ -134,8 +265,8 @@ export default function Login() {
                 </button>
               </div>
             </div>
-            <button type="submit" className="auth-btn-primary" disabled={proses}>
-              {proses ? 'Memeriksa…' : 'Masuk'}
+            <button type="submit" className="auth-btn-primary" disabled={tombolDisabled}>
+              {proses ? 'Memeriksa…' : periodeLoading ? 'Memuat periode…' : 'Masuk'}
             </button>
           </form>
 

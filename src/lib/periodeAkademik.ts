@@ -267,12 +267,17 @@ export async function migrasiPeriodeSemua(opsi?: {
   return { kuis, tugas }
 }
 
-/** Payload default untuk create kuis/tugas. */
+/**
+ * Payload default untuk create kuis/tugas.
+ * Mengutamakan periode kerja sesi (pilihan login / localStorage),
+ * fallback ke default sekolah (isDefault).
+ */
 export async function bidangPeriodeDefault(): Promise<{
   tahunAjaran: string
   semester: Semester
 }> {
-  const p = await ambilPeriodeAktif()
+  const { ambilPeriodeKerja } = await import('./periodeKerja')
+  const p = await ambilPeriodeKerja()
   return { tahunAjaran: p.tahunAjaran, semester: p.semester }
 }
 
