@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { bolehGenerateMateriAi, generateDanSimpanIlustrasiMateri } from '../../lib/generateMateriAi'
-import { useAuth } from '../../context/AuthContext'
 import { unggahSampulKartu } from '../../lib/materi'
 import { auth } from '../../lib/firebase'
 
@@ -27,7 +26,6 @@ export default function SampulKartuDialog({
   onTutup,
   onSimpan,
 }: Props) {
-  const { profil } = useAuth()
   const bolehAi = bolehGenerateMateriAi(auth.currentUser?.uid)
   const [url, setUrl] = useState(urlSaatIni || '')
   const [busy, setBusy] = useState(false)
