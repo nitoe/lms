@@ -30,67 +30,64 @@
 .mh-studio .materi-tp-num--on{background:var(--a);color:#fff}
 .mh-studio .mh-meta-panel-foot{display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--g)}
 
-/* Isi halaman: ruang kerja selebar layar = daftar halaman | area tulis | panel tambah */
-.mh-studio .mh-body{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;width:100%;background:#eef1f7;border:1px solid var(--g);border-radius:16px;overflow:clip;min-height:calc(100vh - 220px)}
+/* Isi halaman: satu bidang tulis yang tenang, tanpa kartu di dalam kartu */
+.mh-studio .mh-body{display:grid;grid-template-columns:232px minmax(0,1fr);gap:0;width:100%;align-items:stretch;background:#fff;border:1px solid var(--g);border-radius:14px;overflow:clip;min-height:calc(100vh - 220px)}
 .mh-studio.mh-shell--side-off .mh-body{grid-template-columns:minmax(0,1fr)}
-.mh-studio .mh-sidebar{width:auto;max-width:none;background:#fff;border:0;border-right:1px solid var(--g);border-radius:0;padding:16px}
-.mh-studio .mh-side-add{background:var(--i);color:#fff;border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
-.mh-studio .mh-page-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border:1px solid var(--g);border-radius:10px;background:#fff;text-align:left}
-.mh-studio .mh-page-item--on{border-color:var(--i);background:#eef2ff;box-shadow:inset 3px 0 0 var(--i)}
-.mh-studio .mh-canvas{width:100%;max-width:none;min-width:0;background:transparent;padding:20px}
-.mh-studio .mh-kertas{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px 20px;align-items:start;width:100%;max-width:none;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
-.mh-studio .mh-kertas>*{grid-column:1;min-width:0}
+.mh-studio .mh-sidebar{position:static;align-self:stretch;width:auto;max-width:none;height:auto;max-height:none;background:#f8fafc;border:0;border-right:1px solid var(--g);border-radius:0;padding:16px 12px}
+.mh-studio .mh-side-add{background:transparent;color:var(--i);border:0;padding:4px 6px;font-size:12px;font-weight:700}
+.mh-studio .mh-page-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;text-align:left}
+.mh-studio .mh-page-item--on{background:#e8eaf6;font-weight:700}
+.mh-studio .mh-canvas{display:flex;flex-direction:column;width:100%;max-width:none;min-width:0;background:#fff;padding:18px 32px 0}
+.mh-studio .mh-kertas{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:none;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
 .mh-studio .mh-kertas-kepala{display:flex;justify-content:space-between;align-items:center;margin:0;padding:0;border:0}
-.mh-studio .mh-kertas-meta{display:flex;gap:4px;font-size:13px;font-weight:700;color:var(--m)}
-.mh-studio .mh-kertas-ai{position:static;border:0;background:var(--i);color:#fff;border-radius:999px;padding:8px 18px;font-size:12.5px;font-weight:700}
-.mh-studio .mh-kertas-judul{width:100%;margin:0;background:#fff;border:1px solid var(--g);border-radius:12px;padding:16px 22px;font-size:24px;font-weight:700}
-.mh-studio .mh-ai-bar{display:flex;flex-direction:column;gap:10px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:16px;margin:0}
+.mh-studio .mh-kertas-meta{display:flex;gap:4px;font-size:12px;color:var(--m)}
+.mh-studio .mh-kertas-ai{position:static;border:1px solid #c7d2fe;background:#fff;color:var(--i);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600}
+.mh-studio .mh-kertas-ai--on{background:#eef2ff}
+.mh-studio .mh-kertas-judul{width:100%;margin:0;padding:2px 0 12px;background:transparent;border:0;border-bottom:1px solid var(--g);border-radius:0;font-size:22px;font-weight:700;outline:0}
+.mh-studio .mh-kertas-judul:focus{border-bottom-color:var(--i)}
+.mh-studio .mh-kertas-judul::placeholder{color:#a8b1c2;font-weight:600}
+.mh-studio .mh-ai-bar{display:flex;flex-direction:column;gap:10px;background:#f5f6ff;border:0;border-radius:10px;padding:16px;margin:0}
 .mh-studio .mh-ai-bar-actions{display:flex;flex-wrap:wrap;gap:8px}
-
-/* Tombol di kartu kosong sudah ada di panel kanan */
 .mh-studio .mh-kosong-halaman{display:none}
 
-/* Blok */
-.mh-studio .mh-blok-list{display:flex;flex-direction:column;gap:14px}
-.mh-studio .mh-blok-card{background:#fff;border:1px solid var(--g);border-radius:12px;padding:0;margin:0;overflow:clip}
-.mh-studio .mh-blok-card:focus-within{border-color:#818cf8;box-shadow:0 0 0 3px #6366f11f}
-.mh-studio .mh-blok-card--tempel{border-color:var(--a);box-shadow:0 0 0 3px #05966926}
-.mh-studio .mh-blok-card-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;margin:0;background:#f8fafc;border-bottom:1px solid var(--g)}
-.mh-studio .mh-blok-tipe{display:flex;gap:8px;font-size:12px;font-weight:700}
-.mh-studio .mh-blok-tipe em{font-style:normal;color:var(--m)}
-.mh-studio .mh-blok-card-actions{display:flex;gap:4px}
-.mh-studio .mh-blok-card-actions button{border:1px solid var(--g);background:#fff;border-radius:7px;padding:3px 10px;font-size:12px}
-.mh-studio .mh-blok-card-actions button:last-child{color:#b91c1c}
-.mh-studio :is(.mh-teks-edit,.mh-img-edit,.mh-media-edit){padding:12px;display:flex;flex-direction:column;gap:10px}
-.mh-studio .mh-mode-toggle{align-self:flex-start}
-.mh-studio .mh-rich{min-height:220px}
+/* Blok: hanya bidang isian yang berbingkai */
+.mh-studio .mh-blok-list{display:flex;flex-direction:column;gap:16px}
+.mh-studio .mh-blok-card{background:transparent;border:0;border-radius:10px;box-shadow:none;padding:0;margin:0}
+.mh-studio .mh-blok-card--tempel{outline:2px solid var(--a);outline-offset:4px}
+.mh-studio .mh-blok-card-head{display:flex;justify-content:space-between;align-items:center;padding:0 0 4px;margin:0;background:transparent;border:0}
+.mh-studio .mh-blok-tipe{display:flex;gap:6px;font-size:11.5px;font-weight:600;color:var(--m)}
+.mh-studio .mh-blok-tipe em{font-style:normal}
+.mh-studio .mh-blok-card-actions{display:flex;gap:2px;opacity:.45}
+.mh-studio .mh-blok-card:is(:hover,:focus-within) .mh-blok-card-actions{opacity:1}
+.mh-studio .mh-blok-card-actions button{border:0;background:transparent;border-radius:6px;padding:2px 8px;font-size:12px;color:var(--m)}
+.mh-studio .mh-blok-card-actions button:hover:not(:disabled){background:#f1f5f9;color:var(--t)}
+.mh-studio :is(.mh-img-edit,.mh-media-edit){display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--g);border-radius:10px}
 .mh-studio .mh-img-actions{display:flex;flex-wrap:wrap;gap:8px}
 
-.mh-studio .mh-teks-edit{padding:0;gap:0}
-.mh-studio .mh-mode-toggle{margin:10px 14px}
-.mh-studio .mh-rich{border:0;border-top:1px solid var(--g);border-radius:0;min-height:0}
-.mh-studio .mh-rich-bar{gap:4px;padding:8px 12px;background:#f8fafc}
-.mh-studio .mh-tb{min-height:34px;min-width:34px;font-size:13px;border-radius:8px}
-.mh-studio .mh-rich-area{min-height:max(360px,48vh);padding:24px 28px;font-size:16px;line-height:1.75}
-.mh-studio .mh-html-area{width:100%;min-height:max(360px,48vh);padding:18px 22px;border:0;border-top:1px solid var(--g);font:13.5px/1.6 ui-monospace,monospace}
+/* Teks: alat format dan pilihan mode dalam satu baris */
+.mh-studio .mh-teks-edit{position:relative;display:block;padding:0;border:1px solid var(--g);border-radius:10px;overflow:clip}
+.mh-studio .mh-teks-edit:focus-within{border-color:#a5b4fc}
+.mh-studio .mh-mode-toggle{position:absolute;top:6px;right:8px;z-index:2;margin:0;transform:scale(.92);transform-origin:top right}
+.mh-studio .mh-rich{border:0;border-radius:0;min-height:0}
+.mh-studio .mh-rich-bar{min-height:44px;align-items:center;gap:2px;padding:5px 210px 5px 8px;background:#f8fafc;border:0;border-bottom:1px solid var(--g);border-radius:0}
+.mh-studio .mh-tb{min-height:30px;min-width:30px;font-size:13px;border-radius:6px}
+.mh-studio .mh-rich-area{min-height:max(340px,46vh);padding:18px 22px;font-size:15.5px;line-height:1.75}
+.mh-studio .mh-html-area{display:block;width:100%;min-height:max(380px,50vh);padding:52px 22px 18px;border:0;font:13.5px/1.6 ui-monospace,monospace}
 .mh-studio .mh-html-hint{padding:8px 14px;font-size:12px;color:var(--m)}
 
-/* Panel tambah konten di kanan */
-.mh-studio .mh-kertas>.mh-sisip{grid-column:2;grid-row:1/span 4;position:sticky;top:84px;display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:14px;background:#fff;border:1px solid var(--g);border-radius:14px;box-shadow:none}
-.mh-studio .mh-sisip-label{font-size:13px;font-weight:700}
-.mh-studio .mh-sisip-btn{display:block;text-align:left;border:1px solid var(--g);background:#f8fafc;border-radius:10px;padding:12px 14px;font-size:13.5px;font-weight:600}
-.mh-studio .mh-sisip-btn::before{content:"+  ";color:var(--a);font-weight:800}
-.mh-studio .mh-sisip-btn:hover:not(:disabled){background:#ecfdf5;border-color:var(--a)}
-.mh-studio .mh-sisip-hint{font-size:11px;color:var(--m)}
-@media (max-width:1100px){
- .mh-studio .mh-kertas{grid-template-columns:minmax(0,1fr)}
- .mh-studio .mh-kertas>.mh-sisip{grid-column:1;grid-row:auto;top:auto;bottom:12px;z-index:10;flex-direction:row;flex-wrap:wrap;align-items:center}
-}
+/* Tambah konten: satu baris ringan di kaki halaman */
+.mh-studio .mh-sisip{position:sticky;bottom:0;z-index:10;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;margin:auto 0 0;padding:12px 0;background:#fff;border:0;border-top:1px solid var(--g);border-radius:0;box-shadow:none}
+.mh-studio .mh-sisip-label{font-size:12px;color:var(--m);margin-right:4px}
+.mh-studio .mh-sisip-btn{border:1px solid var(--g);background:#fff;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600}
+.mh-studio .mh-sisip-btn::before{content:"+ ";color:var(--a)}
+.mh-studio .mh-sisip-btn:hover:not(:disabled){background:#f1f5f9}
+.mh-studio .mh-sisip-hint{margin-left:auto;font-size:11px;color:var(--m)}
 
 @media (max-width:900px){
  .mh-studio .mh-meta{grid-template-columns:minmax(0,1fr)}
  .mh-studio .mh-meta>.materi-tp-block{grid-column:1;grid-row:auto}
  .mh-studio .mh-body{grid-template-columns:minmax(0,1fr)}
  .mh-studio .mh-sidebar{border-right:0;border-bottom:1px solid var(--g)}
- .mh-studio .mh-canvas{padding:14px 8px 0}
+ .mh-studio .mh-canvas{padding:14px 12px 0}
+ .mh-studio .mh-rich-bar{padding:46px 8px 5px}
 }

@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25y — Studio materi: satu bidang tulis
+
+- Kartu bertumpuk diganti satu permukaan; hanya bidang isian yang berbingkai.
+- Daftar halaman setinggi ruang kerja; alat format dan mode Visual/HTML satu baris.
+- Panel Tambah di kanan menjadi baris ringan di kaki halaman.
+- File: `materi-studio.css`. Deploy hosting.
+
 ## 2026-12-25x — Studio materi: lebar penuh, halaman isi ditata ulang
 
 - Batas lebar 1180 px (Identitas) dan 860 px (Isi) dihapus; mengikuti lebar layar.
