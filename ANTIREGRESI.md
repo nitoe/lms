@@ -3036,13 +3036,12 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Filter klien dari usePeriode() mode aktif.
 - Kuis lomba & materi: tanpa filter semester.
 
-## §Materi.UI.PanelGuru — pemilih jenis + grid sampul (2026-12-25k)
+## §Materi.UI.PanelGuru — kartu TP + buku portrait (2026-12-25m)
 
-1. Gaya di **`src/styles/materi.css`** (import `main.tsx`). Jangan hapus.
-2. Alur tambah: **Tambah materi** → pemilih jenis (kartu + deskripsi + «Cocok untuk») → form/editor. Jangan kembalikan lima tombol toolbar generik tanpa penjelasan.
-3. **Halaman LMS** = rekomendasi default (`materi-pilih-kartu--rekomendasi`).
-4. Daftar: **grid sampul** (`.materi-rak-grid` + `.materi-buku`), bukan papan kayu `.materi-rak-papan` (ditinggalkan — terlihat kosong saat sedikit materi).
-5. Warna sampul: `.materi-buku--hal|html|pdf|img|vid|yt|url` via `toneBuku(jenis)`.
-6. Aksen mapel: `var(--rg-a)` + fallback `--color-muh-600`.
-7. Visual/UX saja; query & rules tidak diubah.
+1. Gaya di **`src/styles/materi.css`** (import `main.tsx`).
+2. Alur tambah: **Tambah materi** → pemilih jenis → form/editor. Jangan lima tombol generik tanpa penjelasan.
+3. **Navigasi daftar:** tingkat 1 = kartu TP (`.materi-tp-grid` / `.materi-tp-kartu`); tingkat 2 = buku dalam TP (`tpAktif` + `.materi-rak-grid`).
+4. Buku: **aspect-ratio 2/3**, grid `minmax(8.5rem, 9.75rem)` — jangan stretch full-width (regresi «terlalu panjang ke bawah / kosong kanan»).
+5. State `tpAktif: string | null`; reset ke null jika kunci kelompok hilang (filter/hapus).
+6. Visual/UX saja; query & rules tidak diubah.
 

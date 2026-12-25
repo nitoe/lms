@@ -181,6 +181,18 @@ function toneBuku(jenis: string): string {
   }
 }
 
+
+function ringkasJenis(items: MateriLms[]): { label: string; n: number }[] {
+  const map = new Map<string, number>()
+  for (const m of items) {
+    const l = labelJenis(m.jenis)
+    map.set(l, (map.get(l) || 0) + 1)
+  }
+  return [...map.entries()]
+    .map(([label, n]) => ({ label, n }))
+    .sort((a, b) => b.n - a.n)
+}
+
 function metaBuku(m: MateriLms): string {
   const parts: string[] = []
   if (m.jenis === 'halaman') parts.push(`${jumlahHalaman(m)} hlm`)
@@ -252,6 +264,8 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
     revokeUrl?: string
   } | null>(null)
   const [berbagiTarget, setBerbagiTarget] = useState<MateriLms | null>(null)
+  /** null = daftar kartu TP; string = kunci kelompok yang dibuka */
+  const [tpAktif, setTpAktif] = useState<string | null>(null)
 
   const muat = useCallback(async () => {
     setError('')
@@ -321,6 +335,17 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
     })
     return out
   }, [filtered])
+
+  const kelompokAktif = useMemo(
+    () => (tpAktif ? kelompok.find((g) => g.key === tpAktif) : undefined),
+    [kelompok, tpAktif],
+  )
+
+  useEffect(() => {
+    if (tpAktif && list !== null && !kelompok.some((g) => g.key === tpAktif)) {
+      setTpAktif(null)
+    }
+  }, [tpAktif, kelompok, list])
 
   function resetForm() {
     setJudul('')
@@ -877,21 +902,54 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
         <div className="lms-empty">Tidak ada materi yang cocok dengan &ldquo;{q}&rdquo;.</div>
       )}
 
-      {/* Rak buku per TP */}
-      {kelompok.map((g) => (
-        <section
-          key={g.key}
-          className={`materi-rak${g.key === 'tanpa-tp' ? ' materi-rak--tanpa' : ''}`}
-        >
-          <h3 className="materi-rak-label">
-            <span className="materi-rak-label-strip" aria-hidden />
-            <span className="min-w-0 flex-1">{g.label}</span>
-            <span className="materi-rak-count" title={`${g.items.length} materi`}>
-              {g.items.length}
-            </span>
-          </h3>
+      {/* Tingkat 1: kartu TP */}
+      {list && filtered.length > 0 && !tpAktif && (
+        <div className="materi-tp-grid">
+          {kelompok.map((g) => {
+            const jenisList = ringkasJenis(g.items)
+            return (
+              <button
+                key={g.key}
+                type="button"
+                className={`materi-tp-kartu${g.key === 'tanpa-tp' ? ' materi-tp-kartu--tanpa' : ''}`}
+                onClick={() => setTpAktif(g.key)}
+              >
+                <div className="materi-tp-kartu-top">
+                  <h3 className="materi-tp-kartu-judul">{g.label}</h3>
+                  <div className="materi-tp-kartu-count">
+                    <b>{g.items.length}</b>
+                    <span>materi</span>
+                  </div>
+                </div>
+                {jenisList.length > 0 && (
+                  <div className="materi-tp-kartu-jenis">
+                    {jenisList.slice(0, 4).map((j) => (
+                      <span key={j.label} className="materi-tp-chip">
+                        {j.label}
+                        {j.n > 1 ? ` · ${j.n}` : ''}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <span className="materi-tp-kartu-cta">Buka rak →</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Tingkat 2: buku dalam TP terpilih */}
+      {list && tpAktif && kelompokAktif && (
+        <>
+          <div className="materi-detail-bar">
+            <button type="button" className="materi-detail-back" onClick={() => setTpAktif(null)}>
+              ← Semua TP
+            </button>
+            <h3 className="materi-detail-judul">{kelompokAktif.label}</h3>
+            <span className="materi-detail-meta">{kelompokAktif.items.length} materi</span>
+          </div>
           <div className="materi-rak-grid">
-            {g.items.map((m) => (
+            {kelompokAktif.items.map((m) => (
               <div key={m.id} className={`materi-buku ${toneBuku(m.jenis)}`}>
                 <div className="materi-buku-cover">
                   <span className="materi-buku-jenis">{labelJenis(m.jenis)}</span>
@@ -978,8 +1036,8 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
               </div>
             ))}
           </div>
-        </section>
-      ))}
+        </>
+      )}
 
       <BerbagiKelasDialog
         open={!!berbagiTarget}

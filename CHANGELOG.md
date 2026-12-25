@@ -1,6 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25m — Materi: navigasi kartu TP + buku portrait
+
+- **Tingkat 1:** grid kartu Tujuan Pembelajaran (jumlah materi, chip jenis, «Buka rak»).
+- **Tingkat 2:** setelah pilih TP — bilah «← Semua TP» + grid **sampul buku portrait** (aspect-ratio 2:3, lebar ~9–10rem), bukan kartu persegi melebar.
+- Mengurangi gulir vertikal saat banyak TP; ruang kosong kanan hilang karena buku tidak di-stretch.
+- Pemilih jenis materi tetap.
+- File: `MateriPanel.tsx`, `styles/materi.css`. Deploy hosting LMS.
+
 ## 2026-12-25k — Materi: grid sampul rapat (tanpa papan rak kosong)
 
 - Ganti metafora papan kayu penuh-lebar (terlihat kosong bila 1–2 materi) menjadi **grid sampul** `auto-fill`.
