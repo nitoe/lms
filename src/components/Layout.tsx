@@ -155,7 +155,7 @@ function Icon({ name }: { name: NavItem['icon'] }) {
 
 export default function Layout() {
   const { user, profil, peran } = useAuth()
-  const { periode, daftar: daftarPeriode, setPeriodeId, loading: periodeLoading } = usePeriode()
+  const { periode, loading: periodeLoading } = usePeriode()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   /** Drawer mobile */
@@ -349,33 +349,17 @@ export default function Layout() {
               </p>
             </div>
           </div>
-          {/* Periode kerja — dipilih di login; bisa diganti di sini tanpa logout */}
-          <div className="flex min-w-0 items-center gap-2">
+          {/* Periode kerja — hanya dipilih di login (stabilitas §Periode.SesiStabil) */}
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
             {periodeLoading ? (
-              <span className="hidden text-xs text-muted sm:inline">Periode…</span>
-            ) : daftarPeriode.length > 0 ? (
-              <label className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
-                <span className="hidden shrink-0 font-medium text-slate-500 sm:inline">Periode</span>
-                <select
-                  className="max-w-[11rem] truncate rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 shadow-sm sm:max-w-[14rem]"
-                  value={periode?.id ?? ''}
-                  onChange={(e) => {
-                    if (e.target.value) setPeriodeId(e.target.value)
-                  }}
-                  title="Periode kerja (tahun ajaran & semester)"
-                  aria-label="Pilih periode kerja"
-                >
-                  {daftarPeriode.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {labelPeriode(p)}
-                      {p.isDefault ? ' ★' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <span className="hidden text-muted sm:inline">Periode…</span>
             ) : periode ? (
-              <span className="truncate rounded-lg bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-800">
+              <span
+                className="truncate rounded-lg bg-slate-100 px-2 py-1 font-medium text-slate-700 ring-1 ring-slate-200"
+                title="Ganti periode di halaman masuk"
+              >
                 {labelPeriode(periode)}
+                {periode.isDefault ? ' ★' : ''}
               </span>
             ) : null}
           </div>

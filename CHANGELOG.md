@@ -1,5 +1,11 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25g — Periode sesi stabil (tanpa switch di halaman)
+
+- Hapus bilah filter Aktif/Semua/Tanpa label + dropdown di Tugas dan Kuis.
+- Daftar tugas/kuis hanya mengikuti periode kerja yang dipilih di **login**.
+- Topbar: label periode baca-saja (ganti di halaman masuk).
+- Materi tetap lintas semester; kuis lomba tetap lintas semester.
 ## 2026-12-25f — Filter semester kuis & tugas
 
 - Daftar **kuis** (KuisPanel) dan **tugas** (TugasDashboard): bilah periode default = periode kerja sesi (login/topbar). Semester lama disembunyikan.
@@ -4016,4 +4022,5 @@ Salin **kedua** file utuh ke repo SDM01Penilaian (rules project Firebase bersama
 - `firestore.rules`: koleksi `rapor_sts_ortu` — baca terbuka (portal tanpa Auth), tulis admin atau wali kelas dokumen.
 - **Deploy wajib**: `npm run deploy:rules` lalu hosting. Wali kelas harus menekan **Publikasikan** lagi; publikasi lama tidak berisi salinan.
 - Rumus nilai tidak diubah.
+
 

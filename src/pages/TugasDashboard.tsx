@@ -3,8 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePeriode } from '../context/PeriodeContext'
-import { PeriodeFilterBar } from '../components/PeriodeFilterBar'
-import { filterByPeriode, ringkasanFilterPeriode, type FilterPeriodeOpsi } from '../lib/filterPeriode'
+import { filterByPeriode } from '../lib/filterPeriode'
 import KonfirmasiHapusDialog from '../components/KonfirmasiHapusDialog'
 import { cakupanTugas } from '../lib/cakupanTugas'
 import { buatRuangId, daftarRuangKelas } from '../lib/kelasLms'
@@ -156,18 +155,6 @@ export default function TugasDashboard() {
   const [filterJenis, setFilterJenis] = useState<FilterJenis>('semua')
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua')
   const { periode: periodeKerja } = usePeriode()
-  const [filterPeriode, setFilterPeriode] = useState<FilterPeriodeOpsi | null>(null)
-  useEffect(() => {
-    if (!periodeKerja) return
-    setFilterPeriode((prev) => {
-      if (prev && prev.mode !== 'aktif') return prev
-      return {
-        mode: 'aktif',
-        tahunAjaran: periodeKerja.tahunAjaran,
-        semester: periodeKerja.semester,
-      }
-    })
-  }, [periodeKerja?.id, periodeKerja?.tahunAjaran, periodeKerja?.semester])
   const [filterKelas, setFilterKelas] = useState('semua')
   const [urut, setUrut] = useState<Urut>('terbaru')
   const [q, setQ] = useState('')
@@ -465,14 +452,15 @@ export default function TugasDashboard() {
     [sekarang],
   )
 
-  const listPeriode = useMemo(
-    () => filterByPeriode(list ?? [], filterPeriode),
-    [list, filterPeriode],
-  )
-  const ringkasPeriode = useMemo(
-    () => ringkasanFilterPeriode(list?.length ?? 0, listPeriode.length, filterPeriode),
-    [list, listPeriode, filterPeriode],
-  )
+  // Kunci ke periode sesi login (bukan filter lokal) — ANTIREGRESI §Periode.SesiStabil
+  const listPeriode = useMemo(() => {
+    if (!periodeKerja) return list ?? []
+    return filterByPeriode(list ?? [], {
+      mode: 'aktif',
+      tahunAjaran: periodeKerja.tahunAjaran,
+      semester: periodeKerja.semester,
+    })
+  }, [list, periodeKerja])
 
   const hitung = useMemo(() => {
     const l = listPeriode
@@ -494,7 +482,7 @@ export default function TugasDashboard() {
   const ringkas = useMemo(() => {
     let kumpul = 0
     let menghitung = false
-    for (const t of list ?? []) {
+    for (const t of listPeriode) {
       if (t.arsip) continue
       const j = jumlahTerkumpul(t)
       if (j === undefined) menghitung = true
@@ -502,7 +490,7 @@ export default function TugasDashboard() {
     }
     return { kumpul, menghitung }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, terkumpul])
+  }, [listPeriode, terkumpul])
 
   /** Kelas untuk panel rekap: dari data tugas + cakupan guru. */
   const kelasRekapOpsi = useMemo(() => {
@@ -692,6 +680,16 @@ export default function TugasDashboard() {
       <header className="tg-kepala">
         <div className="tg-kepala-teks">
           <h2 className="tg-judul-halaman">Tugas</h2>
+          {periodeKerja && (
+            <p className="tg-sub" style={{ marginBottom: 4 }}>
+              Periode kerja:{' '}
+              <b>
+                {periodeKerja.semester === '1' ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'}{' '}
+                {periodeKerja.tahunAjaran}
+              </b>
+              <span style={{ color: '#64748b' }}> · ganti di halaman masuk</span>
+            </p>
+          )}
           <p className="tg-sub">
             Katalog tugas mapel dan proyek. Tandai selesai untuk menutup penugasan (siswa masih melihat keterangan ditutup), arsipkan agar hilang dari menu siswa.
           </p>
@@ -792,14 +790,6 @@ export default function TugasDashboard() {
       )}
 
       {list !== null && list.length > 0 && (
-        <>
-        <div style={{ marginBottom: '0.75rem' }}>
-          <PeriodeFilterBar
-            value={filterPeriode}
-            onChange={setFilterPeriode}
-            ringkasan={ringkasPeriode}
-          />
-        </div>
         <section className="tg-alat" aria-label="Cari dan saring tugas">
           <div className="tg-alat-baris">
             <div className="tg-cari">
@@ -868,7 +858,6 @@ export default function TugasDashboard() {
             )}
           </div>
         </section>
-        </>
       )}
 
       {error && (

@@ -3028,3 +3028,10 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Jangan filter **materi** dengan semester.
 - Kuis **lomba** (`lombaId`): jangan filter semester.
 - Dokumen tanpa `tahunAjaran`/`semester` tidak tampil di mode aktif (setelah migrasi seharusnya sudah berlabel; mode «Tanpa label» untuk sisa).
+
+## §Periode.SesiStabil
+
+- Satu periode per sesi, dipilih di login. Jangan filter lokal Aktif/Semua di Tugas/Kuis.
+- Topbar: label saja; jangan setPeriodeId di tengah kerja.
+- Filter klien dari usePeriode() mode aktif.
+- Kuis lomba & materi: tanpa filter semester.

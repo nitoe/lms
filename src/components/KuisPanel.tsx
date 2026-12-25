@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PeriodeFilterBar } from './PeriodeFilterBar'
-import { filterByPeriode, ringkasanFilterPeriode, type FilterPeriodeOpsi } from '../lib/filterPeriode'
+import { filterByPeriode } from '../lib/filterPeriode'
 import { usePeriode } from '../context/PeriodeContext'
 import { useAuth } from '../context/AuthContext'
 import { bolehGenerateSoalAi } from '../lib/generateSoalAi'
@@ -155,19 +154,6 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
   const [busy, setBusy] = useState(false)
   const [filterStatus, setFilterStatus] = useState<'semua' | StatusKuis | 'arsip'>('semua')
   const { periode: periodeKerja } = usePeriode()
-  const [filterPeriode, setFilterPeriode] = useState<FilterPeriodeOpsi | null>(null)
-  // Mode «aktif» mengikuti periode kerja sesi (login / topbar)
-  useEffect(() => {
-    if (!periodeKerja) return
-    setFilterPeriode((prev) => {
-      if (prev && prev.mode !== 'aktif') return prev
-      return {
-        mode: 'aktif',
-        tahunAjaran: periodeKerja.tahunAjaran,
-        semester: periodeKerja.semester,
-      }
-    })
-  }, [periodeKerja?.id, periodeKerja?.tahunAjaran, periodeKerja?.semester])
   const [langkah, setLangkah] = useState<Langkah>('daftar')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detailTab, setDetailTab] = useState<'atur' | 'hasil' | 'offline'>('atur')
@@ -1682,8 +1668,26 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
         </div>
       )}
       <div className="lms-toolbar">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="lms-count-pill">{list === null ? '…' : `${list.length} kuis`}</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <span className="lms-count-pill">
+            {list === null
+              ? '…'
+              : `${
+                  lombaId || !periodeKerja
+                    ? list.length
+                    : filterByPeriode(list, {
+                        mode: 'aktif',
+                        tahunAjaran: periodeKerja.tahunAjaran,
+                        semester: periodeKerja.semester,
+                      }).length
+                } kuis`}
+          </span>
+          {!lombaId && periodeKerja && (
+            <span className="text-xs text-slate-500">
+              {periodeKerja.semester === '1' ? 'S1' : 'S2'} {periodeKerja.tahunAjaran}
+              <span className="text-slate-400"> · ganti di login</span>
+            </span>
+          )}
         </div>
         <button
           type="button"
@@ -1740,7 +1744,15 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
 
       {list && list.length > 0 && (() => {
         // Lomba: tampilkan semua periode (kompetisi lintas semester). Mapel biasa: filter semester kerja.
-        const listPeriode = lombaId ? list : filterByPeriode(list, filterPeriode)
+        const listPeriode = lombaId
+          ? list
+          : periodeKerja
+            ? filterByPeriode(list, {
+                mode: 'aktif',
+                tahunAjaran: periodeKerja.tahunAjaran,
+                semester: periodeKerja.semester,
+              })
+            : list
         const hitung = {
           semua: listPeriode.filter((k) => !k.arsip).length,
           draf: listPeriode.filter((k) => !k.arsip && statusOf(k) === 'draf').length,
@@ -1751,9 +1763,6 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
         const tampil = listPeriode.filter((k) =>
           filterStatus === 'arsip' ? !!k.arsip : !k.arsip && (filterStatus === 'semua' || statusOf(k) === filterStatus),
         )
-        const ringkasPeriode = lombaId
-          ? null
-          : ringkasanFilterPeriode(list.length, listPeriode.length, filterPeriode)
         const opsiFilter: { v: 'semua' | StatusKuis | 'arsip'; teks: string; n: number }[] = [
           { v: 'semua', teks: 'Semua', n: hitung.semua },
           { v: 'draf', teks: 'Draf', n: hitung.draf },
@@ -1763,15 +1772,6 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
         ]
         return (
         <>
-        {!lombaId && (
-          <div style={{ marginBottom: 10 }}>
-            <PeriodeFilterBar
-              value={filterPeriode}
-              onChange={setFilterPeriode}
-              ringkasan={ringkasPeriode}
-            />
-          </div>
-        )}
         <div className="pk-aksi" role="group" aria-label="Saring status kuis" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
           {opsiFilter.map((o) => (
             <button
