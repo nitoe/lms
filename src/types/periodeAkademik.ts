@@ -117,9 +117,11 @@ export function cocokPeriode(
   if (filter.tahunAjaran && doc.tahunAjaran && doc.tahunAjaran !== filter.tahunAjaran) {
     return false
   }
-  if (filter.semester && filter.semester !== 'semua' && filter.semester !== 'tanpa') {
+  // Setelah cabang 'semua'/'tanpa' di atas, sisa yang valid hanya Semester '1' | '2'.
+  const sem = filter.semester
+  if (sem === '1' || sem === '2') {
     if (!doc.semester) return false
-    return doc.semester === filter.semester
+    return doc.semester === sem
   }
   return true
 }

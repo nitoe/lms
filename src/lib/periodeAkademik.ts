@@ -13,7 +13,6 @@ import {
   getDocs,
   query,
   updateDoc,
-  where,
   writeBatch,
   limit,
   type QueryDocumentSnapshot,
@@ -29,7 +28,6 @@ import {
 } from '../types/periodeAkademik'
 
 const KOLEKSI_PERIODE = 'periode_akademik'
-const DOC_CONFIG = 'config/akademik'
 
 let cachePeriode: { at: number; value: PeriodeAktif } | null = null
 const CACHE_MS = 60_000
