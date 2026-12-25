@@ -416,9 +416,9 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
   }
 
   return (
-    <div className="materi-panel space-y-4">
-      {/* Toolbar ala referensi LMS */}
-      <div className="lms-toolbar">
+    <div className="materi-panel">
+      {/* Toolbar */}
+      <div className="lms-toolbar materi-toolbar">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <span className="lms-count-pill">
             {list === null ? '…' : `${filtered.length}${q ? ` / ${jumlah}` : ''} materi`}
@@ -855,11 +855,19 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
       )}
 
       {kelompok.map((g) => (
-        <section key={g.key} className="materi-group">
-          <h3 className="materi-group-title">{g.label}</h3>
+        <section
+          key={g.key}
+          className={`materi-group${g.key === 'tanpa-tp' ? ' materi-group--tanpa' : ''}`}
+        >
+          <h3 className="materi-group-title">
+            <span className="min-w-0 flex-1">{g.label}</span>
+            <span className="materi-group-count" title={`${g.items.length} materi`}>
+              {g.items.length}
+            </span>
+          </h3>
           <ul className="materi-list">
             {g.items.map((m) => (
-              <li key={m.id} className="materi-item">
+              <li key={m.id} className="materi-item" data-jenis={m.jenis}>
                 <div className={`materi-item-icon ${toneJenis(m.jenis)}`} aria-hidden>
                   <JenisIcon jenis={m.jenis} />
                 </div>

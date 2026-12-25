@@ -3035,3 +3035,14 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Topbar: label saja; jangan setPeriodeId di tengah kerja.
 - Filter klien dari usePeriode() mode aktif.
 - Kuis lomba & materi: tanpa filter semester.
+
+## §Materi.UI.PanelGuru — daftar tidak generik (2026-12-25h)
+
+1. Gaya daftar materi guru ada di **`src/styles/materi.css`** (bukan hanya utility Tailwind di JSX). Jangan menghapus file ini saat merapikan CSS.
+2. Aksen mapel memakai **`var(--rg-a)`** dari KelasDetail/ruang.css. Fallback ke `--color-muh-600` wajib tetap ada.
+3. Header kelompok TP memakai class **`materi-group-title`** + strip `::before`; jumlah item di **`materi-group-count`**. Kelas **`materi-group--tanpa`** untuk tanpa TP.
+4. Kartu: **`materi-item`** + `data-jenis`; strip kiri via `:has(.materi-tone--*)`. Jangan ganti strip menjadi border solid penuh (terlalu berat).
+5. Tombol Hapus memakai **`materi-btn-danger`** (netral default, merah saat hover) — jangan kembalikan border merah permanen yang mengganggu hierarki.
+6. Import di **`main.tsx`** berdampingan `materi-halaman.css` / `materi-media.css`.
+7. Perubahan ini **hanya visual**; jangan mengubah query `daftarMateri`, rules, atau alur halaman/HTML.
+

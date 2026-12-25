@@ -9,6 +9,7 @@ import './index.css'
 import './styles/siswa.css'
 import './styles/materi-halaman.css'
 import './styles/materi-media.css'
+import './styles/materi.css'
 
 // Setelah deploy, chunk hash berubah. Event Vite bila preload gagal → muat ulang sekali.
 window.addEventListener('vite:preloadError', ((event: Event) => {

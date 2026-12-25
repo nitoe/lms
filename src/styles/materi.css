@@ -1,0 +1,410 @@
+/* ═══════════════════════════════════════════════════════════════
+   Materi panel (daftar guru) — polish profesional
+   Scope: .materi-panel di tab Materi ruang kelas / TKA / Lomba / US
+   Aksen mapel: var(--rg-a) dari KelasDetail (fallback muh-600)
+   ═══════════════════════════════════════════════════════════════ */
+
+.materi-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+  width: 100%;
+}
+
+/* —— Toolbar —— */
+.materi-panel > .lms-toolbar,
+.materi-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background:
+    linear-gradient(180deg, #fafbfe 0%, #f4f5f9 100%);
+  box-shadow: 0 1px 2px rgba(23, 23, 57, 0.04);
+}
+
+.materi-panel .lms-count-pill {
+  background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 14%, #fff);
+  color: color-mix(in srgb, var(--rg-a, var(--color-muh-700)) 85%, #1a1d33);
+  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 22%, transparent);
+  font-size: 0.72rem;
+  padding: 0.28rem 0.7rem;
+  letter-spacing: 0.01em;
+}
+
+.materi-panel .lms-search {
+  border-radius: 0.7rem;
+  background: #fff;
+  border-color: #e2e4ee;
+  box-shadow: 0 1px 2px rgba(23, 23, 57, 0.03);
+  max-width: 18rem;
+}
+.materi-panel .lms-search:focus-within {
+  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 55%, #e2e4ee);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 16%, transparent);
+}
+
+.materi-panel .lms-btn-primary {
+  border-radius: 0.65rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(49, 48, 131, 0.12);
+}
+.materi-panel .lms-btn-secondary {
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+/* —— Kelompok TP —— */
+.materi-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.materi-group-title {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem 0.65rem 0.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 18%, var(--color-border));
+  background:
+    linear-gradient(
+      105deg,
+      color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 9%, #fff) 0%,
+      #f8f9fc 48%,
+      #fff 100%
+    );
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1e2340;
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+  box-shadow: 0 1px 2px rgba(23, 23, 57, 0.03);
+}
+
+.materi-group-title::before {
+  content: '';
+  flex-shrink: 0;
+  width: 0.28rem;
+  align-self: stretch;
+  min-height: 1.35rem;
+  border-radius: 999px;
+  background: var(--rg-a, var(--color-muh-600));
+  margin-top: 0.1rem;
+}
+
+.materi-group--tanpa .materi-group-title {
+  border-style: dashed;
+  border-color: #d4d7e4;
+  background: #f8f9fc;
+  color: #5b6275;
+  font-weight: 650;
+}
+.materi-group--tanpa .materi-group-title::before {
+  background: #94a3b8;
+}
+
+.materi-group-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--rg-a, var(--color-muh-700)) 90%, #1a1d33);
+  background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 12%, #fff);
+  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 20%, transparent);
+}
+
+/* —— Kartu materi —— */
+.materi-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.materi-item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.8rem 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  padding: 0.95rem 1rem 0.95rem 0.95rem;
+  box-shadow:
+    0 1px 2px rgba(23, 23, 57, 0.04),
+    0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    transform 0.14s ease;
+  overflow: hidden;
+}
+
+/* Strip kiri tipis mengikuti tone jenis */
+.materi-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #cbd5e1;
+  border-radius: 1rem 0 0 1rem;
+}
+.materi-item:has(.materi-tone--hal)::before { background: #10b981; }
+.materi-item:has(.materi-tone--html)::before { background: #f97316; }
+.materi-item:has(.materi-tone--pdf)::before { background: #ef4444; }
+.materi-item:has(.materi-tone--img)::before { background: #22c55e; }
+.materi-item:has(.materi-tone--vid)::before,
+.materi-item:has(.materi-tone--yt)::before { background: #3b82f6; }
+.materi-item:has(.materi-tone--url)::before { background: #8b5cf6; }
+
+.materi-item:hover {
+  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 28%, #cfd3e3);
+  box-shadow:
+    0 6px 18px rgba(23, 23, 57, 0.07),
+    0 1px 3px rgba(23, 23, 57, 0.04);
+}
+.materi-item:focus-within {
+  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 40%, #cfd3e3);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 14%, transparent),
+    0 4px 14px rgba(23, 23, 57, 0.06);
+}
+
+@media (min-width: 720px) {
+  .materi-item {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+}
+
+.materi-item-icon {
+  display: flex;
+  height: 2.65rem;
+  width: 2.65rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(23, 23, 57, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.materi-tone--pdf { background: linear-gradient(145deg, #fef2f2, #fee2e2); color: #b91c1c; }
+.materi-tone--img { background: linear-gradient(145deg, #f0fdf4, #dcfce7); color: #15803d; }
+.materi-tone--vid { background: linear-gradient(145deg, #eff6ff, #dbeafe); color: #1d4ed8; }
+.materi-tone--yt  { background: linear-gradient(145deg, #fef2f2, #fecaca); color: #dc2626; }
+.materi-tone--url { background: linear-gradient(145deg, #f5f3ff, #ede9fe); color: #6d28d9; }
+.materi-tone--html { background: linear-gradient(145deg, #fff7ed, #ffedd5); color: #c2410c; }
+.materi-tone--hal { background: linear-gradient(145deg, #ecfdf5, #d1fae5); color: #047857; }
+
+.materi-item-body {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.materi-item-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.materi-item-desc {
+  margin: 0.3rem 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.materi-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.materi-jenis-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.4rem;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 750;
+  font-size: 0.64rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid #e2e8f0;
+}
+
+/* Chip jenis mengikuti tone */
+.materi-item:has(.materi-tone--hal) .materi-jenis-chip {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+.materi-item:has(.materi-tone--html) .materi-jenis-chip {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+.materi-item:has(.materi-tone--pdf) .materi-jenis-chip {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.materi-item:has(.materi-tone--yt) .materi-jenis-chip,
+.materi-item:has(.materi-tone--vid) .materi-jenis-chip {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+.materi-item:has(.materi-tone--url) .materi-jenis-chip {
+  background: #f5f3ff;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+}
+.materi-item:has(.materi-tone--img) .materi-jenis-chip {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.materi-meta-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.materi-item-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* Baca = aksi utama yang menonjol */
+.materi-item-actions .lms-btn-secondary:first-child {
+  background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 8%, #fff);
+  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 28%, var(--color-border));
+  color: color-mix(in srgb, var(--rg-a, var(--color-muh-800)) 80%, #1a1d33);
+  font-weight: 700;
+}
+.materi-item-actions .lms-btn-secondary:first-child:hover {
+  background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 14%, #fff);
+  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 40%, var(--color-border));
+}
+
+.materi-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.55rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+.materi-btn-danger:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.materi-btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* —— Form tambah materi —— */
+.materi-panel .materi-form {
+  border-radius: 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 16%, var(--color-border));
+  box-shadow:
+    0 4px 16px rgba(23, 23, 57, 0.05),
+    0 1px 3px rgba(23, 23, 57, 0.04);
+  background: linear-gradient(180deg, #fff 0%, #fafbfe 100%);
+}
+
+.materi-form-head h3 {
+  letter-spacing: -0.02em;
+}
+
+/* —— Empty —— */
+.materi-panel .lms-empty {
+  border-radius: 1.1rem;
+  border: 1px dashed #d4d7e4;
+  background:
+    radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 8%, transparent), transparent 55%),
+    #f8f9fc;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: #5b6275;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.materi-panel .lms-empty p.font-medium {
+  color: #1e293b;
+  font-size: 0.95rem;
+}
+
+/* —— Responsif —— */
+@media (max-width: 640px) {
+  .materi-panel > .lms-toolbar,
+  .materi-toolbar {
+    padding: 0.65rem 0.7rem;
+  }
+  .materi-item {
+    padding: 0.85rem 0.8rem 0.85rem 0.85rem;
+  }
+  .materi-item-actions {
+    width: 100%;
+    margin-left: 0;
+    padding-top: 0.15rem;
+    border-top: 1px solid #f1f5f9;
+    margin-top: 0.15rem;
+    padding-top: 0.55rem;
+  }
+  .materi-group-title {
+    font-size: 0.76rem;
+    padding: 0.55rem 0.7rem;
+  }
+}
