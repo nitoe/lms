@@ -11,7 +11,7 @@ type NavItem = {
   to: string
   end?: boolean
   label: string
-  icon: 'home' | 'class' | 'task' | 'quiz' | 'table' | 'tka' | 'us' | 'lomba' | 'settings'
+  icon: 'home' | 'class' | 'task' | 'quiz' | 'table' | 'kurikulum' | 'tka' | 'us' | 'lomba' | 'settings'
   soon?: boolean
 }
 
@@ -31,7 +31,7 @@ const NAV_US: NavItem = { to: '/ujian-sekolah', label: 'Ujian Sekolah', icon: 'u
 /** Menu Lomba: admin selalu; guru pengampu setelah punya lomba (lihat LombaList). */
 const NAV_LOMBA: NavItem = { to: '/lomba', label: 'Lomba', icon: 'lomba' }
 /** Menu Kurikulum: hanya admin LMS (dashboard + migrasi periode). */
-const NAV_KURIKULUM: NavItem = { to: '/admin/kurikulum', label: 'Kurikulum', icon: 'table' }
+const NAV_KURIKULUM: NavItem = { to: '/admin/kurikulum', label: 'Kurikulum', icon: 'kurikulum' }
 
 /** Menu Pengaturan hanya tampil untuk akun pemilik AI (ANTIREGRESI §Pengaturan.SaklarAi). */
 const NAV_PENGATURAN: NavItem = { to: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
@@ -120,6 +120,17 @@ function Icon({ name }: { name: NavItem['icon'] }) {
           <path d="M7 4H5a2 2 0 0 0 0 4h2" />
         </svg>
       )
+    case 'kurikulum':
+      // Kalender + checklist — beda dari Rekap (tabel) dan Tugas (pensil)
+      return (
+        <svg {...common}>
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+          <path d="m9 16 2 2 4-4" />
+        </svg>
+      )
     case 'settings':
       return (
         <svg {...common}>
@@ -160,10 +171,11 @@ export default function Layout() {
     navigate('/masuk', { replace: true })
   }
 
+  // Urutan: operasional harian → admin kurikulum → asesmen khusus → lomba → pengaturan
   const navItems = [
     ...NAV_UTAMA,
-    ...(bolehAksesTkaStaf(user, profil) ? [NAV_TKA] : []),
     ...(peran === 'admin' || profil?.role === 'admin' ? [NAV_KURIKULUM] : []),
+    ...(bolehAksesTkaStaf(user, profil) ? [NAV_TKA] : []),
     ...(bolehAksesUsStaf(user, profil) ? [NAV_US] : []),
     NAV_LOMBA,
     ...(adalahPemilikAi(user) ? [NAV_PENGATURAN] : []),
