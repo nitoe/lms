@@ -3061,3 +3061,11 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 3. Mode dialog AI: `tp` (dekorasi horizontal); seragam SD Muhammadiyah hanya bila ada tokoh.
 4. Query `kelas` + `kunci` — bila permission/index gagal, kartu tetap tanpa sampul (jangan blokir daftar).
 
+## §Materi.EditorLangkah — Identitas → Isi (2026-12-25t)
+
+1. State `langkah: 'identitas' | 'isi'`. Jangan mengandalkan hanya `panelMeta` collapsible.
+2. Judul wajib sebelum langkah Isi / simpan; TP tetap opsional (§Materi.TanpaTp).
+3. Badan `.mh-body` (sidebar + kanvas) hanya dirender saat `langkah === 'isi'`.
+4. AI bar default tertutup (`panelAi`); generate tetap gate `bolehGenerateMateriAi`.
+5. Filter TP client-side (`cariTp`) — jangan query Firestore tambahan.
+

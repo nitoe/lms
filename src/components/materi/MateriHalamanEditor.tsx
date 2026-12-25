@@ -156,12 +156,17 @@ export default function MateriHalamanEditor({
   /** Panel daftar halaman (kiri) — default terbuka di desktop. */
   const [panelHalaman, setPanelHalaman] = useState(true)
   /**
-   * Panel pengaturan (judul, TP, …).
-   * Buka otomatis jika materi baru atau metadata belum lengkap.
+   * Alur 2 langkah: identitas (judul/TP) → isi halaman.
+   * Materi baru mulai di identitas; edit yang sudah berjudul langsung ke isi.
+   * ANTIREGRESI §Materi.TanpaTp — TP tetap opsional.
    */
-  /** Judul saja cukup; TP opsional (ANTIREGRESI §Materi.TanpaTp). */
-  const metaAwalLengkap = Boolean(materiAwal?.judul)
-  const [panelMeta, setPanelMeta] = useState(!metaAwalLengkap)
+  const [langkah, setLangkah] = useState<'identitas' | 'isi'>(() =>
+    Boolean(materiAwal?.judul?.trim()) ? 'isi' : 'identitas',
+  )
+  /** Filter daftar TP (chip + cari). */
+  const [cariTp, setCariTp] = useState('')
+  /** Panel AI halaman — default tertutup agar tidak membingungkan guru baru. */
+  const [panelAi, setPanelAi] = useState(false)
   /** Panel unduh template / impor JSON halaman. */
   const [panelImpor, setPanelImpor] = useState(false)
   const [modeImpor, setModeImpor] = useState<'ganti-aktif' | 'tambah'>('tambah')
@@ -175,6 +180,15 @@ export default function MateriHalamanEditor({
     .sort((a, b) => a.nomorTp - b.nomorTp)
   const tpTerpilih = tpTerpilihList[0]
   const metaLengkap = Boolean(meta.judul.trim())
+  const tpTampil = useMemo(() => {
+    const q = cariTp.trim().toLowerCase()
+    if (!q) return tpList
+    return tpList.filter(
+      (x) =>
+        String(x.nomorTp).includes(q) ||
+        (x.namaTp || '').toLowerCase().includes(q),
+    )
+  }, [tpList, cariTp])
 
   const updateAktif = useCallback(
     (fn: (h: MateriHalaman) => MateriHalaman) => {
@@ -857,7 +871,7 @@ export default function MateriHalamanEditor({
         throw new Error('Pilih ruang kelas dengan mata pelajaran yang valid.')
       }
       if (!meta.judul.trim()) {
-        setPanelMeta(true)
+        setLangkah('identitas')
         throw new Error('Judul wajib diisi.')
       }
       const ordered = [...tpTerpilihList]
@@ -949,17 +963,17 @@ export default function MateriHalamanEditor({
           </button>
           <button
             type="button"
-            className={`mh-icon-btn ${panelMeta ? 'mh-icon-btn--on' : ''} ${!metaLengkap ? 'mh-icon-btn--warn' : ''}`}
-            aria-pressed={panelMeta}
-            aria-label={panelMeta ? 'Sembunyikan pengaturan materi' : 'Pengaturan materi'}
+            className={`mh-icon-btn ${langkah === 'identitas' ? 'mh-icon-btn--on' : ''} ${!metaLengkap ? 'mh-icon-btn--warn' : ''}`}
+            aria-pressed={langkah === 'identitas'}
+            aria-label={langkah === 'identitas' ? 'Kembali ke isi halaman' : 'Identitas materi'}
             title={
               !metaLengkap
-                ? 'Pengaturan materi (judul & TP belum lengkap)'
-                : panelMeta
-                  ? 'Sembunyikan pengaturan'
-                  : 'Pengaturan materi'
+                ? 'Identitas materi (judul wajib diisi)'
+                : langkah === 'identitas'
+                  ? 'Kembali ke isi halaman'
+                  : 'Ubah identitas materi'
             }
-            onClick={() => setPanelMeta((v) => !v)}
+            onClick={() => setLangkah((v) => (v === 'identitas' ? 'isi' : 'identitas'))}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <circle cx="12" cy="12" r="3" />
@@ -970,7 +984,7 @@ export default function MateriHalamanEditor({
           <div className="mh-topbar-title-wrap">
             <span className="mh-topbar-kicker">{materiAwal ? 'Edit materi' : 'Materi baru'}</span>
             <span className="mh-topbar-title" title={meta.judul || undefined}>
-              {meta.judul.trim() || 'Tanpa judul'}
+              {meta.judul.trim() || (langkah === 'identitas' ? 'Isi judul di langkah Identitas' : 'Tanpa judul')}
             </span>
           </div>
         </div>
@@ -1035,6 +1049,40 @@ export default function MateriHalamanEditor({
         </div>
       )}
 
+      <nav className="mh-stepper" aria-label="Langkah pembuatan materi">
+        <button
+          type="button"
+          className={`mh-step ${langkah === 'identitas' ? 'mh-step--on' : metaLengkap ? 'mh-step--done' : ''}`}
+          onClick={() => setLangkah('identitas')}
+        >
+          <span className="mh-step-num">1</span>
+          <span className="mh-step-label">
+            <strong>Identitas</strong>
+            <em>Judul, bab, TP</em>
+          </span>
+        </button>
+        <span className="mh-step-garis" aria-hidden />
+        <button
+          type="button"
+          className={`mh-step ${langkah === 'isi' ? 'mh-step--on' : ''}`}
+          onClick={() => {
+            if (!metaLengkap) {
+              setError('Isi judul materi dulu sebelum menulis isi halaman.')
+              setLangkah('identitas')
+              return
+            }
+            setError('')
+            setLangkah('isi')
+          }}
+        >
+          <span className="mh-step-num">2</span>
+          <span className="mh-step-label">
+            <strong>Isi halaman</strong>
+            <em>Teks, gambar, media</em>
+          </span>
+        </button>
+      </nav>
+
       {panelImpor && (
         <section className="mh-impor-panel" aria-label="Template dan impor halaman">
           <div className="mh-impor-panel-head">
@@ -1092,17 +1140,16 @@ export default function MateriHalamanEditor({
       )}
 
       {/* ── Panel meta (bisa dilipat) ── */}
-      {panelMeta && (
-        <section className="mh-meta-panel" aria-label="Pengaturan materi">
+      {langkah === 'identitas' && (
+        <section className="mh-meta-panel mh-meta-panel--langkah" aria-label="Identitas materi">
           <div className="mh-meta-panel-head">
-            <h3 className="mh-meta-panel-title">Pengaturan materi</h3>
-            <button
-              type="button"
-              className="mh-link-btn"
-              onClick={() => setPanelMeta(false)}
-            >
-              Sembunyikan
-            </button>
+            <div>
+              <h3 className="mh-meta-panel-title">Identitas materi</h3>
+              <p className="mh-meta-lead">
+                Isi judul dulu agar materi mudah dikenali. Tujuan Pembelajaran opsional —
+                bisa dipilih lebih dari satu atau dibiarkan kosong.
+              </p>
+            </div>
           </div>
           <div className="mh-meta">
             <label className="materi-field">
@@ -1135,32 +1182,62 @@ export default function MateriHalamanEditor({
             </label>
             {!lombaId && (
             <div className="materi-tp-block materi-field--full">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-semibold text-slate-800">
-                  Tujuan Pembelajaran <span className="font-normal text-slate-500 text-[11px]">(opsional)</span>
-                  <span className="font-normal text-slate-500"> (boleh lebih dari satu)</span>
+                  Tujuan Pembelajaran{' '}
+                  <span className="font-normal text-slate-500 text-[11px]">(opsional, boleh lebih dari satu)</span>
                 </span>
                 {tpTerpilihList.length > 0 && (
                   <span className="text-[11px] font-medium text-emerald-700">
-                    Terpilih: {tpTerpilihList.length} TP
-                    {tpTerpilihList.length === 1
-                      ? ` (TP ${tpTerpilihList[0].nomorTp})`
-                      : ` (${tpTerpilihList.map((t) => t.nomorTp).join(', ')})`}
+                    {tpTerpilihList.length} dipilih
                   </span>
                 )}
               </div>
+              {tpTerpilihList.length > 0 && (
+                <div className="mh-tp-chips" aria-label="TP terpilih">
+                  {tpTerpilihList.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="mh-tp-chip-on"
+                      title={t.namaTp}
+                      onClick={() =>
+                        setMeta((m) => ({
+                          ...m,
+                          tpIds: m.tpIds.filter((id) => id !== t.id),
+                        }))
+                      }
+                    >
+                      TP {t.nomorTp}
+                      <span aria-hidden>×</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {tpList.length === 0 ? (
                 <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] text-sky-900">
                   Belum ada TP di Penilaian untuk <strong>{mapel}</strong> · {kelas}. Materi tetap bisa disimpan tanpa TP.
                 </div>
               ) : (
+                <>
+                  <input
+                    type="search"
+                    className="mh-tp-cari"
+                    value={cariTp}
+                    onChange={(e) => setCariTp(e.target.value)}
+                    placeholder="Cari nomor atau nama TP…"
+                    aria-label="Cari Tujuan Pembelajaran"
+                  />
                 <div
                   role="listbox"
                   aria-multiselectable="true"
                   aria-label="Pilih Tujuan Pembelajaran (boleh lebih dari satu)"
                   className="materi-tp-list"
                 >
-                  {tpList.map((t) => {
+                  {tpTampil.length === 0 ? (
+                    <p className="mh-tp-kosong">Tidak ada TP yang cocok dengan pencarian.</p>
+                  ) : (
+                  tpTampil.map((t) => {
                     const on = meta.tpIds.includes(t.id)
                     return (
                       <button
@@ -1184,23 +1261,39 @@ export default function MateriHalamanEditor({
                         <span className="text-left text-[12px] leading-snug">{t.namaTp}</span>
                       </button>
                     )
-                  })}
+                  })
+                  )}
                 </div>
+                </>
               )}
             </div>
             )}
           </div>
-          {metaLengkap && (
-            <div className="mh-meta-panel-foot">
-              <button type="button" className="lms-btn-secondary" onClick={() => setPanelMeta(false)}>
-                Selesai — lanjut tulis isi
-              </button>
-            </div>
-          )}
+          <div className="mh-meta-panel-foot">
+            <button
+              type="button"
+              className="lms-btn-primary"
+              disabled={!metaLengkap}
+              onClick={() => {
+                if (!metaLengkap) {
+                  setError('Judul materi wajib diisi.')
+                  return
+                }
+                setError('')
+                setLangkah('isi')
+              }}
+            >
+              Lanjut tulis isi halaman →
+            </button>
+            {!metaLengkap && (
+              <span className="mh-hint">Judul wajib diisi sebelum lanjut.</span>
+            )}
+          </div>
         </section>
       )}
 
-      {/* ── Badan: sidepanel + kanvas ── */}
+      {/* ── Badan: sidepanel + kanvas (hanya langkah isi) ── */}
+      {langkah === 'isi' && (
       <div className="mh-body">
         {panelHalaman && (
           <aside className="mh-sidebar" aria-label="Daftar halaman">
@@ -1282,42 +1375,61 @@ export default function MateriHalamanEditor({
               </div>
 
               {bolehAi && (
-                <div className="mh-ai-bar" aria-label={`AI hanya untuk halaman ${aktifIdx + 1}`}>
-                  <div className="mh-ai-bar-title">
-                    AI untuk <strong>halaman {aktifIdx + 1}</strong> saja
-                    {aktifIdx > 0 ? ' · kelanjutan dari halaman sebelumnya' : ''}
-                  </div>
-                  <label className="materi-field mh-ai-petunjuk">
-                    <span>Petunjuk teks halaman ini (opsional)</span>
-                    <input
-                      value={petunjukAi}
-                      onChange={(e) => setPetunjukAi(e.target.value)}
-                      placeholder="Contoh: fokus contoh luas, pakai tabel ukuran, sertakan rumus"
-                      disabled={busyAi}
-                    />
-                  </label>
-                  <div className="mh-ai-bar-actions">
-                    <button
-                      type="button"
-                      className="lms-btn-primary"
-                      disabled={busyAi || busy || !!busyGambarId}
-                      onClick={() => void generateHalamanAi()}
-                    >
-                      {busyAi ? 'AI menulis teks…' : `Generate teks halaman ${aktifIdx + 1}`}
-                    </button>
-                    <button
-                      type="button"
-                      className="lms-btn-secondary"
-                      disabled={busyAi || busy || !!busyGambarId}
-                      onClick={tambahBlokGambarAi}
-                    >
-                      + Blok gambar AI
-                    </button>
-                  </div>
-                  <span className="mh-hint">
-                    Teks memakai HTML aman (heading, tabel, daftar, rumus $…$). Generate gambar di
-                    setiap blok gambar — terpisah, tidak menulis ulang teks.
-                  </span>
+                <div className="mh-ai-bar" aria-label={`Bantuan AI untuk halaman ${aktifIdx + 1}`}>
+                  <button
+                    type="button"
+                    className="mh-ai-bar-toggle"
+                    aria-expanded={panelAi}
+                    onClick={() => setPanelAi((v) => !v)}
+                  >
+                    <span className="mh-ai-bar-title">
+                      Bantuan AI · halaman {aktifIdx + 1}
+                      {aktifIdx > 0 ? ' (lanjutan)' : ''}
+                      <em>opsional — tidak wajib</em>
+                    </span>
+                    <span className="mh-ai-bar-chevron" aria-hidden>
+                      {panelAi ? '▾' : '▸'}
+                    </span>
+                  </button>
+                  {panelAi && (
+                    <div className="mh-ai-bar-body">
+                      <p className="mh-ai-bar-help">
+                        AI hanya mengisi <strong>halaman yang sedang dibuka</strong>. Teks dan gambar
+                        digenerate terpisah. Anda tetap bisa mengedit hasilnya.
+                      </p>
+                      <label className="materi-field mh-ai-petunjuk">
+                        <span>Petunjuk teks halaman ini (opsional)</span>
+                        <input
+                          value={petunjukAi}
+                          onChange={(e) => setPetunjukAi(e.target.value)}
+                          placeholder="Contoh: fokus contoh luas, pakai tabel ukuran, sertakan rumus"
+                          disabled={busyAi}
+                        />
+                      </label>
+                      <div className="mh-ai-bar-actions">
+                        <button
+                          type="button"
+                          className="lms-btn-primary"
+                          disabled={busyAi || busy || !!busyGambarId}
+                          onClick={() => void generateHalamanAi()}
+                        >
+                          {busyAi ? 'AI menulis teks…' : `Generate teks halaman ${aktifIdx + 1}`}
+                        </button>
+                        <button
+                          type="button"
+                          className="lms-btn-secondary"
+                          disabled={busyAi || busy || !!busyGambarId}
+                          onClick={tambahBlokGambarAi}
+                        >
+                          + Blok gambar AI
+                        </button>
+                      </div>
+                      <span className="mh-hint">
+                        Teks memakai HTML aman (heading, tabel, daftar, rumus $…$). Generate gambar di
+                        setiap blok gambar — terpisah, tidak menulis ulang teks.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1559,6 +1671,7 @@ export default function MateriHalamanEditor({
           )}
         </section>
       </div>
+      )}
 
       <input
         ref={fileRef}

@@ -1,6 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25t — Editor materi halaman: alur Identitas → Isi (Fase A)
+
+- Stepper 2 langkah: **1 Identitas** (judul, bab, deskripsi, TP) → **2 Isi halaman** (editor + media).
+- Materi baru mulai di Identitas; edit yang sudah berjudul langsung ke Isi.
+- TP: pencarian + chip terpilih (hapus cepat); daftar tidak lagi hanya list panjang.
+- Panel AI dilipat (default tertutup) + penjelasan opsional.
+- Badan editor hanya tampil di langkah Isi. Simpan tetap di topbar.
+- File: `MateriHalamanEditor.tsx`, `materi-halaman.css`. Deploy hosting.
+
 ## 2026-12-25s — Sampul kartu mapel ikut di hero header ruang
 
 - Hero `KelasDetail` memuat sampul yang sama dengan kartu mapel (`lms_sampul_tp`, kunci `ruang`).
