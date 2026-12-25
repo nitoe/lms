@@ -3078,3 +3078,11 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 3. Empty-state tidak boleh menghapus/menyembunyikan blok teks default — hanya tip di atas daftar blok.
 4. Logika simpan, AI, impor, multi-halaman tidak berubah di luar UI.
 
+
+
+## §Materi.SatuPermukaan — anti-kartu mengambang (2026-12-25v)
+
+1. Badan editor (`.mh-body`) = **satu panel**; sidebar hanya kolom dengan `border-right`, bukan kartu ber-radius + shadow terpisah.
+2. Jangan kembalikan `box-shadow` tebal pada `.mh-sidebar` / `.mh-kertas` / `.mh-blok-card` di mode editor — terasa terpisah dari platform.
+3. Stepper & topbar memakai border `#e8ecf2` yang sama agar satu keluarga visual dengan tab ruang kelas.
+

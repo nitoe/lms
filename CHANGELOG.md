@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25v — Kanvas materi: satu permukaan (anti-kartu mengambang)
+
+- Sidebar halaman + area tulis digabung **satu panel** (bukan dua kartu mengambang).
+- Bayangan/elevasi dikurangi; border platform (`#e8ecf2`) dipakai agar menyatu dengan tab Materi & hero ruang.
+- «Kertas» tanpa box-shadow terpisah; tip kosong jadi strip, bukan kartu dashed.
+- File: `materi-halaman.css` (+ struktur kelas yang sudah ada). Deploy hosting.
+
 ## 2026-12-25u — Redesign kanvas isi materi (metafora kertas)
 
 - Langkah **Isi halaman** dirombak: area tulis seperti **lembar kertas** (bukan form generik).
