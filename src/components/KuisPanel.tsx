@@ -154,6 +154,20 @@ export default function KuisPanel({ kelas, mapel, lombaId, mapelGabungan }: Prop
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [filterStatus, setFilterStatus] = useState<'semua' | StatusKuis | 'arsip'>('semua')
+  const { periode: periodeKerja } = usePeriode()
+  const [filterPeriode, setFilterPeriode] = useState<FilterPeriodeOpsi | null>(null)
+  // Mode «aktif» mengikuti periode kerja sesi (login / topbar)
+  useEffect(() => {
+    if (!periodeKerja) return
+    setFilterPeriode((prev) => {
+      if (prev && prev.mode !== 'aktif') return prev
+      return {
+        mode: 'aktif',
+        tahunAjaran: periodeKerja.tahunAjaran,
+        semester: periodeKerja.semester,
+      }
+    })
+  }, [periodeKerja?.id, periodeKerja?.tahunAjaran, periodeKerja?.semester])
   const [langkah, setLangkah] = useState<Langkah>('daftar')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detailTab, setDetailTab] = useState<'atur' | 'hasil' | 'offline'>('atur')

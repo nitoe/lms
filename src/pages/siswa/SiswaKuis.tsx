@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { filterByPeriode } from '../../lib/filterPeriode'
+import { ambilPeriodeAktif } from '../../lib/periodeAkademik'
 import { collection, doc, getDoc, query, where, getDocs } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from '../../lib/firebase'
@@ -297,7 +299,7 @@ export default function SiswaKuis() {
         console.warn('SiswaKuis kelasList', e)
       }
       const kuisList = [...byId.values()].filter((k) => kuisUntukSiswa(k))
-      let periodeF: import('../../lib/filterPeriode').FilterPeriodeOpsi | null = null
+      let periodeF: { mode: 'aktif'; tahunAjaran: string; semester: '1' | '2' } | null = null
       try {
         const p = await ambilPeriodeAktif()
         periodeF = { mode: 'aktif', tahunAjaran: p.tahunAjaran, semester: p.semester }
