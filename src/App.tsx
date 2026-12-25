@@ -6,6 +6,7 @@ import Layout from './components/Layout'
 import Login from './pages/Login'
 import OrangtuaMasuk from './pages/OrangtuaMasuk'
 import Beranda from './pages/Beranda'
+import AdminKurikulum from './pages/AdminKurikulum'
 import KelasList from './pages/KelasList'
 import KelasDetail from './pages/KelasDetail'
 import TugasDashboard from './pages/TugasDashboard'
@@ -171,6 +172,7 @@ export default function App() {
         {/* Alias lama: /tugas-kuis → /tugas */}
         <Route path="tugas-kuis" element={<Navigate to="/tugas" replace />} />
         <Route path="rekap-nilai" element={<RekapNilai />} />
+        <Route path="admin/kurikulum" element={<AdminKurikulum />} />
         <Route
           path="pengaturan"
           element={

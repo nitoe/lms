@@ -30,6 +30,8 @@ const NAV_US: NavItem = { to: '/ujian-sekolah', label: 'Ujian Sekolah', icon: 'u
 
 /** Menu Lomba: admin selalu; guru pengampu setelah punya lomba (lihat LombaList). */
 const NAV_LOMBA: NavItem = { to: '/lomba', label: 'Lomba', icon: 'lomba' }
+/** Menu Kurikulum: hanya admin LMS (dashboard + migrasi periode). */
+const NAV_KURIKULUM: NavItem = { to: '/admin/kurikulum', label: 'Kurikulum', icon: 'rekap' }
 
 /** Menu Pengaturan hanya tampil untuk akun pemilik AI (ANTIREGRESI §Pengaturan.SaklarAi). */
 const NAV_PENGATURAN: NavItem = { to: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
@@ -161,6 +163,7 @@ export default function Layout() {
   const navItems = [
     ...NAV_UTAMA,
     ...(bolehAksesTkaStaf(user, profil) ? [NAV_TKA] : []),
+    ...(peran === 'admin' || profil?.role === 'admin' ? [NAV_KURIKULUM] : []),
     ...(bolehAksesUsStaf(user, profil) ? [NAV_US] : []),
     NAV_LOMBA,
     ...(adalahPemilikAi(user) ? [NAV_PENGATURAN] : []),
@@ -173,6 +176,7 @@ export default function Layout() {
     : pathname.startsWith('/tugas/') ? 'Detail tugas'
     : pathname.startsWith('/tugas') ? 'Tugas'
     : pathname.startsWith('/rekap-nilai') ? 'Rekap Nilai'
+    : pathname.startsWith('/admin/kurikulum') ? 'Kurikulum'
     : pathname.startsWith('/tka') ? 'TKA — Tes Kemampuan Akademik'
     : pathname.startsWith('/ujian-sekolah') ? 'Ujian Sekolah'
     : pathname.startsWith('/lomba') ? 'Lomba'

@@ -59,15 +59,10 @@ export default function Beranda() {
    * arif.nitoe@gmail.com bisa terlewat bila field role di users belum «admin».
    */
   // Panel kurikulum: role/peran admin ATAU email admin LMS — selaras badge «Administrator».
-  const emailLogin = (user?.email || profil?.email || '').toLowerCase().trim()
-  const sebagaiAdmin = Boolean(
-    profil &&
-      profil.aktif !== false &&
-      (adalahAdminLms(user, profil) ||
-        peranDari(profil) === 'admin' ||
-        profil.role === 'admin' ||
-        emailLogin === 'arif.nitoe@gmail.com'),
-  )
+  const sebagaiAdmin =
+    peran === 'admin' ||
+    profil?.role === 'admin' ||
+    (user?.email || profil?.email || '').toLowerCase().trim() === 'arif.nitoe@gmail.com'
   const { ringkas, aktif, memuat, error } = useRingkasanRuang(ruang, sebagaiAdmin)
 
   const sekarang = useMemo(() => new Date(), [aktif])
@@ -146,7 +141,7 @@ export default function Beranda() {
               Dashboard Kurikulum
             </h2>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-              Khusus admin LMS — ringkasan performa dan migrasi periode akademik (tahun ajaran / semester).
+              Atau buka menu sidebar «Kurikulum» ( /admin/kurikulum ).
             </p>
           </div>
           <AdminDashboardPanel aktif={true} />
