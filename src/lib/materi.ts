@@ -1027,3 +1027,54 @@ export async function unggahSampulKartu(
   }
   return unggahGambarHalaman(kelas, file)
 }
+
+
+/** Kunci dokumen sampul kartu ruang (daftar mapel). */
+export const KUNCI_SAMPUL_RUANG = 'ruang'
+
+/**
+ * Muat sampul kartu ruang untuk beberapa kelas.
+ * Key hasil: `${kelas}__${mapel}` (kelas upper).
+ */
+export async function muatSampulRuangMap(
+  daftarKelas: string[],
+): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  const unik = [...new Set(daftarKelas.map((k) => String(k).toUpperCase()).filter(Boolean))]
+  if (unik.length === 0) return out
+  try {
+    // Satu query per kelas (indeks kelas + mapel sudah ada pola TP).
+    await Promise.all(
+      unik.map(async (kelas) => {
+        const q = query(
+          collection(db, 'lms_sampul_tp'),
+          where('kelas', '==', kelas),
+          where('kunci', '==', KUNCI_SAMPUL_RUANG),
+        )
+        const snap = await getDocs(q)
+        snap.forEach((d) => {
+          const data = d.data()
+          if (data.mapel && data.url && typeof data.url === 'string') {
+            out[`${kelas}__${data.mapel}`] = data.url
+          }
+        })
+      }),
+    )
+  } catch {
+    /* rules belum / kosong */
+  }
+  return out
+}
+
+export async function setSampulKartuRuang(input: {
+  kelas: string
+  mapel: string
+  url: string | null
+}): Promise<void> {
+  return setSampulKartuTp({
+    kelas: input.kelas,
+    mapel: input.mapel,
+    kunci: KUNCI_SAMPUL_RUANG,
+    url: input.url,
+  })
+}

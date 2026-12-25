@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
 import type { RuangKelas } from '../lib/kelasLms'
@@ -14,20 +14,37 @@ type Props = {
   meta?: string
   /** Jumlah tugas/kuis aktif untuk ruang ini; undefined = belum dimuat. */
   ringkas?: RingkasRuang
+  /** URL gambar sampul kosmetik cover kartu. */
+  sampulUrl?: string | null
+  /** Bila diset, tampilkan aksi «Sampul» (tidak menavigasi). */
+  onAturSampul?: () => void
 }
 
 /**
- * Kartu ruang kelas: cover gradien per mapel, badge kelas/wali, hitungan tugas & kuis aktif,
- * ajakan buka ruang. Seluruh kartu adalah satu tautan.
+ * Kartu ruang kelas: cover gradien per mapel (+sampul opsional), badge kelas/wali,
+ * hitungan tugas & kuis aktif, ajakan buka ruang.
  */
-export default function RuangCard({ ruang, meta, ringkas }: Props) {
+export default function RuangCard({ ruang, meta, ringkas, sampulUrl, onAturSampul }: Props) {
   const a = aksenMapel(ruang.mapel)
-  const gaya = { '--rg-a': a.bar } as CSSProperties
+  const gaya = {
+    '--rg-a': a.bar,
+    ...(sampulUrl ? { '--rg-sampul': `url(${sampulUrl})` } : {}),
+  } as CSSProperties
   const nTugas = ringkas?.tugasAktif ?? 0
   const nKuis = ringkas?.kuisAktif ?? 0
 
+  function klikSampul(e: MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    onAturSampul?.()
+  }
+
   return (
-    <Link to={`/kelas/${encodeURIComponent(ruang.id)}`} className="rg-ruang" style={gaya}>
+    <Link
+      to={`/kelas/${encodeURIComponent(ruang.id)}`}
+      className={`rg-ruang${sampulUrl ? ' rg-ruang--sampul' : ''}`}
+      style={gaya}
+    >
       <div className="rg-ruang-cover" style={{ background: a.cover }}>
         <div className="rg-ruang-badges">
           <span className="rg-ruang-badge">Kelas {ruang.kelas}</span>
@@ -54,10 +71,17 @@ export default function RuangCard({ ruang, meta, ringkas }: Props) {
             </div>
           </div>
         )}
-        <span className="rg-ruang-cta">
-          Buka ruang
-          <IkonPanah size={13} />
-        </span>
+        <div className="rg-ruang-foot">
+          <span className="rg-ruang-cta">
+            Buka ruang
+            <IkonPanah size={13} />
+          </span>
+          {onAturSampul && (
+            <button type="button" className="rg-ruang-sampul-btn" onClick={klikSampul}>
+              Sampul
+            </button>
+          )}
+        </div>
       </div>
     </Link>
   )

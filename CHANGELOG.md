@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25r — Sampul kartu ruang mapel (daftar kelas)
+
+- Cover kartu mapel di halaman **Ruang kelas** bisa pakai gambar sampul (AI terbatas / unggah / URL).
+- Tombol «Sampul» di kaki kartu (tidak menavigasi). Penyimpanan: `lms_sampul_tp` kunci `ruang`.
+- File: `RuangCard.tsx`, `KelasList.tsx`, `ruang.css`, `materi.ts` (`muatSampulRuangMap`, `setSampulKartuRuang`).
+- Deploy hosting; rules `lms_sampul_tp` sudah ada (deploy rules jika belum).
+
 ## 2026-12-25q — Sampul buku ≠ kartu TP (cover penuh)
 
 - **Buku materi:** sampul = ilustrasi full-bleed + scrim gelap agar judul terbaca (bukan fade samping 42%).

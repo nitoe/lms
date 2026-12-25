@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import RuangCard from '../components/RuangCard'
+import SampulKartuDialog from '../components/materi/SampulKartuDialog'
+import { muatSampulRuangMap, setSampulKartuRuang } from '../lib/materi'
 import {
   IkonCari,
   IkonJam,
@@ -38,6 +40,13 @@ export default function KelasList() {
   const [q, setQ] = useState('')
   const [filterKelas, setFilterKelas] = useState('')
   const [agendaPenuh, setAgendaPenuh] = useState(false)
+  const [sampulMap, setSampulMap] = useState<Record<string, string>>({})
+  const [sampulDialog, setSampulDialog] = useState<{
+    kelas: string
+    mapel: string
+    url?: string
+  } | null>(null)
+  const [sampulBusy, setSampulBusy] = useState(false)
 
   useEffect(() => {
     setRuang(daftarRuangKelas(profil))
@@ -54,6 +63,21 @@ export default function KelasList() {
       batal = true
     }
   }, [profil])
+
+  useEffect(() => {
+    let batal = false
+    const kelasList = [...new Set(ruang.map((r) => r.kelas))]
+    if (kelasList.length === 0) {
+      setSampulMap({})
+      return
+    }
+    void muatSampulRuangMap(kelasList).then((m) => {
+      if (!batal) setSampulMap(m)
+    })
+    return () => {
+      batal = true
+    }
+  }, [ruang])
 
   const sebagaiAdmin = profil?.role === 'admin' || profil?.peranLms === 'admin'
   const { ringkas, aktif, memuat, error, muat } = useRingkasanRuang(ruang, sebagaiAdmin)
@@ -304,12 +328,54 @@ export default function KelasList() {
                         ? (ringkas[kunciRuang(r.kelas, r.mapel)] ?? { tugasAktif: 0, kuisAktif: 0 })
                         : undefined
                     }
+                    sampulUrl={sampulMap[`${String(r.kelas).toUpperCase()}__${r.mapel}`]}
+                    onAturSampul={() =>
+                      setSampulDialog({
+                        kelas: r.kelas,
+                        mapel: r.mapel,
+                        url: sampulMap[`${String(r.kelas).toUpperCase()}__${r.mapel}`],
+                      })
+                    }
                   />
                 </li>
               ))}
             </ul>
           </section>
         ))
+      )}
+
+      {sampulDialog && (
+        <SampulKartuDialog
+          key={`${sampulDialog.kelas}__${sampulDialog.mapel}`}
+          open
+          judul={sampulDialog.mapel}
+          konteks={`Kelas ${sampulDialog.kelas} · ${sampulDialog.mapel}`}
+          kelas={sampulDialog.kelas}
+          mapel={sampulDialog.mapel}
+          mode="tp"
+          urlSaatIni={sampulDialog.url}
+          busy={sampulBusy}
+          onTutup={() => setSampulDialog(null)}
+          onSimpan={async (url) => {
+            setSampulBusy(true)
+            try {
+              await setSampulKartuRuang({
+                kelas: sampulDialog.kelas,
+                mapel: sampulDialog.mapel,
+                url,
+              })
+              const key = `${String(sampulDialog.kelas).toUpperCase()}__${sampulDialog.mapel}`
+              setSampulMap((prev) => {
+                const next = { ...prev }
+                if (url) next[key] = url
+                else delete next[key]
+                return next
+              })
+            } finally {
+              setSampulBusy(false)
+            }
+          }}
+        />
       )}
     </div>
   )

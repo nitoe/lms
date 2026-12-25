@@ -3053,3 +3053,11 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 4. CSS: `--materi-sampul` + mask gradasi kiri (`.materi-tp-kartu--sampul`, `.materi-buku--sampul`).
 5. Kosmetik saja — tidak mengubah konten pelajaran / viewer siswa wajib.
 
+
+## §Ruang.SampulKartu — sampul cover mapel di daftar ruang (2026-12-25r)
+
+1. Kunci dokumen: `kunci == 'ruang'` di koleksi `lms_sampul_tp` (satu cover per kelas×mapel).
+2. Tombol Sampul di dalam `<Link>` wajib `preventDefault` + `stopPropagation`.
+3. Mode dialog AI: `tp` (dekorasi horizontal); seragam SD Muhammadiyah hanya bila ada tokoh.
+4. Query `kelas` + `kunci` — bila permission/index gagal, kartu tetap tanpa sampul (jangan blokir daftar).
+
