@@ -1675,7 +1675,16 @@ export default function TugasDetail() {
     setError('')
     setSukses('')
     try {
-      const h = await sinkronNilaiTugasKePenilaian({ tugasId: tugas.id, overwrite: true })
+      const h = await sinkronNilaiTugasKePenilaian({
+        tugasId: tugas.id,
+        overwrite: true,
+        ...(tugas.semester === '1' || tugas.semester === '2'
+          ? { semester: tugas.semester }
+          : {}),
+        ...(typeof tugas.tahunAjaran === 'string' && tugas.tahunAjaran.trim()
+          ? { tahunAjaran: tugas.tahunAjaran.trim() }
+          : {}),
+      })
       const bersih = h.dibersihkan
       const nBersih = bersih ? bersih.slmDiperbarui + bersih.slmDihapus + bersih.asesmenDihapus : 0
       setSukses(

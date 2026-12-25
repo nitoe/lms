@@ -716,6 +716,13 @@ export default function HasilKuisPanel({ kuis, onUpdated }: Props) {
       const h = await sinkronNilaiKuisKePenilaian({
         kuisId: kuis.id,
         overwrite,
+        // Prioritas: label periode di dokumen kuis (pasca migrasi) agar masuk semester yang benar
+        ...(kuis.semester === '1' || kuis.semester === '2'
+          ? { semester: kuis.semester }
+          : {}),
+        ...(typeof kuis.tahunAjaran === 'string' && kuis.tahunAjaran.trim()
+          ? { tahunAjaran: kuis.tahunAjaran.trim() }
+          : {}),
       })
       setInfoSync(
         `Sinkron OK → ${h.koleksi}: ${h.ditulis} nilai ditulis` +
