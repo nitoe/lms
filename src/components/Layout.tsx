@@ -19,8 +19,10 @@ const NAV_UTAMA: NavItem[] = [
   { to: '/', end: true, label: 'Beranda', icon: 'home' },
   { to: '/kelas', label: 'Ruang Kelas', icon: 'class' },
   { to: '/tugas', label: 'Tugas', icon: 'task' },
-  { to: '/rekap-nilai', label: 'Rekap Nilai', icon: 'table' },
 ]
+
+/** Rekap & Kurikulum di bagian bawah (setelah asesmen khusus). */
+const NAV_REKAP: NavItem = { to: '/rekap-nilai', label: 'Rekap Nilai', icon: 'table' }
 
 /** Menu TKA hanya tampil untuk admin TKA dan wali kelas 6 (ANTIREGRESI §76). */
 const NAV_TKA: NavItem = { to: '/tka', label: 'TKA', icon: 'tka' }
@@ -171,13 +173,14 @@ export default function Layout() {
     navigate('/masuk', { replace: true })
   }
 
-  // Urutan: operasional harian → admin kurikulum → asesmen khusus → lomba → pengaturan
+  // Operasional → asesmen khusus → rekap → kurikulum (admin) → pengaturan
   const navItems = [
     ...NAV_UTAMA,
-    ...(peran === 'admin' || profil?.role === 'admin' ? [NAV_KURIKULUM] : []),
     ...(bolehAksesTkaStaf(user, profil) ? [NAV_TKA] : []),
     ...(bolehAksesUsStaf(user, profil) ? [NAV_US] : []),
     NAV_LOMBA,
+    NAV_REKAP,
+    ...(peran === 'admin' || profil?.role === 'admin' ? [NAV_KURIKULUM] : []),
     ...(adalahPemilikAi(user) ? [NAV_PENGATURAN] : []),
   ]
 
