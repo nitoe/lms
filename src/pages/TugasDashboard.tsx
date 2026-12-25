@@ -2,6 +2,9 @@ import { alasanTugasDitutup } from '../lib/tugasTutup'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { usePeriode } from '../context/PeriodeContext'
+import { PeriodeFilterBar } from '../components/PeriodeFilterBar'
+import { filterByPeriode, ringkasanFilterPeriode, type FilterPeriodeOpsi } from '../lib/filterPeriode'
 import KonfirmasiHapusDialog from '../components/KonfirmasiHapusDialog'
 import { cakupanTugas } from '../lib/cakupanTugas'
 import { buatRuangId, daftarRuangKelas } from '../lib/kelasLms'
@@ -152,6 +155,19 @@ export default function TugasDashboard() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [filterJenis, setFilterJenis] = useState<FilterJenis>('semua')
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua')
+  const { periode: periodeKerja } = usePeriode()
+  const [filterPeriode, setFilterPeriode] = useState<FilterPeriodeOpsi | null>(null)
+  useEffect(() => {
+    if (!periodeKerja) return
+    setFilterPeriode((prev) => {
+      if (prev && prev.mode !== 'aktif') return prev
+      return {
+        mode: 'aktif',
+        tahunAjaran: periodeKerja.tahunAjaran,
+        semester: periodeKerja.semester,
+      }
+    })
+  }, [periodeKerja?.id, periodeKerja?.tahunAjaran, periodeKerja?.semester])
   const [filterKelas, setFilterKelas] = useState('semua')
   const [urut, setUrut] = useState<Urut>('terbaru')
   const [q, setQ] = useState('')
@@ -449,8 +465,17 @@ export default function TugasDashboard() {
     [sekarang],
   )
 
+  const listPeriode = useMemo(
+    () => filterByPeriode(list ?? [], filterPeriode),
+    [list, filterPeriode],
+  )
+  const ringkasPeriode = useMemo(
+    () => ringkasanFilterPeriode(list?.length ?? 0, listPeriode.length, filterPeriode),
+    [list, listPeriode, filterPeriode],
+  )
+
   const hitung = useMemo(() => {
-    const l = list ?? []
+    const l = listPeriode
     const statusOf = (x: TugasLms) => normalisasiStatusTugas(x.statusTugas, x.aktif)
     return {
       semua: l.filter((t) => !t.arsip).length,
@@ -464,7 +489,7 @@ export default function TugasDashboard() {
       selesai: l.filter((t) => !t.arsip && t.selesai).length,
       arsip: l.filter((t) => t.arsip).length,
     }
-  }, [list, adaTenggatSegera])
+  }, [listPeriode, adaTenggatSegera])
 
   const ringkas = useMemo(() => {
     let kumpul = 0
@@ -493,7 +518,7 @@ export default function TugasDashboard() {
 
   const filtered = useMemo(() => {
     if (!list) return []
-    let rows = list
+    let rows = listPeriode
     if (filterJenis !== 'semua') rows = rows.filter((t) => t.jenis === filterJenis)
     // Status: default «semua» = non-arsip (termasuk yang sudah selesai).
     // Draf / aktif_guru / aktif_siswa / segera = masih berjalan saja (!selesai).
@@ -551,7 +576,7 @@ export default function TugasDashboard() {
     }
     return sorted
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, filterJenis, filterStatus, filterKelas, q, urut, sekarang, adaTenggatSegera, terkumpul])
+  }, [list, listPeriode, filterJenis, filterStatus, filterKelas, q, urut, sekarang, adaTenggatSegera, terkumpul])
 
   const adaFilter =
     filterJenis !== 'semua' || filterStatus !== 'semua' || filterKelas !== 'semua' || q.trim() !== ''
@@ -767,6 +792,13 @@ export default function TugasDashboard() {
       )}
 
       {list !== null && list.length > 0 && (
+        <div style={{ marginBottom: '0.75rem' }}>
+          <PeriodeFilterBar
+            value={filterPeriode}
+            onChange={setFilterPeriode}
+            ringkasan={ringkasPeriode}
+          />
+        </div>
         <section className="tg-alat" aria-label="Cari dan saring tugas">
           <div className="tg-alat-baris">
             <div className="tg-cari">

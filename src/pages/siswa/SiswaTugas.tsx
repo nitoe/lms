@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { filterByPeriode } from '../../lib/filterPeriode'
+import { ambilPeriodeAktif } from '../../lib/periodeAkademik'
+import type { FilterPeriodeOpsi } from '../../lib/filterPeriode'
 import { useSearchParams } from 'react-router-dom'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
@@ -140,7 +143,13 @@ export default function SiswaTugas() {
     try {
       const tugas = await daftarTugasAktifKelas(kelas)
       // Ujian Sekolah praktik tampil di menu Ujian Sekolah, bukan katalog Tugas biasa (§Us.Praktik).
-      setList(tugas.filter((x) => !adalahMapelUs(x.mapel)))
+      const tanpaUs = tugas.filter((x) => !adalahMapelUs(x.mapel))
+      let periodeF: import('../../lib/filterPeriode').FilterPeriodeOpsi | null = null
+      try {
+        const p = await ambilPeriodeAktif()
+        periodeF = { mode: 'aktif', tahunAjaran: p.tahunAjaran, semester: p.semester }
+      } catch { /* ignore */ }
+      setList(filterByPeriode(tanpaUs, periodeF))
 
       // Kelompok sendiri (lencana katalog): gagal baca tidak boleh menggagalkan daftar tugas.
       try {

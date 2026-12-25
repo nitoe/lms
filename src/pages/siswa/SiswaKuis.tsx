@@ -297,7 +297,12 @@ export default function SiswaKuis() {
         console.warn('SiswaKuis kelasList', e)
       }
       const kuisList = [...byId.values()].filter((k) => kuisUntukSiswa(k))
-      setList(kuisList)
+      let periodeF: import('../../lib/filterPeriode').FilterPeriodeOpsi | null = null
+      try {
+        const p = await ambilPeriodeAktif()
+        periodeF = { mode: 'aktif', tahunAjaran: p.tahunAjaran, semester: p.semester }
+      } catch { /* ignore */ }
+      setList(filterByPeriode(kuisList, periodeF))
 
       // Sinkron marker reset draf (guru) → hapus localStorage bila perlu
       await Promise.all(kuisList.map((k) => sinkronProgressSetelahReset(siswaId, k.id)))

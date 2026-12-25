@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25f — Filter semester kuis & tugas
+
+- Daftar **kuis** (KuisPanel) dan **tugas** (TugasDashboard): bilah periode default = periode kerja sesi (login/topbar). Semester lama disembunyikan.
+- Mode: Aktif (default) | Semua | Tanpa label | pilih periode.
+- Lomba: tidak difilter semester (kompetisi lintas periode).
+- Beranda/agenda (`ringkasanRuang`): hanya tugas & kuis aktif semester kerja.
+- Portal siswa: katalog tugas/kuis difilter ke periode default sekolah.
+- Materi: tidak diubah (boleh lintas semester).
 ## 2026-12-25e — Login periode: perbaiki permission Firestore
 
 - Gejala: dropdown tahun/semester kosong; console `daftarPeriode FirebaseError: Missing or insufficient permissions`.
@@ -4008,3 +4016,4 @@ Salin **kedua** file utuh ke repo SDM01Penilaian (rules project Firebase bersama
 - `firestore.rules`: koleksi `rapor_sts_ortu` — baca terbuka (portal tanpa Auth), tulis admin atau wali kelas dokumen.
 - **Deploy wajib**: `npm run deploy:rules` lalu hosting. Wali kelas harus menekan **Publikasikan** lagi; publikasi lama tidak berisi salinan.
 - Rumus nilai tidak diubah.
+

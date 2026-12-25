@@ -3020,3 +3020,11 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - `getDocs(collection(periode_akademik))` **tanpa** filter gagal di /masuk (belum auth).
 - Rules: `allow read: if isGuru() || resource.data.aktif == true` — list query harus dijamin hanya dokumen aktif → wajib `where('aktif','==',true)`.
 - Jangan longgarkan rules jadi `allow read: if true` kecuali disepakati; ikut pola Penilaian.
+
+## §Periode.FilterKlien
+
+- Filter semester di **klien** setelah query kelas×mapel (jangan composite index baru).
+- Default mode `aktif` harus mengikuti `usePeriode()` / topbar; ganti semester di topbar → daftar ikut.
+- Jangan filter **materi** dengan semester.
+- Kuis **lomba** (`lombaId`): jangan filter semester.
+- Dokumen tanpa `tahunAjaran`/`semester` tidak tampil di mode aktif (setelah migrasi seharusnya sudah berlabel; mode «Tanpa label» untuk sisa).

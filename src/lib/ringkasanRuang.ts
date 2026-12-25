@@ -4,6 +4,8 @@ import { daftarTugasGuru } from './tugas'
 import { infoTenggat, tenggatKeDate } from './tugasUi'
 import type { KuisLms } from '../types/kuis'
 import type { TugasLms } from '../types/tugas'
+import { filterByPeriode } from './filterPeriode'
+import { ambilPeriodeKerja } from './periodeKerja'
 
 /**
  * Ringkasan tugas & kuis AKTIF per ruang kelas (dipakai Beranda, Daftar Kelas, Detail Kelas).
@@ -64,11 +66,21 @@ export async function muatRingkasanRuang(
   )
 
   const ringkas: Record<string, RingkasRuang> = {}
+  // Hanya semester kerja (pilihan login) — materi tidak difilter di sini
+  let periodeFilter: { mode: 'aktif'; tahunAjaran: string; semester: '1' | '2' } | null = null
+  try {
+    const pk = await ambilPeriodeKerja()
+    periodeFilter = { mode: 'aktif', tahunAjaran: pk.tahunAjaran, semester: pk.semester }
+  } catch (e) {
+    console.warn('monitor periode', e)
+  }
+  const tugasListF = filterByPeriode(tugasList, periodeFilter)
+
   for (const r of ruang) ringkas[kunciRuang(r.kelas, r.mapel)] = { tugasAktif: 0, kuisAktif: 0 }
 
   const aktif: ItemAktif[] = []
 
-  for (const t of tugasList) {
+  for (const t of tugasListF) {
     if (!t.aktif) continue
     const k = kunciRuang(t.kelas, t.mapel)
     if (!ringkas[k]) ringkas[k] = { tugasAktif: 0, kuisAktif: 0 }
@@ -88,7 +100,8 @@ export async function muatRingkasanRuang(
   for (const { kelas, mapel, list } of kuisPerPasangan) {
     const k = kunciRuang(kelas, mapel)
     if (!ringkas[k]) ringkas[k] = { tugasAktif: 0, kuisAktif: 0 }
-    for (const qz of list) {
+    const listF = filterByPeriode(list, periodeFilter)
+    for (const qz of listF) {
       if (!qz.aktif) continue
       ringkas[k].kuisAktif += 1
       aktif.push({
