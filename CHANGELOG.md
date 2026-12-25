@@ -1,14 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
-## 2026-12-25h — UI Materi (guru): daftar lebih profesional
 
-- **Tujuan:** mengurangi kesan generik pada tab Materi di ruang kelas (dan TKA/Lomba/US yang memakai panel yang sama).
-- **Toolbar:** latar gradien lembut, pill jumlah materi beraksen mapel (`--rg-a`), search focus ring aksen.
-- **Kelompok TP:** header kartu dengan strip aksen mapel, jumlah materi per kelompok; gaya dashed untuk «Tanpa Tujuan Pembelajaran».
-- **Kartu materi:** strip kiri warna jenis (halaman/HTML/PDF/dll.), ikon gradien, chip jenis berwarna, judul lebih tegas, aksi «Baca» menonjol, «Hapus» netral hingga hover.
-- **Empty state & form:** border/radius selaras; form tambah materi sedikit ditinggikan.
-- **File baru:** `src/styles/materi.css` (diimpor dari `main.tsx`). Logika data/rules tidak berubah.
-- **Deploy:** hosting LMS saja (`npm run deploy` di repo lms).
+## 2026-12-25i — Redesign UI Materi: rak buku + pemilih jenis
+
+- **Bukan polish saja:** tab Materi diganti konsep tampilan dan alur tambah materi.
+- **Pemilih jenis (guru pemula):** satu tombol «Tambah materi» membuka kartu penjelasan lima jenis — Halaman LMS (disarankan), Unggah file, YouTube, Tautan luar, Modul HTML — masing-masing dengan deskripsi dan «Cocok untuk».
+- **Tampilan rak buku:** materi dikelompokkan per TP sebagai rak; setiap materi = sampul buku berwarna menurut jenis (hover naik). Aksi Baca/Edit/PDF/Bagikan/Hapus di bawah sampul.
+- **Empty state:** «Rak masih kosong» + petunjuk mulai dari Halaman LMS.
+- File: `src/styles/materi.css` (baru/timpa), `src/components/MateriPanel.tsx`, `src/main.tsx`. Logika simpan/rules tidak berubah.
+- Deploy: **hosting LMS** saja.
 
 ## 2026-12-25g — Periode sesi stabil (tanpa switch di halaman)
 

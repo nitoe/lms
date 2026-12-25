@@ -1,410 +1,516 @@
 /* ═══════════════════════════════════════════════════════════════
-   Materi panel (daftar guru) — polish profesional
-   Scope: .materi-panel di tab Materi ruang kelas / TKA / Lomba / US
+   Materi panel (guru) — redesign rak buku + pemilih jenis
    Aksen mapel: var(--rg-a) dari KelasDetail (fallback muh-600)
    ═══════════════════════════════════════════════════════════════ */
 
 .materi-panel {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1.15rem;
   min-width: 0;
   width: 100%;
 }
 
-/* —— Toolbar —— */
-.materi-panel > .lms-toolbar,
+/* ── Toolbar ringkas ── */
 .materi-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  padding: 0.7rem 0.85rem;
+  padding: 0.75rem 0.9rem;
   border-radius: 1rem;
   border: 1px solid var(--color-border);
-  background:
-    linear-gradient(180deg, #fafbfe 0%, #f4f5f9 100%);
+  background: linear-gradient(180deg, #fafbfe 0%, #f3f4f9 100%);
   box-shadow: 0 1px 2px rgba(23, 23, 57, 0.04);
 }
 
-.materi-panel .lms-count-pill {
+.materi-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.materi-toolbar .lms-count-pill {
   background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 14%, #fff);
   color: color-mix(in srgb, var(--rg-a, var(--color-muh-700)) 85%, #1a1d33);
   border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 22%, transparent);
   font-size: 0.72rem;
   padding: 0.28rem 0.7rem;
-  letter-spacing: 0.01em;
 }
 
-.materi-panel .lms-search {
+.materi-toolbar .lms-search {
   border-radius: 0.7rem;
   background: #fff;
-  border-color: #e2e4ee;
+  max-width: 17rem;
   box-shadow: 0 1px 2px rgba(23, 23, 57, 0.03);
-  max-width: 18rem;
 }
-.materi-panel .lms-search:focus-within {
-  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 55%, #e2e4ee);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 16%, transparent);
+.materi-toolbar .lms-search:focus-within {
+  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 50%, #e2e4ee);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 15%, transparent);
 }
 
-.materi-panel .lms-btn-primary {
-  border-radius: 0.65rem;
+.materi-btn-tambah {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.4rem 1.05rem;
+  border-radius: 0.7rem;
+  border: none;
+  background: var(--rg-a, var(--color-muh-600));
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(49, 48, 131, 0.12);
+  cursor: pointer;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 35%, transparent);
+  transition: filter 0.12s, transform 0.12s;
 }
-.materi-panel .lms-btn-secondary {
-  border-radius: 0.65rem;
-  background: #fff;
+.materi-btn-tambah:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.materi-btn-tambah:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.materi-btn-tambah svg {
+  flex-shrink: 0;
 }
 
-/* —— Kelompok TP —— */
-.materi-group {
+/* ── Pemilih jenis (guru pemula) ── */
+.materi-pilih {
+  border-radius: 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 18%, var(--color-border));
+  background: linear-gradient(180deg, #fff 0%, #f7f8fc 100%);
+  padding: 1.15rem 1.15rem 1.25rem;
+  box-shadow: 0 6px 20px rgba(23, 23, 57, 0.06);
+}
+
+.materi-pilih-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin-bottom: 1rem;
+}
+.materi-pilih-judul {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+.materi-pilih-sub {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #64748b;
+  max-width: 36rem;
+}
+
+.materi-pilih-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+@media (min-width: 560px) {
+  .materi-pilih-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .materi-pilih-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.materi-pilih-kartu {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-align: left;
+  width: 100%;
+  min-height: 100%;
+  padding: 0.95rem 1rem 1.05rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  transition: border-color 0.14s, box-shadow 0.14s, transform 0.14s;
+  position: relative;
+  overflow: hidden;
+}
+.materi-pilih-kartu::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--mp-accent, #64748b);
+}
+.materi-pilih-kartu:hover {
+  border-color: color-mix(in srgb, var(--mp-accent, var(--color-muh-600)) 45%, var(--color-border));
+  box-shadow: 0 8px 22px rgba(23, 23, 57, 0.08);
+  transform: translateY(-1px);
+}
+.materi-pilih-kartu:focus-visible {
+  outline: 2px solid var(--rg-a, var(--color-muh-600));
+  outline-offset: 2px;
+}
+.materi-pilih-kartu:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.materi-pilih-kartu--rekomendasi {
+  border-color: color-mix(in srgb, var(--mp-accent, #047857) 35%, var(--color-border));
+  background: linear-gradient(165deg, #fff 40%, color-mix(in srgb, var(--mp-accent, #047857) 6%, #fff));
+}
+
+.materi-pilih-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+}
+
+.materi-pilih-ikon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--mp-accent, #64748b) 12%, #fff);
+  color: var(--mp-accent, #475569);
+  margin-bottom: 0.15rem;
+}
+
+.materi-pilih-nama {
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.materi-pilih-desc {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: #64748b;
+  flex: 1;
+}
+
+.materi-pilih-cocok {
+  margin: 0.15rem 0 0;
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: #475569;
+  line-height: 1.4;
+}
+.materi-pilih-cocok strong {
+  color: #1e293b;
+  font-weight: 750;
+}
+
+/* ── Rak buku (daftar) ── */
+.materi-rak {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   min-width: 0;
 }
 
-.materi-group-title {
-  margin: 0;
+.materi-rak-label {
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  padding: 0.65rem 0.85rem 0.65rem 0.75rem;
-  border-radius: 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 18%, var(--color-border));
-  background:
-    linear-gradient(
-      105deg,
-      color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 9%, #fff) 0%,
-      #f8f9fc 48%,
-      #fff 100%
-    );
+  margin: 0;
+  padding: 0.55rem 0.15rem 0.35rem;
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 750;
   color: #1e2340;
-  letter-spacing: 0.005em;
   line-height: 1.45;
-  box-shadow: 0 1px 2px rgba(23, 23, 57, 0.03);
+  letter-spacing: 0.005em;
 }
-
-.materi-group-title::before {
-  content: '';
+.materi-rak-label-strip {
   flex-shrink: 0;
   width: 0.28rem;
   align-self: stretch;
-  min-height: 1.35rem;
+  min-height: 1.2rem;
   border-radius: 999px;
   background: var(--rg-a, var(--color-muh-600));
-  margin-top: 0.1rem;
+  margin-top: 0.15rem;
 }
-
-.materi-group--tanpa .materi-group-title {
-  border-style: dashed;
-  border-color: #d4d7e4;
-  background: #f8f9fc;
-  color: #5b6275;
-  font-weight: 650;
-}
-.materi-group--tanpa .materi-group-title::before {
+.materi-rak--tanpa .materi-rak-label-strip {
   background: #94a3b8;
 }
-
-.materi-group-count {
+.materi-rak--tanpa .materi-rak-label {
+  color: #64748b;
+  font-weight: 650;
+}
+.materi-rak-count {
   flex-shrink: 0;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 0.4rem;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
   border-radius: 999px;
   font-size: 0.68rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--rg-a, var(--color-muh-700)) 90%, #1a1d33);
   background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 12%, #fff);
-  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 18%, transparent);
 }
 
-/* —— Kartu materi —— */
-.materi-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.materi-item {
+/* Papan rak */
+.materi-rak-papan {
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.8rem 0.9rem;
-  border-radius: 1rem;
-  border: 1px solid var(--color-border);
-  background: #fff;
-  padding: 0.95rem 1rem 0.95rem 0.95rem;
+  align-items: flex-end;
+  gap: 0.75rem 0.85rem;
+  padding: 1rem 0.9rem 1.15rem;
+  border-radius: 0 0 0.85rem 0.85rem;
+  background:
+    linear-gradient(180deg, #ebe7df 0%, #e0d9ce 100%);
+  border: 1px solid #d4cdc2;
   box-shadow:
-    0 1px 2px rgba(23, 23, 57, 0.04),
-    0 0 0 1px rgba(255, 255, 255, 0.8) inset;
-  transition:
-    border-color 0.14s ease,
-    box-shadow 0.14s ease,
-    transform 0.14s ease;
-  overflow: hidden;
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 4px rgba(60, 50, 40, 0.06);
+  min-height: 9.5rem;
 }
-
-/* Strip kiri tipis mengikuti tone jenis */
-.materi-item::before {
+.materi-rak-papan::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: #cbd5e1;
-  border-radius: 1rem 0 0 1rem;
-}
-.materi-item:has(.materi-tone--hal)::before { background: #10b981; }
-.materi-item:has(.materi-tone--html)::before { background: #f97316; }
-.materi-item:has(.materi-tone--pdf)::before { background: #ef4444; }
-.materi-item:has(.materi-tone--img)::before { background: #22c55e; }
-.materi-item:has(.materi-tone--vid)::before,
-.materi-item:has(.materi-tone--yt)::before { background: #3b82f6; }
-.materi-item:has(.materi-tone--url)::before { background: #8b5cf6; }
-
-.materi-item:hover {
-  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 28%, #cfd3e3);
-  box-shadow:
-    0 6px 18px rgba(23, 23, 57, 0.07),
-    0 1px 3px rgba(23, 23, 57, 0.04);
-}
-.materi-item:focus-within {
-  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 40%, #cfd3e3);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 14%, transparent),
-    0 4px 14px rgba(23, 23, 57, 0.06);
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: 0.35rem;
+  height: 0.45rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, #c4b8a8 0%, #a89888 100%);
+  box-shadow: 0 2px 3px rgba(60, 50, 40, 0.12);
+  pointer-events: none;
 }
 
-@media (min-width: 720px) {
-  .materi-item {
-    flex-wrap: nowrap;
-    align-items: center;
-  }
-}
-
-.materi-item-icon {
+/* Buku individual */
+.materi-buku {
+  position: relative;
+  z-index: 1;
   display: flex;
-  height: 2.65rem;
-  width: 2.65rem;
+  flex-direction: column;
+  width: 7.6rem;
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 2px rgba(23, 23, 57, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+  font-family: inherit;
+  text-align: left;
 }
 
-.materi-tone--pdf { background: linear-gradient(145deg, #fef2f2, #fee2e2); color: #b91c1c; }
-.materi-tone--img { background: linear-gradient(145deg, #f0fdf4, #dcfce7); color: #15803d; }
-.materi-tone--vid { background: linear-gradient(145deg, #eff6ff, #dbeafe); color: #1d4ed8; }
-.materi-tone--yt  { background: linear-gradient(145deg, #fef2f2, #fecaca); color: #dc2626; }
-.materi-tone--url { background: linear-gradient(145deg, #f5f3ff, #ede9fe); color: #6d28d9; }
-.materi-tone--html { background: linear-gradient(145deg, #fff7ed, #ffedd5); color: #c2410c; }
-.materi-tone--hal { background: linear-gradient(145deg, #ecfdf5, #d1fae5); color: #047857; }
-
-.materi-item-body {
-  min-width: 0;
-  flex: 1 1 12rem;
+.materi-buku-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 9.4rem;
+  padding: 0.65rem 0.55rem 0.55rem 0.7rem;
+  border-radius: 0.2rem 0.55rem 0.55rem 0.2rem;
+  color: #fff;
+  box-shadow:
+    2px 3px 8px rgba(40, 30, 20, 0.22),
+    inset -3px 0 0 rgba(0, 0, 0, 0.12),
+    inset 1px 0 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+}
+.materi-buku:hover .materi-buku-cover,
+.materi-buku:focus-within .materi-buku-cover {
+  transform: translateY(-6px);
+  box-shadow:
+    3px 10px 18px rgba(40, 30, 20, 0.28),
+    inset -3px 0 0 rgba(0, 0, 0, 0.12),
+    inset 1px 0 0 rgba(255, 255, 255, 0.18);
 }
 
-.materi-item-title {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #0f172a;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
+/* Warna cover per jenis */
+.materi-buku--hal .materi-buku-cover {
+  background: linear-gradient(155deg, #059669 0%, #047857 55%, #065f46 100%);
+}
+.materi-buku--html .materi-buku-cover {
+  background: linear-gradient(155deg, #ea580c 0%, #c2410c 55%, #9a3412 100%);
+}
+.materi-buku--pdf .materi-buku-cover {
+  background: linear-gradient(155deg, #ef4444 0%, #b91c1c 55%, #991b1b 100%);
+}
+.materi-buku--img .materi-buku-cover {
+  background: linear-gradient(155deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+}
+.materi-buku--vid .materi-buku-cover,
+.materi-buku--yt .materi-buku-cover {
+  background: linear-gradient(155deg, #3b82f6 0%, #1d4ed8 55%, #1e40af 100%);
+}
+.materi-buku--url .materi-buku-cover {
+  background: linear-gradient(155deg, #8b5cf6 0%, #6d28d9 55%, #5b21b6 100%);
+}
+.materi-buku--lain .materi-buku-cover {
+  background: linear-gradient(155deg, #64748b 0%, #475569 55%, #334155 100%);
 }
 
-.materi-item-desc {
-  margin: 0.3rem 0 0;
-  font-size: 0.76rem;
-  color: #64748b;
-  line-height: 1.45;
+.materi-buku-jenis {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.4rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  line-height: 1.2;
+}
+
+.materi-buku-judul {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.materi-buku-meta {
+  margin-top: auto;
+  font-size: 0.62rem;
+  font-weight: 600;
+  opacity: 0.88;
+  line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.materi-item-meta {
+/* Aksi di bawah buku */
+.materi-buku-aksi {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
-  margin-top: 0.5rem;
-  font-size: 0.7rem;
-  color: #64748b;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+  opacity: 0.92;
 }
-
-.materi-jenis-chip {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 0.4rem;
-  background: #f1f5f9;
-  color: #334155;
-  font-weight: 750;
-  font-size: 0.64rem;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+.materi-buku-aksi .lms-btn-secondary,
+.materi-buku-aksi .materi-btn-danger,
+.materi-buku-aksi a.lms-btn-secondary {
+  min-height: 1.75rem;
   padding: 0.15rem 0.45rem;
-  border: 1px solid #e2e8f0;
+  font-size: 0.65rem;
+  border-radius: 0.4rem;
 }
-
-/* Chip jenis mengikuti tone */
-.materi-item:has(.materi-tone--hal) .materi-jenis-chip {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
-}
-.materi-item:has(.materi-tone--html) .materi-jenis-chip {
-  background: #fff7ed;
-  color: #c2410c;
-  border-color: #fed7aa;
-}
-.materi-item:has(.materi-tone--pdf) .materi-jenis-chip {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #fecaca;
-}
-.materi-item:has(.materi-tone--yt) .materi-jenis-chip,
-.materi-item:has(.materi-tone--vid) .materi-jenis-chip {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
-}
-.materi-item:has(.materi-tone--url) .materi-jenis-chip {
-  background: #f5f3ff;
-  color: #6d28d9;
-  border-color: #ddd6fe;
-}
-.materi-item:has(.materi-tone--img) .materi-jenis-chip {
-  background: #f0fdf4;
-  color: #15803d;
-  border-color: #bbf7d0;
-}
-
-.materi-meta-dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #cbd5e1;
-  flex-shrink: 0;
-}
-
-.materi-item-actions {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
-  margin-left: auto;
-}
-
-/* Baca = aksi utama yang menonjol */
-.materi-item-actions .lms-btn-secondary:first-child {
-  background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 8%, #fff);
-  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 28%, var(--color-border));
-  color: color-mix(in srgb, var(--rg-a, var(--color-muh-800)) 80%, #1a1d33);
-  font-weight: 700;
-}
-.materi-item-actions .lms-btn-secondary:first-child:hover {
-  background: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 14%, #fff);
-  border-color: color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 40%, var(--color-border));
-}
-
-.materi-btn-danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.15rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 0.55rem;
+.materi-buku-aksi .materi-btn-danger {
+  min-height: 1.75rem;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.65rem;
   border: 1px solid transparent;
   background: transparent;
   color: #94a3b8;
-  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  border-radius: 0.4rem;
 }
-.materi-btn-danger:hover:not(:disabled) {
+.materi-buku-aksi .materi-btn-danger:hover:not(:disabled) {
   background: #fef2f2;
   border-color: #fecaca;
   color: #b91c1c;
 }
-.materi-btn-danger:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 
-/* —— Form tambah materi —— */
+/* ── Form (tetap dipakai setelah pilih jenis) ── */
 .materi-panel .materi-form {
   border-radius: 1.05rem;
   border: 1px solid color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 16%, var(--color-border));
-  box-shadow:
-    0 4px 16px rgba(23, 23, 57, 0.05),
-    0 1px 3px rgba(23, 23, 57, 0.04);
+  box-shadow: 0 4px 16px rgba(23, 23, 57, 0.05);
   background: linear-gradient(180deg, #fff 0%, #fafbfe 100%);
 }
 
-.materi-form-head h3 {
-  letter-spacing: -0.02em;
+.materi-form-kembali {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--color-muh-700);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+.materi-form-kembali:hover {
+  text-decoration: underline;
 }
 
-/* —— Empty —— */
+/* ── Empty ── */
 .materi-panel .lms-empty {
   border-radius: 1.1rem;
   border: 1px dashed #d4d7e4;
   background:
-    radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 8%, transparent), transparent 55%),
+    radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--rg-a, var(--color-muh-600)) 9%, transparent), transparent 50%),
     #f8f9fc;
-  padding: 2rem 1.25rem;
+  padding: 2.1rem 1.25rem;
   text-align: center;
   color: #5b6275;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .materi-panel .lms-empty p.font-medium {
   color: #1e293b;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
+  margin: 0 0 0.35rem;
 }
 
-/* —— Responsif —— */
-@media (max-width: 640px) {
-  .materi-panel > .lms-toolbar,
-  .materi-toolbar {
-    padding: 0.65rem 0.7rem;
+/* ── Responsif ── */
+@media (max-width: 520px) {
+  .materi-buku {
+    width: calc(50% - 0.45rem);
   }
-  .materi-item {
-    padding: 0.85rem 0.8rem 0.85rem 0.85rem;
+  .materi-buku-cover {
+    height: 8.6rem;
   }
-  .materi-item-actions {
-    width: 100%;
-    margin-left: 0;
-    padding-top: 0.15rem;
-    border-top: 1px solid #f1f5f9;
-    margin-top: 0.15rem;
-    padding-top: 0.55rem;
+  .materi-rak-papan {
+    padding: 0.85rem 0.65rem 1rem;
   }
-  .materi-group-title {
-    font-size: 0.76rem;
-    padding: 0.55rem 0.7rem;
+}
+
+@media (min-width: 1100px) {
+  .materi-buku {
+    width: 8rem;
   }
 }

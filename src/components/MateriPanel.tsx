@@ -28,7 +28,7 @@ type Props = {
   tpKelas?: string
 }
 
-type ModeForm = 'tutup' | 'file' | 'youtube' | 'tautan' | 'halaman' | 'html'
+type ModeForm = 'tutup' | 'pilih' | 'file' | 'youtube' | 'tautan' | 'halaman' | 'html'
 
 function labelJenis(jenis: string): string {
   switch (jenis) {
@@ -134,6 +134,83 @@ function toneJenis(jenis: string): string {
     default:
       return 'materi-tone--url'
   }
+}
+
+
+const PILIHAN_MATERI: {
+  id: Exclude<ModeForm, 'tutup' | 'pilih' | 'halaman'> | 'halaman'
+  nama: string
+  desc: string
+  cocok: string
+  accent: string
+  rekomendasi?: boolean
+}[] = [
+  {
+    id: 'halaman',
+    nama: 'Halaman LMS',
+    desc: 'Susun materi langsung di LMS: teks, gambar, dan beberapa halaman berurutan seperti buku digital.',
+    cocok: 'Pelajaran lengkap, materi baru dari nol',
+    accent: '#047857',
+    rekomendasi: true,
+  },
+  {
+    id: 'file',
+    nama: 'Unggah file',
+    desc: 'Kirim PDF, gambar, atau video dari komputer/HP. File disimpan di LMS.',
+    cocok: 'Lembar kerja PDF, foto, rekaman singkat',
+    accent: '#b91c1c',
+  },
+  {
+    id: 'youtube',
+    nama: 'Video YouTube',
+    desc: 'Tempel tautan YouTube. Siswa menonton di dalam LMS tanpa mengunduh video.',
+    cocok: 'Penjelasan video, demonstrasi, cerita',
+    accent: '#dc2626',
+  },
+  {
+    id: 'tautan',
+    nama: 'Tautan luar',
+    desc: 'Arahkan ke situs, Google Drive, Canva, Wordwall, atau sumber online lain.',
+    cocok: 'Materi yang sudah ada di internet',
+    accent: '#6d28d9',
+  },
+  {
+    id: 'html',
+    nama: 'Modul HTML',
+    desc: 'Tempel atau unggah kode HTML interaktif (kuis mini, simulasi). Untuk guru yang terbiasa dengan HTML.',
+    cocok: 'Modul interaktif khusus',
+    accent: '#c2410c',
+  },
+]
+
+function toneBuku(jenis: string): string {
+  switch (jenis) {
+    case 'halaman':
+      return 'materi-buku--hal'
+    case 'html':
+      return 'materi-buku--html'
+    case 'pdf':
+      return 'materi-buku--pdf'
+    case 'gambar':
+      return 'materi-buku--img'
+    case 'video':
+      return 'materi-buku--vid'
+    case 'youtube':
+      return 'materi-buku--yt'
+    case 'tautan':
+      return 'materi-buku--url'
+    default:
+      return 'materi-buku--lain'
+  }
+}
+
+function metaBuku(m: MateriLms): string {
+  const parts: string[] = []
+  if (m.jenis === 'halaman') parts.push(`${jumlahHalaman(m)} hlm`)
+  if (m.fileName) parts.push(m.fileName)
+  if (m.ukuran) parts.push(formatUkuran(m.ukuran))
+  if (m.dibuatOlehNama) parts.push(m.dibuatOlehNama)
+  return parts.filter(Boolean).join(' · ')
 }
 
 export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
@@ -417,9 +494,9 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
 
   return (
     <div className="materi-panel">
-      {/* Toolbar */}
-      <div className="lms-toolbar materi-toolbar">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      {/* Toolbar: cari + satu tombol Tambah */}
+      <div className="materi-toolbar">
+        <div className="materi-toolbar-left">
           <span className="lms-count-pill">
             {list === null ? '…' : `${filtered.length}${q ? ` / ${jumlah}` : ''} materi`}
           </span>
@@ -437,58 +514,31 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
             />
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            disabled={!tanpaTpWajib && tpList.length === 0}
-            title={!tanpaTpWajib && tpList.length === 0 ? 'Buat TP di Penilaian terlebih dahulu' : undefined}
-            className={`lms-btn-primary ${mode === 'file' ? 'ring-2 ring-muh-300' : ''}`}
-            onClick={() => setMode(mode === 'file' ? 'tutup' : 'file')}
-          >
-            + File
-          </button>
-          <button
-            type="button"
-            disabled={!tanpaTpWajib && tpList.length === 0}
-            className={`lms-btn-secondary ${mode === 'youtube' ? 'ring-2 ring-muh-300' : ''}`}
-            onClick={() => setMode(mode === 'youtube' ? 'tutup' : 'youtube')}
-          >
-            YouTube
-          </button>
-          <button
-            type="button"
-            disabled={!tanpaTpWajib && tpList.length === 0}
-            className={`lms-btn-secondary ${mode === 'tautan' ? 'ring-2 ring-muh-300' : ''}`}
-            onClick={() => setMode(mode === 'tautan' ? 'tutup' : 'tautan')}
-          >
-            Tautan
-          </button>
-          <button
-            type="button"
-            disabled={!tanpaTpWajib && tpList.length === 0}
-            title={!tanpaTpWajib && tpList.length === 0 ? 'Buat TP di Penilaian terlebih dahulu' : 'Buat materi multi-halaman (teks + gambar)'}
-            className="lms-btn-primary"
-            onClick={() => {
+        <button
+          type="button"
+          className="materi-btn-tambah"
+          disabled={!tanpaTpWajib && tpList.length === 0}
+          title={
+            !tanpaTpWajib && tpList.length === 0
+              ? 'Buat TP di Penilaian terlebih dahulu'
+              : mode === 'pilih'
+                ? 'Tutup pilihan'
+                : 'Tambah materi baru'
+          }
+          onClick={() => {
+            if (mode === 'pilih') {
               setMode('tutup')
-              setEditHalaman(null)
-            }}
-          >
-            + Halaman
-          </button>
-          <button
-            type="button"
-            disabled={!tanpaTpWajib && tpList.length === 0}
-            title={
-              !tanpaTpWajib && tpList.length === 0
-                ? 'Buat TP di Penilaian terlebih dahulu'
-                : 'Tempel kode HTML atau unggah file .html (gambar eksternal didukung)'
+              return
             }
-            className={`lms-btn-secondary ${mode === 'html' ? 'ring-2 ring-muh-300' : ''}`}
-            onClick={() => setMode(mode === 'html' ? 'tutup' : 'html')}
-          >
-            + HTML
-          </button>
-        </div>
+            resetForm()
+            setMode('pilih')
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          {mode === 'pilih' ? 'Tutup' : 'Tambah materi'}
+        </button>
       </div>
 
       {error && (
@@ -497,33 +547,95 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
         </div>
       )}
 
-      {/* Form tambah */}
-      {mode !== 'tutup' && (
+      {/* Pemilih jenis — jelas untuk guru pemula */}
+      {mode === 'pilih' && (
+        <div className="materi-pilih" role="region" aria-label="Pilih jenis materi">
+          <div className="materi-pilih-head">
+            <div>
+              <h3 className="materi-pilih-judul">Pilih jenis materi</h3>
+              <p className="materi-pilih-sub">
+                Setiap jenis punya kegunaan berbeda. Untuk materi pelajaran biasa, mulai dari{' '}
+                <strong>Halaman LMS</strong> (disarankan).
+              </p>
+            </div>
+            <button type="button" className="lms-btn-ghost" onClick={() => setMode('tutup')}>
+              Batal
+            </button>
+          </div>
+          <div className="materi-pilih-grid">
+            {PILIHAN_MATERI.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`materi-pilih-kartu${p.rekomendasi ? ' materi-pilih-kartu--rekomendasi' : ''}`}
+                style={{ ['--mp-accent' as string]: p.accent }}
+                disabled={busy}
+                onClick={() => {
+                  if (p.id === 'halaman') {
+                    setMode('tutup')
+                    setEditHalaman(null)
+                    return
+                  }
+                  setMode(p.id)
+                }}
+              >
+                {p.rekomendasi && <span className="materi-pilih-badge">Disarankan</span>}
+                <span className="materi-pilih-ikon" aria-hidden>
+                  <JenisIcon
+                    jenis={
+                      p.id === 'file' ? 'pdf' : p.id === 'tautan' ? 'tautan' : p.id
+                    }
+                  />
+                </span>
+                <span className="materi-pilih-nama">{p.nama}</span>
+                <p className="materi-pilih-desc">{p.desc}</p>
+                <p className="materi-pilih-cocok">
+                  <strong>Cocok untuk:</strong> {p.cocok}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Form file / youtube / tautan / html */}
+      {mode !== 'tutup' && mode !== 'pilih' && mode !== 'halaman' && (
         <form onSubmit={(e) => void simpan(e)} className="materi-form">
           <div className="materi-form-head">
-            <h3 className="text-sm font-semibold text-slate-900">
-              {mode === 'file' && 'Unggah file materi'}
-              {mode === 'youtube' && 'Tambah video YouTube'}
-              {mode === 'tautan' && 'Tambah tautan'}
-              {mode === 'html' && 'Materi dari kode / file HTML'}
-            </h3>
+            <div>
+              <button
+                type="button"
+                className="materi-form-kembali"
+                onClick={() => {
+                  resetForm()
+                  setMode('pilih')
+                }}
+              >
+                ← Ganti jenis materi
+              </button>
+              <h3 className="text-sm font-semibold text-slate-900 mt-1">
+                {mode === 'file' && 'Unggah file'}
+                {mode === 'youtube' && 'Video YouTube'}
+                {mode === 'tautan' && 'Tautan luar'}
+                {mode === 'html' && 'Modul HTML'}
+              </h3>
+            </div>
             <button type="button" className="lms-btn-ghost" onClick={resetForm}>
               Batal
             </button>
           </div>
-
           <div className="materi-form-grid">
             <label className="materi-field">
-              <span>Judul</span>
+              Judul
               <input
                 required
                 value={judul}
                 onChange={(e) => setJudul(e.target.value)}
-                placeholder="Contoh: Latihan perkalian"
+                placeholder="Judul materi"
               />
             </label>
             <label className="materi-field">
-              <span>Bab / unit (opsional)</span>
+              Bab / unit (opsional)
               <input
                 value={bab}
                 onChange={(e) => setBab(e.target.value)}
@@ -531,53 +643,49 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
               />
             </label>
             <label className="materi-field materi-field--full">
-              <span>Deskripsi (opsional)</span>
+              Deskripsi singkat (opsional)
               <textarea
                 rows={2}
                 value={deskripsi}
                 onChange={(e) => setDeskripsi(e.target.value)}
-                placeholder="Petunjuk singkat untuk siswa"
+                placeholder="Ringkasan untuk siswa"
               />
             </label>
 
             {mode === 'file' && (
               <label className="materi-field materi-field--full">
-                <span>File (PDF / gambar / video)</span>
+                File (PDF, gambar, atau video)
                 <input
                   type="file"
-                  required={files.length === 0}
+                  accept="application/pdf,image/*,video/*"
                   multiple
-                  accept=".pdf,image/*,video/*"
                   onChange={(e) => {
-                    const list = e.target.files ? Array.from(e.target.files) : []
-                    setFiles(list)
-                    setFile(list[0] ?? null)
+                    const listFile = e.target.files ? Array.from(e.target.files) : []
+                    setFiles(listFile)
+                    setFile(listFile[0] || null)
                   }}
                 />
                 <span className="materi-hint">
-                  PDF & gambar max 10 MB · video max 50 MB.
-                  {files.length > 1
-                    ? ` ${files.length} gambar dipilih → akan ditampilkan berurutan seperti halaman.`
-                    : ' Pilih beberapa gambar sekaligus untuk materi berurutan (satu gambar = satu halaman).'}
+                  Beberapa gambar sekaligus → tiap gambar menjadi satu materi halaman berurutan.
                 </span>
                 {files.length > 0 && (
                   <ul className="materi-file-list mt-1 text-[12px] text-slate-600">
-                    {files.map((f, i) => (
-                      <li key={`${f.name}-${i}`}>
-                        {i + 1}. {f.name}
-                        {f.type.startsWith('image/') ? '' : ' (bukan gambar — multi hanya untuk gambar)'}
+                    {files.map((f) => (
+                      <li key={f.name + f.size}>
+                        {f.name} · {formatUkuran(f.size)}
                       </li>
                     ))}
                   </ul>
                 )}
               </label>
             )}
+
             {(mode === 'youtube' || mode === 'tautan') && (
               <label className="materi-field materi-field--full">
-                <span>{mode === 'youtube' ? 'URL YouTube' : 'URL tautan'}</span>
+                {mode === 'youtube' ? 'URL YouTube' : 'URL tautan'}
                 <input
-                  type="url"
                   required
+                  type="url"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder={
@@ -588,44 +696,40 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 />
               </label>
             )}
+
             {mode === 'html' && (
               <>
                 <label className="materi-field materi-field--full">
-                  <span>Tempel kode HTML</span>
+                  Kode HTML
                   <textarea
                     rows={8}
                     value={kontenHtml}
                     onChange={(e) => setKontenHtml(e.target.value)}
-                    placeholder={'<p>Teks materi…</p>\n<img src="https://i.ibb.co/…/gambar.png" alt="Ilustrasi" />'}
                     className="font-mono text-[12px]"
+                    placeholder="Tempel kode HTML di sini…"
                   />
                   <span className="materi-hint">
-                    Gambar dari imgbb, Postimages, Google Drive, atau CDN lain akan dimuat jika URL
-                    https valid. Skrip dan event handler dibuang otomatis demi keamanan.
+                    Atau unggah file .html di bawah. Gambar eksternal (imgbb, Drive, dll.) didukung.
                   </span>
                 </label>
                 <label className="materi-field materi-field--full">
-                  <span>Atau unggah file .html / .htm (opsional jika sudah tempel)</span>
+                  Atau unggah file .html
                   <input
                     type="file"
-                    accept=".html,.htm,text/html"
+                    accept=".html,text/html"
                     onChange={(e) => {
-                      const f = e.target.files?.[0] ?? null
-                      setFile(f)
+                      const f = e.target.files?.[0]
+                      setFile(f || null)
                       if (f) {
-                        void f.text().then((t) => setKontenHtml(t)).catch(() => {})
+                        void f.text().then((t) => setKontenHtml(t))
                       }
                     }}
                   />
-                  <span className="materi-hint">
-                    Maks. ~400 KB karakter setelah dibersihkan. Isi file akan mengisi kotak di atas.
-                  </span>
                 </label>
               </>
             )}
           </div>
 
-          {!lombaId && !adalahMapelTka(mapel) && (
           <div className="materi-tp-block">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-800">
@@ -634,45 +738,30 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
               </span>
               {tpIds.length > 0 && (
                 <span className="text-[11px] font-medium text-muh-700">
-                  Terpilih: {tpIds.length} TP
-                  {tpIds.length === 1
+                  {tpIds.length} dipilih
+                  {tpIds[0]
                     ? ` (TP ${tpList.find((x) => x.id === tpIds[0])?.nomorTp ?? '—'})`
-                    : ` (${tpIds
-                        .map((id) => tpList.find((x) => x.id === id)?.nomorTp)
-                        .filter(Boolean)
-                        .sort((a, b) => Number(a) - Number(b))
-                        .join(', ')})`}
+                    : ''}
                 </span>
               )}
             </div>
             {tpList.length === 0 ? (
               <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] text-sky-900">
                 Belum ada TP di Penilaian untuk <strong>{mapel}</strong> · {kelas}. Materi tetap
-                bisa disimpan <strong>tanpa TP</strong> (untuk guru kelas bila bidang studi belum
-                mengisi TP). Idealnya TP dibuat di aplikasi Penilaian (Setup TP).
+                bisa disimpan. Idealnya TP dibuat di aplikasi Penilaian (Setup TP).
               </div>
             ) : (
-              <div
-                role="listbox"
-                aria-multiselectable="true"
-                aria-label="Pilih Tujuan Pembelajaran (boleh lebih dari satu)"
-                className="materi-tp-list"
-              >
+              <div className="materi-tp-list">
                 {tpList.map((t) => {
                   const aktif = tpIds.includes(t.id)
                   return (
                     <button
                       key={t.id}
                       type="button"
-                      role="option"
-                      aria-selected={aktif}
                       onClick={() => {
-                        setTpIds((prev) => {
-                          if (prev.includes(t.id)) {
-                            return prev.filter((id) => id !== t.id)
-                          }
-                          return [...prev, t.id]
-                        })
+                        setTpIds((prev) =>
+                          prev.includes(t.id) ? prev.filter((x) => x !== t.id) : [...prev, t.id],
+                        )
                         if (!bab) setBab(`TP ${t.nomorTp}`)
                       }}
                       className={`materi-tp-item ${aktif ? 'materi-tp-item--on' : ''}`}
@@ -686,14 +775,9 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 })}
               </div>
             )}
-            <input type="hidden" value={tpIds.join(',')} readOnly />
           </div>
-          )}
 
           <div className="flex flex-wrap justify-end gap-2 pt-1">
-            <button type="button" className="lms-btn-secondary" onClick={resetForm} disabled={busy}>
-              Batal
-            </button>
             {mode === 'html' && (
               <button
                 type="button"
@@ -701,7 +785,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 disabled={busy || !kontenHtml.trim()}
                 title={
                   kontenHtml.trim()
-                    ? 'Lihat pratinjau sebelum menyimpan — pastikan gambar dan tampilan benar'
+                    ? 'Lihat pratinjau sebelum menyimpan'
                     : 'Isi atau unggah HTML terlebih dahulu'
                 }
                 onClick={() => {
@@ -727,11 +811,6 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 type="button"
                 className="lms-btn-secondary"
                 disabled={busy || !url.trim() || !ekstrakYoutubeId(url)}
-                title={
-                  ekstrakYoutubeId(url)
-                    ? 'Pratinjau video YouTube sebelum menyimpan'
-                    : 'Masukkan URL YouTube yang valid'
-                }
                 onClick={() => {
                   setBacaMedia({
                     judul: judul.trim() || 'Pratinjau YouTube',
@@ -750,7 +829,6 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 type="button"
                 className="lms-btn-secondary"
                 disabled={busy || !url.trim()}
-                title={url.trim() ? 'Pratinjau tautan sebelum menyimpan' : 'Isi URL terlebih dahulu'}
                 onClick={() => {
                   setBacaMedia({
                     judul: judul.trim() || 'Pratinjau tautan',
@@ -764,41 +842,12 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                 Pratinjau
               </button>
             )}
-            {mode === 'file' && files.length === 1 && (() => {
-              const f = files[0]
-              const j = jenisDariFileLokal(f)
-              if (!j) return null
-              return (
-                <button
-                  type="button"
-                  className="lms-btn-secondary"
-                  disabled={busy}
-                  title="Pratinjau file sebelum menyimpan"
-                  onClick={() => {
-                    const objectUrl = URL.createObjectURL(f)
-                    setBacaMedia({
-                      judul: judul.trim() || f.name || 'Pratinjau file',
-                      deskripsi: deskripsi || undefined,
-                      jenis: j,
-                      url: objectUrl,
-                      fileName: f.name,
-                      lokal: true,
-                      revokeUrl: objectUrl,
-                    })
-                  }}
-                >
-                  Pratinjau
-                </button>
-              )
-            })()}
-            {mode === 'file' && files.length > 1 && files.every((f) => f.type.startsWith('image/')) && (
+            {mode === 'file' && files.length > 0 && files.every((f) => f.type.startsWith('image/')) && (
               <button
                 type="button"
                 className="lms-btn-secondary"
                 disabled={busy}
-                title="Pratinjau urutan gambar sebelum menyimpan"
                 onClick={() => {
-                  // Pratinjau gambar pertama; pesan jumlah di deskripsi
                   const f = files[0]
                   const objectUrl = URL.createObjectURL(f)
                   setBacaMedia({
@@ -835,17 +884,14 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
         </form>
       )}
 
-      {list === null && (
-        <div className="lms-empty">Memuat materi…</div>
-      )}
+      {list === null && <div className="lms-empty">Memuat materi…</div>}
 
       {list && list.length === 0 && mode === 'tutup' && (
         <div className="lms-empty">
-          <p className="font-medium text-slate-700">Belum ada materi</p>
+          <p className="font-medium">Rak masih kosong</p>
           <p className="mt-1">
-            {tanpaTpWajib
-            ? 'Buat materi halaman, unggah file, kode HTML, YouTube, atau tautan.'
-            : 'Buat materi halaman (teks + gambar), unggah file, kode HTML, YouTube, atau tautan. TP opsional — boleh tanpa TP bila belum tersedia di Penilaian.'}
+            Tekan <strong>Tambah materi</strong>, lalu pilih jenis yang sesuai. Untuk pelajaran biasa,
+            gunakan <strong>Halaman LMS</strong>.
           </p>
         </div>
       )}
@@ -854,67 +900,40 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
         <div className="lms-empty">Tidak ada materi yang cocok dengan &ldquo;{q}&rdquo;.</div>
       )}
 
+      {/* Rak buku per TP */}
       {kelompok.map((g) => (
         <section
           key={g.key}
-          className={`materi-group${g.key === 'tanpa-tp' ? ' materi-group--tanpa' : ''}`}
+          className={`materi-rak${g.key === 'tanpa-tp' ? ' materi-rak--tanpa' : ''}`}
         >
-          <h3 className="materi-group-title">
+          <h3 className="materi-rak-label">
+            <span className="materi-rak-label-strip" aria-hidden />
             <span className="min-w-0 flex-1">{g.label}</span>
-            <span className="materi-group-count" title={`${g.items.length} materi`}>
+            <span className="materi-rak-count" title={`${g.items.length} materi`}>
               {g.items.length}
             </span>
           </h3>
-          <ul className="materi-list">
+          <div className="materi-rak-papan">
             {g.items.map((m) => (
-              <li key={m.id} className="materi-item" data-jenis={m.jenis}>
-                <div className={`materi-item-icon ${toneJenis(m.jenis)}`} aria-hidden>
-                  <JenisIcon jenis={m.jenis} />
+              <div key={m.id} className={`materi-buku ${toneBuku(m.jenis)}`}>
+                <div className="materi-buku-cover">
+                  <span className="materi-buku-jenis">{labelJenis(m.jenis)}</span>
+                  <div className="materi-buku-judul">{m.judul}</div>
+                  <div className="materi-buku-meta">{metaBuku(m) || m.deskripsi || ' '}</div>
                 </div>
-                <div className="materi-item-body">
-                  <div className="materi-item-title">{m.judul}</div>
-                  {m.deskripsi && (
-                    <p className="materi-item-desc">{m.deskripsi}</p>
-                  )}
-                  <div className="materi-item-meta">
-                    <span className="materi-jenis-chip">{labelJenis(m.jenis)}</span>
-                    {m.jenis === 'halaman' && (
-                      <span>{jumlahHalaman(m)} halaman</span>
-                    )}
-                    {m.fileName && <span>{m.fileName}</span>}
-                    {m.ukuran ? <span>{formatUkuran(m.ukuran)}</span> : null}
-                    {m.dibuatOlehNama && <span>{m.dibuatOlehNama}</span>}
-                    {String(m.kelas || '').toUpperCase() !== String(kelas).toUpperCase() && (
-                      <span className="materi-jenis-chip" title="Materi dari kelas lain">Dari {m.kelas}</span>
-                    )}
-                    {labelKelasDibagikan(m.kelas, m.kelasList) && String(m.kelas || '').toUpperCase() === String(kelas).toUpperCase() && (
-                      <span className="materi-jenis-chip" title="Dibagikan ke kelas paralel">
-                        Dibagikan · {labelKelasDibagikan(m.kelas, m.kelasList)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="materi-item-actions">
+                <div className="materi-buku-aksi">
                   {m.jenis === 'halaman' ? (
                     <>
-                      <button
-                        type="button"
-                        className="lms-btn-secondary"
-                        onClick={() => setBacaHalaman(m)}
-                      >
+                      <button type="button" className="lms-btn-secondary" onClick={() => setBacaHalaman(m)}>
                         Baca
                       </button>
-                      <button
-                        type="button"
-                        className="lms-btn-secondary"
-                        onClick={() => setEditHalaman(m)}
-                      >
+                      <button type="button" className="lms-btn-secondary" onClick={() => setEditHalaman(m)}>
                         Edit
                       </button>
                       <button
                         type="button"
                         className="lms-btn-secondary"
-                        title="Cetak / simpan materi sebagai PDF untuk dipakai offline"
+                        title="Cetak / simpan sebagai PDF"
                         onClick={() => void cetakMateri(m)}
                       >
                         PDF
@@ -922,17 +941,13 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                     </>
                   ) : m.jenis === 'html' && m.kontenHtml ? (
                     <>
-                      <button
-                        type="button"
-                        className="lms-btn-secondary"
-                        onClick={() => setBacaHtml(m)}
-                      >
+                      <button type="button" className="lms-btn-secondary" onClick={() => setBacaHtml(m)}>
                         Baca
                       </button>
                       <button
                         type="button"
                         className="lms-btn-secondary"
-                        title="Cetak / simpan materi sebagai PDF untuk dipakai offline"
+                        title="Cetak / simpan sebagai PDF"
                         onClick={() => void cetakMateri(m)}
                       >
                         PDF
@@ -960,12 +975,7 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                       Baca
                     </button>
                   ) : m.url ? (
-                    <a
-                      href={m.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="lms-btn-secondary"
-                    >
+                    <a href={m.url} target="_blank" rel="noreferrer" className="lms-btn-secondary">
                       Buka
                     </a>
                   ) : null}
@@ -988,9 +998,9 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                     Hapus
                   </button>
                 </div>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
       ))}
 

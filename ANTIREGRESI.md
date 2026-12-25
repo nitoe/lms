@@ -3036,13 +3036,13 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Filter klien dari usePeriode() mode aktif.
 - Kuis lomba & materi: tanpa filter semester.
 
-## §Materi.UI.PanelGuru — daftar tidak generik (2026-12-25h)
+## §Materi.UI.PanelGuru — redesign rak buku + pemilih jenis (2026-12-25i)
 
-1. Gaya daftar materi guru ada di **`src/styles/materi.css`** (bukan hanya utility Tailwind di JSX). Jangan menghapus file ini saat merapikan CSS.
-2. Aksen mapel memakai **`var(--rg-a)`** dari KelasDetail/ruang.css. Fallback ke `--color-muh-600` wajib tetap ada.
-3. Header kelompok TP memakai class **`materi-group-title`** + strip `::before`; jumlah item di **`materi-group-count`**. Kelas **`materi-group--tanpa`** untuk tanpa TP.
-4. Kartu: **`materi-item`** + `data-jenis`; strip kiri via `:has(.materi-tone--*)`. Jangan ganti strip menjadi border solid penuh (terlalu berat).
-5. Tombol Hapus memakai **`materi-btn-danger`** (netral default, merah saat hover) — jangan kembalikan border merah permanen yang mengganggu hierarki.
-6. Import di **`main.tsx`** berdampingan `materi-halaman.css` / `materi-media.css`.
-7. Perubahan ini **hanya visual**; jangan mengubah query `daftarMateri`, rules, atau alur halaman/HTML.
+1. Gaya di **`src/styles/materi.css`** (diimpor `main.tsx`). Jangan hapus file ini.
+2. **Jangan** mengembalikan lima tombol toolbar generik (`+ File` / `YouTube` / …) tanpa penjelasan. Alur wajib: **Tambah materi** → pemilih jenis (kartu + deskripsi + «Cocok untuk») → form/editor.
+3. **Halaman LMS** adalah rekomendasi default untuk guru pemula (`materi-pilih-kartu--rekomendasi`).
+4. Daftar memakai metafora **rak buku** (`.materi-rak`, `.materi-rak-papan`, `.materi-buku`). Warna sampul lewat `.materi-buku--hal|html|pdf|…` dari `toneBuku(jenis)`.
+5. Aksen mapel: `var(--rg-a)` dengan fallback `--color-muh-600`.
+6. Perubahan **visual + UX alur tambah** saja; query `daftarMateri`, rules, dan editor halaman/HTML tidak diubah di rilis ini.
+7. Mode form internal: `tutup | pilih | file | youtube | tautan | html` (+ editor halaman lewat `editHalaman`).
 
