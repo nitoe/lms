@@ -2,19 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { aturBerbagiMateri, daftarMateri, daftarMateriLomba, hapusMateri, tambahMateri, tambahMateriGambarBerurutan } from '../lib/materi'
 import { KELAS_LOMBA_BANK } from '../lib/lombaAkses'
-import { adalahMapelTka } from '../lib/tkaAkses'
 import BerbagiKelasDialog from './BerbagiKelasDialog'
-import { labelKelasDibagikan } from '../lib/kelasLms'
 import { getTpMapelKelas } from '../lib/tpData'
 import type { MateriLms } from '../types/materi'
 import type { TpRingkas } from '../types/materi'
 import MateriHalamanEditor from './materi/MateriHalamanEditor'
 import MateriHalamanViewer from './materi/MateriHalamanViewer'
 import MateriHtmlViewer from './materi/MateriHtmlViewer'
-import MateriMediaViewer, {
-  jenisDariFileLokal,
-  type MediaJenisPreview,
-} from './materi/MateriMediaViewer'
+import MateriMediaViewer, { type MediaJenisPreview } from './materi/MateriMediaViewer'
 import { ekstrakYoutubeId } from '../lib/materi'
 import { jumlahHalaman } from '../lib/materiUi'
 import { cetakMateriPdf } from '../lib/exportMateriCetak'
@@ -117,24 +112,6 @@ function JenisIcon({ jenis }: { jenis: string }) {
   }
 }
 
-function toneJenis(jenis: string): string {
-  switch (jenis) {
-    case 'pdf':
-      return 'materi-tone--pdf'
-    case 'gambar':
-      return 'materi-tone--img'
-    case 'video':
-      return 'materi-tone--vid'
-    case 'youtube':
-      return 'materi-tone--yt'
-    case 'halaman':
-      return 'materi-tone--hal'
-    case 'html':
-      return 'materi-tone--html'
-    default:
-      return 'materi-tone--url'
-  }
-}
 
 
 const PILIHAN_MATERI: {

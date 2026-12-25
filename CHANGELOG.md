@@ -1,6 +1,11 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25j — Fix build MateriPanel (import tidak terpakai)
+
+- Hapus import/fungsi sisa redesign rak buku yang memicu `TS6133` saat `tsc -b`: `adalahMapelTka`, `labelKelasDibagikan`, `jenisDariFileLokal`, `toneJenis`.
+- Deploy: hosting LMS.
+
 ## 2026-12-25i — Redesign UI Materi: rak buku + pemilih jenis
 
 - **Bukan polish saja:** tab Materi diganti konsep tampilan dan alur tambah materi.
