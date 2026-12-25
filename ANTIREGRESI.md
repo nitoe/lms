@@ -3069,3 +3069,12 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 4. AI bar default tertutup (`panelAi`); generate tetap gate `bolehGenerateMateriAi`.
 5. Filter TP client-side (`cariTp`) — jangan query Firestore tambahan.
 
+
+
+## §Materi.KanvasDokumen — metafora kertas di langkah Isi (2026-12-25u)
+
+1. Jangan kembalikan kanvas ke form generik penuh-toolbar tanpa mode `ringkas`.
+2. `MateriRichEditor` prop `toolbar="ringkas"` di editor halaman; pengumuman/lain tetap default `penuh` bila perlu.
+3. Empty-state tidak boleh menghapus/menyembunyikan blok teks default — hanya tip di atas daftar blok.
+4. Logika simpan, AI, impor, multi-halaman tidak berubah di luar UI.
+

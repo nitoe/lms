@@ -1,6 +1,14 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25u — Redesign kanvas isi materi (metafora kertas)
+
+- Langkah **Isi halaman** dirombak: area tulis seperti **lembar kertas** (bukan form generik).
+- Judul halaman besar; AI di pojok kertas (panel lipat); empty-state lembut jika masih kosong.
+- Toolbar format **ringkas** + tombol «Lainnya» (tabel/simbol/lanjutan).
+- Bilah **Tambah** Teks/Gambar/Video/Audio di kaki kertas.
+- File: `MateriHalamanEditor.tsx`, `MateriRichEditor.tsx`, `materi-halaman.css`. Deploy hosting.
+
 ## 2026-12-25t — Editor materi halaman: alur Identitas → Isi (Fase A)
 
 - Stepper 2 langkah: **1 Identitas** (judul, bab, deskripsi, TP) → **2 Isi halaman** (editor + media).

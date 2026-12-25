@@ -39,6 +39,21 @@ import { MateriMediaEditor } from './MateriMediaBlok'
 import { cetakMateriPdf } from '../../lib/exportMateriCetak'
 import MateriHalamanViewer from './MateriHalamanViewer'
 
+
+/** True jika halaman belum punya isi berarti (kosong untuk empty-state). */
+function halamanTanpaIsi(h: MateriHalaman | undefined): boolean {
+  if (!h?.blok?.length) return true
+  return h.blok.every((b) => {
+    if (b.tipe === 'teks') {
+      const teks = (b.html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim()
+      return !teks
+    }
+    if (b.tipe === 'gambar') return !(b.url || '').trim()
+    if (b.tipe === 'video' || b.tipe === 'audio') return !(b.url || '').trim()
+    return true
+  })
+}
+
 type Props = {
   kelas: string
   mapel: string
@@ -1350,7 +1365,7 @@ export default function MateriHalamanEditor({
           </aside>
         )}
 
-        <section className="mh-canvas">
+        <section className="mh-canvas mh-canvas--dokumen">
           {!panelHalaman && (
             <button
               type="button"
@@ -1362,86 +1377,108 @@ export default function MateriHalamanEditor({
           )}
 
           {aktif && (
-            <>
-              <div className="mh-canvas-head">
-                <label className="materi-field mh-judul-halaman">
-                  <span>Judul halaman (opsional)</span>
-                  <input
-                    value={aktif.judul || ''}
-                    onChange={(e) => setJudulHalaman(e.target.value)}
-                    placeholder={`Halaman ${aktifIdx + 1}`}
-                  />
-                </label>
-              </div>
-
-              {bolehAi && (
-                <div className="mh-ai-bar" aria-label={`Bantuan AI untuk halaman ${aktifIdx + 1}`}>
+            <div className="mh-kertas">
+              <div className="mh-kertas-kepala">
+                <div className="mh-kertas-meta">
+                  <span className="mh-kertas-hal">Halaman {aktifIdx + 1}</span>
+                  <span className="mh-kertas-dari">dari {halaman.length}</span>
+                </div>
+                {bolehAi && (
                   <button
                     type="button"
-                    className="mh-ai-bar-toggle"
+                    className={`mh-kertas-ai${panelAi ? ' mh-kertas-ai--on' : ''}`}
                     aria-expanded={panelAi}
                     onClick={() => setPanelAi((v) => !v)}
                   >
-                    <span className="mh-ai-bar-title">
-                      Bantuan AI · halaman {aktifIdx + 1}
-                      {aktifIdx > 0 ? ' (lanjutan)' : ''}
-                      <em>opsional — tidak wajib</em>
-                    </span>
-                    <span className="mh-ai-bar-chevron" aria-hidden>
-                      {panelAi ? '▾' : '▸'}
-                    </span>
+                    Bantuan AI
                   </button>
-                  {panelAi && (
-                    <div className="mh-ai-bar-body">
-                      <p className="mh-ai-bar-help">
-                        AI hanya mengisi <strong>halaman yang sedang dibuka</strong>. Teks dan gambar
-                        digenerate terpisah. Anda tetap bisa mengedit hasilnya.
-                      </p>
-                      <label className="materi-field mh-ai-petunjuk">
-                        <span>Petunjuk teks halaman ini (opsional)</span>
-                        <input
-                          value={petunjukAi}
-                          onChange={(e) => setPetunjukAi(e.target.value)}
-                          placeholder="Contoh: fokus contoh luas, pakai tabel ukuran, sertakan rumus"
-                          disabled={busyAi}
-                        />
-                      </label>
-                      <div className="mh-ai-bar-actions">
-                        <button
-                          type="button"
-                          className="lms-btn-primary"
-                          disabled={busyAi || busy || !!busyGambarId}
-                          onClick={() => void generateHalamanAi()}
-                        >
-                          {busyAi ? 'AI menulis teks…' : `Generate teks halaman ${aktifIdx + 1}`}
-                        </button>
-                        <button
-                          type="button"
-                          className="lms-btn-secondary"
-                          disabled={busyAi || busy || !!busyGambarId}
-                          onClick={tambahBlokGambarAi}
-                        >
-                          + Blok gambar AI
-                        </button>
-                      </div>
-                      <span className="mh-hint">
-                        Teks memakai HTML aman (heading, tabel, daftar, rumus $…$). Generate gambar di
-                        setiap blok gambar — terpisah, tidak menulis ulang teks.
-                      </span>
-                    </div>
-                  )}
+                )}
+              </div>
+
+              <input
+                className="mh-kertas-judul"
+                value={aktif.judul || ''}
+                onChange={(e) => setJudulHalaman(e.target.value)}
+                placeholder={`Judul halaman ${aktifIdx + 1} (opsional)`}
+                aria-label="Judul halaman"
+              />
+
+              {bolehAi && panelAi && (
+                <div className="mh-ai-bar mh-ai-bar--dalam" aria-label={`Bantuan AI untuk halaman ${aktifIdx + 1}`}>
+                  <p className="mh-ai-bar-help">
+                    AI hanya mengisi <strong>halaman ini</strong>. Teks dan gambar digenerate terpisah.
+                    Hasil bisa diedit.
+                  </p>
+                  <label className="materi-field mh-ai-petunjuk">
+                    <span>Petunjuk (opsional)</span>
+                    <input
+                      value={petunjukAi}
+                      onChange={(e) => setPetunjukAi(e.target.value)}
+                      placeholder="Contoh: fokus contoh luas, pakai tabel, sertakan rumus"
+                      disabled={busyAi}
+                    />
+                  </label>
+                  <div className="mh-ai-bar-actions">
+                    <button
+                      type="button"
+                      className="lms-btn-primary"
+                      disabled={busyAi || busy || !!busyGambarId}
+                      onClick={() => void generateHalamanAi()}
+                    >
+                      {busyAi ? 'AI menulis…' : 'Generate teks'}
+                    </button>
+                    <button
+                      type="button"
+                      className="lms-btn-secondary"
+                      disabled={busyAi || busy || !!busyGambarId}
+                      onClick={tambahBlokGambarAi}
+                    >
+                      + Blok gambar AI
+                    </button>
+                  </div>
                 </div>
               )}
 
-              <div className="mh-blok-list">
+              {halamanTanpaIsi(aktif) && (
+                <div className="mh-kosong-halaman">
+                  <p className="mh-kosong-judul">Halaman masih kosong</p>
+                  <p className="mh-kosong-sub">
+                    Ketik di kotak teks di bawah, atau tambah gambar / media. Tombol AI di kanan atas opsional.
+                  </p>
+                  <div className="mh-kosong-aksi">
+                    <button type="button" className="mh-kosong-btn" onClick={mulaiUnggahGambar} disabled={busy}>
+                      <strong>Tambah gambar</strong>
+                      <span>JPG, PNG, WebP</span>
+                    </button>
+                    <button type="button" className="mh-kosong-btn" onClick={() => tambahBlokMedia('video')} disabled={busy}>
+                      <strong>Tambah video</strong>
+                      <span>Tautan atau unggah</span>
+                    </button>
+                    {bolehAi && (
+                      <button
+                        type="button"
+                        className="mh-kosong-btn"
+                        disabled={busyAi || busy}
+                        onClick={() => setPanelAi(true)}
+                      >
+                        <strong>Bantuan AI</strong>
+                        <span>Buka panel AI</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="mh-blok-list mh-blok-list--dokumen">
                 {aktif.blok.map((b, bi) => (
                   <div
                     key={b.id}
-                    className={`mh-blok-card ${blokSiapTempel === b.id ? 'ring-2 ring-emerald-500' : ''}`}
+                    className={`mh-blok-card mh-blok-card--dokumen ${blokSiapTempel === b.id ? 'mh-blok-card--tempel' : ''}`}
                   >
                     <div className="mh-blok-card-head">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        {b.tipe === 'teks' ? 'Teks' : b.tipe === 'gambar' ? 'Gambar' : b.tipe === 'video' ? 'Video' : 'Audio'} · {bi + 1}
+                      <span className="mh-blok-tipe">
+                        {b.tipe === 'teks' ? 'Teks' : b.tipe === 'gambar' ? 'Gambar' : b.tipe === 'video' ? 'Video' : 'Audio'}
+                        <em>{bi + 1}</em>
                       </span>
                       <div className="mh-blok-card-actions">
                         <button type="button" disabled={bi === 0} onClick={() => pindahBlok(b.id, -1)} title="Naik">
@@ -1525,7 +1562,7 @@ export default function MateriHalamanEditor({
                           </>
                         ) : (
                           <>
-                            <MateriRichEditor
+                            <MateriRichEditor toolbar="ringkas"
                               value={b.html}
                               onChange={(html) =>
                                 updateBlok(b.id, { html } as Partial<MateriBlok>)
@@ -1652,23 +1689,25 @@ export default function MateriHalamanEditor({
                 ))}
               </div>
 
-              <div className="mh-add-blok">
-                <button type="button" className="lms-btn-secondary" onClick={tambahBlokTeks} disabled={busy}>
-                  + Teks
+              <div className="mh-sisip" aria-label="Tambah konten">
+                <span className="mh-sisip-label">Tambah</span>
+                <button type="button" className="mh-sisip-btn" onClick={tambahBlokTeks} disabled={busy}>
+                  Teks
                 </button>
-                <button type="button" className="lms-btn-secondary" onClick={mulaiUnggahGambar} disabled={busy}>
-                  + Gambar
+                <button type="button" className="mh-sisip-btn" onClick={mulaiUnggahGambar} disabled={busy}>
+                  Gambar
                 </button>
-                <button type="button" className="lms-btn-secondary" onClick={() => tambahBlokMedia('video')} disabled={busy}>
-                  + Video
+                <button type="button" className="mh-sisip-btn" onClick={() => tambahBlokMedia('video')} disabled={busy}>
+                  Video
                 </button>
-                <button type="button" className="lms-btn-secondary" onClick={() => tambahBlokMedia('audio')} disabled={busy}>
-                  + Audio
+                <button type="button" className="mh-sisip-btn" onClick={() => tambahBlokMedia('audio')} disabled={busy}>
+                  Audio
                 </button>
-                <span className="mh-hint">Gambar max {maxMb} MB · JPG/PNG/WebP · atau <strong>tempel (Ctrl+V)</strong> / tombol «Tempel gambar» pada blok</span>
+                <span className="mh-sisip-hint">Tempel gambar: Ctrl+V</span>
               </div>
-            </>
+            </div>
           )}
+
         </section>
       </div>
       )}
