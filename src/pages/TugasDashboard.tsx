@@ -792,6 +792,7 @@ export default function TugasDashboard() {
       )}
 
       {list !== null && list.length > 0 && (
+        <>
         <div style={{ marginBottom: '0.75rem' }}>
           <PeriodeFilterBar
             value={filterPeriode}
@@ -867,6 +868,7 @@ export default function TugasDashboard() {
             )}
           </div>
         </section>
+        </>
       )}
 
       {error && (
