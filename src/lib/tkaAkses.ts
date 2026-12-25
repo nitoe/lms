@@ -21,7 +21,14 @@ import type { TahapTryOutTka } from '../types/kuis'
 
 export const KELAS_TKA = ['6A', '6B'] as const
 export const KELAS_TKA_BANK = '6'
-export const EMAIL_AKSES_KHUSUS_TKA = 'arif.azwar79@gmail.com'
+/** Email yang selalu boleh akses penuh TKA (6A+6B), terlepas dari waliKelas. */
+export const EMAIL_AKSES_KHUSUS_TKA_LIST = [
+  'arif.azwar79@gmail.com',
+  'arif.nitoe@gmail.com',
+] as const
+
+/** @deprecated Gunakan EMAIL_AKSES_KHUSUS_TKA_LIST. Dipertahankan untuk kompatibilitas import lama. */
+export const EMAIL_AKSES_KHUSUS_TKA = EMAIL_AKSES_KHUSUS_TKA_LIST[0]
 
 /** Semua mapel TKA yang pernah dipakai (termasuk arsip IPA). Tipe & baca data lama. */
 export const MAPEL_TKA = ['TKA Matematika', 'TKA Bahasa Indonesia', 'TKA IPA'] as const
@@ -129,7 +136,8 @@ export function materiTkaUntuk(mapel: string | null | undefined): readonly strin
  */
 function emailAksesKhusus(user: User | null, profil: AppUser | null): boolean {
   if (!user) return false
-  if ((user.email || '').toLowerCase() !== EMAIL_AKSES_KHUSUS_TKA) return false
+  const em = (user.email || '').toLowerCase().trim()
+  if (!em || !(EMAIL_AKSES_KHUSUS_TKA_LIST as readonly string[]).includes(em)) return false
   if (profil && profil.aktif === false) return false
   return true
 }
@@ -142,6 +150,8 @@ function emailAksesKhusus(user: User | null, profil: AppUser | null): boolean {
 export function bolehAksesTkaStaf(user: User | null, profil: AppUser | null): boolean {
   if (emailAksesKhusus(user, profil)) return true
   if (!profil || profil.aktif === false) return false
+  // Admin LMS (role admin) — termasuk arif.nitoe@gmail.com — boleh menu TKA penuh.
+  if (profil.role === 'admin') return true
   if (!profil.role || !ROLE_GURU_TKA.includes(profil.role)) return false
   const wali = Array.isArray(profil.waliKelas) ? profil.waliKelas : []
   return KELAS_TKA.some((k) => wali.includes(k))
@@ -166,7 +176,7 @@ export function ruangTka(mapel: string): { id: string; kelas: string; mapel: str
  * Kelas rombel yang boleh dilihat di laporan hasil & **rekap nilai** TKA
  * (bukan kelas bank «6»).
  *
- * - Email khusus / admin TKA (`arif.azwar79@gmail.com`): **6A dan 6B**.
+ * - Email khusus TKA (`EMAIL_AKSES_KHUSUS_TKA_LIST`) atau admin LMS: **6A dan 6B**.
  * - Wali **6A saja** → hanya `['6A']` (tidak bisa rekap siswa 6B).
  * - Wali **6B saja** → hanya `['6B']`.
  * - Wali keduanya → keduanya.
@@ -179,8 +189,8 @@ export function kelasHasilTkaBolehDilihat(
   profil: AppUser | null,
 ): string[] {
   if (!bolehAksesTkaStaf(user, profil)) return []
-  // Admin TKA (email khusus): selalu 6A+6B, independent dari waliKelas (mis. 5A).
-  if (emailAksesKhusus(user, profil)) return [...KELAS_TKA]
+  // Email khusus TKA atau admin LMS: selalu 6A+6B, independent dari waliKelas.
+  if (emailAksesKhusus(user, profil) || profil?.role === 'admin') return [...KELAS_TKA]
   const wali = Array.isArray(profil?.waliKelas) ? profil!.waliKelas : []
   return KELAS_TKA.filter((k) => wali.includes(k))
 }

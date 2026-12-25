@@ -17,6 +17,7 @@ import {
 import { daftarRuangKelas, type RuangKelas } from '../lib/kelasLms'
 import { muatRuangGuru } from '../lib/ruangGuru'
 import { adalahAdminLms } from '../lib/lombaAkses'
+import { peranDari } from '../lib/peran'
 import { NAMA_PERAN } from '../lib/peran'
 import { kunciRuang, urutkanAgenda, useRingkasanRuang } from '../lib/ringkasanRuang'
 import { bolehAksesTkaStaf } from '../lib/tkaAkses'
@@ -56,7 +57,9 @@ export default function Beranda() {
    * (role admin / peranLms admin / email admin LMS). Tanpa email, akun
    * arif.nitoe@gmail.com bisa terlewat bila field role di users belum «admin».
    */
-  const sebagaiAdmin = adalahAdminLms(user, profil)
+  // Panel kurikulum: role/peran admin ATAU email admin LMS — selaras badge «Administrator».
+  const sebagaiAdmin =
+    adalahAdminLms(user, profil) || peranDari(profil) === 'admin'
   const { ringkas, aktif, memuat, error } = useRingkasanRuang(ruang, sebagaiAdmin)
 
   const sekarang = useMemo(() => new Date(), [aktif])

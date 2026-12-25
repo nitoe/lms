@@ -1,5 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25b — Akses TKA untuk admin LMS (arif.nitoe@gmail.com)
+
+- **Menu & rute TKA:** `bolehAksesTkaStaf` mengizinkan (1) daftar `EMAIL_AKSES_KHUSUS_TKA_LIST` dan (2) `role === 'admin'`.
+- Email khusus: `arif.azwar79@gmail.com` **dan** `arif.nitoe@gmail.com` → rekap 6A+6B.
+- **Rules:** `tkaEmailKhusus()` memuat kedua email (case-insensitive). **Wajib deploy rules** dari SDM01Penilaian.
+- File: `src/lib/tkaAkses.ts`, `firestore.rules` (LMS + SDM01Penilaian).
+- Antiregresi: §Tka.EmailKhusus.
+
 ## 2026-12-25 — Periode akademik (tahun ajaran + semester) untuk kuis & tugas
 
 - **Masalah:** kuis/tugas tidak terikat semester → daftar overwhelming antar semester; sinkron nilai ke Penilaian tanpa konteks semester; TP yang dipakai di dua semester membingungkan.

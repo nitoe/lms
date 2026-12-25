@@ -1,3 +1,16 @@
+## §Tka.EmailKhusus — daftar email admin TKA (2026-12-25b)
+
+1. Klien: `EMAIL_AKSES_KHUSUS_TKA_LIST` di `tkaAkses.ts` (bukan satu string saja).
+2. Rules: `tkaEmailKhusus()` harus **identik** daftar email (lowercase). Deploy rules dari SDM01Penilaian.
+3. `bolehAksesTkaStaf`: email list **atau** `role === 'admin'` **atau** wali 6A/6B.
+4. Rekap 6A+6B: email khusus **atau** admin LMS; wali hanya rombelnya.
+5. Jangan hardcode satu email di komponen UI.
+
+## §Periode.MigrasiUI — panel di Beranda admin (2026-12-25)
+
+1. Migrasi periode **bukan** menu sidebar. Tampil di **Beranda** lewat `AdminDashboardPanel` (hanya `adalahAdminLms`).
+2. Jika tidak terlihat: cek `users/{uid}.role === 'admin'` atau email admin LMS di `adalahAdminLms`.
+
 ## §Periode.Akademik — tahun ajaran + semester kuis/tugas (2026-12-25)
 
 1. **Sumber periode aktif:** `periode_akademik` (`isDefault`) → `config/akademik` → kalender/default sekolah (`2026/2027` S2). Jangan buat koleksi `lms_pengaturan` paralel.
