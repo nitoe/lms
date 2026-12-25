@@ -91,3 +91,11 @@
  .mh-studio .mh-canvas{padding:14px 12px 0}
  .mh-studio .mh-rich-bar{padding:46px 8px 5px}
 }
+
+/* Panel impor & pesan: sejajar dengan badan materi */
+.mh-studio .mh-impor-panel{margin:0;padding:18px 20px 10px;background:#fff;border:1px solid var(--g);border-radius:14px}
+.mh-studio :is(.mh-error,.mh-info){margin:0}
+
+/* Pratinjau: tepi judul, isi, dan navigasi sejajar dengan bilah atas */
+.mh-pratinjau .mh-topbar{padding:10px 14px;background:#fff;border:1px solid #e3e7ef;border-radius:14px}
+.mh-pratinjau .mh-viewer{padding-left:0;padding-right:0}

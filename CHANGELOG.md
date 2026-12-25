@@ -1,6 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25z — Kesejajaran pratinjau dan panel impor
+
+- Panel Template/Impor dan pesan info/galat kini selebar badan materi; gaya panel disamakan.
+- Pratinjau guru: judul, isi, dan navigasi sejajar dengan bilah atas. Tampilan siswa tidak diubah.
+- File: `materi-studio.css`, `MateriHalamanEditor.tsx`. Deploy hosting.
+
 ## 2026-12-25y — Studio materi: satu bidang tulis
 
 - Kartu bertumpuk diganti satu permukaan; hanya bidang isian yang berbingkai.

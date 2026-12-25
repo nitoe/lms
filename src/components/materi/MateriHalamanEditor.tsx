@@ -942,7 +942,7 @@ export default function MateriHalamanEditor({
 
   if (mode === 'pratinjau') {
     return (
-      <div className="mh-shell">
+      <div className="mh-shell mh-pratinjau">
         <div className="mh-topbar">
           <button type="button" className="lms-btn-ghost" onClick={() => setMode('edit')}>
             ← Kembali edit
