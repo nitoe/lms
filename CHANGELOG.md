@@ -1,5 +1,10 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25e — Login periode: perbaiki permission Firestore
+
+- Gejala: dropdown tahun/semester kosong; console `daftarPeriode FirebaseError: Missing or insufficient permissions`.
+- Sebab: rules `periode_akademik` allow read tanpa auth hanya jika `aktif==true`; query **tanpa** `where aktif` ditolak di halaman login.
+- Perbaikan: `daftarPeriodeAktif()` + `daftarPeriodeKerja()` memakai `where('aktif','==',true)` (selaras Penilaian `listPeriodeAktif`).
 ## 2026-12-25d — Pilih semester di login (selaras Penilaian)
 
 - Halaman **Login staf**: dropdown tahun ajaran + semester sebelum masuk (pola SDM01Penilaian).

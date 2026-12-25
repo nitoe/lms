@@ -10,6 +10,7 @@
 import {
   ambilPeriodeAktif,
   daftarPeriodeAkademik,
+  daftarPeriodeAktif,
 } from './periodeAkademik'
 import type { PeriodeAkademik, PeriodeAktif, Semester } from '../types/periodeAkademik'
 import { buatIdPeriode, labelPeriode, PERIODE_DEFAULT_SEKOLAH } from '../types/periodeAkademik'
@@ -42,11 +43,13 @@ export function hapusPeriodeIdTersimpan(): void {
   }
 }
 
-/** Daftar periode aktif (untuk login & switcher). */
+/** Daftar periode aktif (untuk login & switcher). Query aktif==true agar lolos tanpa auth. */
 export async function daftarPeriodeKerja(): Promise<PeriodeAkademik[]> {
+  // Utama: query aktif==true — lolos rules tanpa login (halaman /masuk)
+  const aktif = await daftarPeriodeAktif()
+  if (aktif.length > 0) return aktif.filter((p) => p.tahunAjaran)
   const all = await daftarPeriodeAkademik()
-  const aktif = all.filter((p) => p.aktif !== false && p.tahunAjaran)
-  return aktif.length > 0 ? aktif : all.filter((p) => p.tahunAjaran)
+  return all.filter((p) => p.aktif !== false && p.tahunAjaran)
 }
 
 /**

@@ -3015,3 +3015,8 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 - Create kuis/tugas: `bidangPeriodeDefault` → `ambilPeriodeKerja()` (sesi), jangan hardcode isDefault saja.
 - Jangan wajibkan pemilihan periode di login siswa / orang tua.
 
+## §Periode.QueryAktifLogin
+
+- `getDocs(collection(periode_akademik))` **tanpa** filter gagal di /masuk (belum auth).
+- Rules: `allow read: if isGuru() || resource.data.aktif == true` — list query harus dijamin hanya dokumen aktif → wajib `where('aktif','==',true)`.
+- Jangan longgarkan rules jadi `allow read: if true` kecuali disepakati; ikut pola Penilaian.

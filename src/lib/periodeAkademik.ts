@@ -15,6 +15,7 @@ import {
   updateDoc,
   writeBatch,
   limit,
+  where,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from './firebase'
@@ -61,9 +62,14 @@ export async function ambilPeriodeAktif(force = false): Promise<PeriodeAktif> {
   }
 
   try {
-    // 1) periode_akademik isDefault
-    const snap = await getDocs(collection(db, KOLEKSI_PERIODE))
-    const list = snap.docs.map((d) => kePeriode(d.id, d.data() as Record<string, unknown>))
+    // 1) periode_akademik isDefault (full list bila auth; fallback aktif-only di login)
+    let list: PeriodeAkademik[] = []
+    try {
+      const snap = await getDocs(collection(db, KOLEKSI_PERIODE))
+      list = snap.docs.map((d) => kePeriode(d.id, d.data() as Record<string, unknown>))
+    } catch {
+      list = await daftarPeriodeAktif()
+    }
     const def = list.find((p) => p.isDefault && p.tahunAjaran)
     if (def) {
       const v: PeriodeAktif = {
@@ -114,20 +120,48 @@ export function invalidateCachePeriode(): void {
   cachePeriode = null
 }
 
-/** Daftar semua periode (untuk dropdown filter guru). */
+function urutPeriode(list: PeriodeAkademik[]): PeriodeAkademik[] {
+  return [...list].sort((a, b) => {
+    if (a.tahunAjaran !== b.tahunAjaran) return b.tahunAjaran.localeCompare(a.tahunAjaran)
+    return Number(b.semester) - Number(a.semester)
+  })
+}
+
+/**
+ * Periode aktif saja — boleh dibaca **tanpa login** (rules: resource.data.aktif == true).
+ * Wajib pakai where aktif==true agar query lolos di halaman login (ANTIREGRESI §Periode.LoginPilih).
+ * Pola sama listPeriodeAktif di SDM01Penilaian.
+ */
+export async function daftarPeriodeAktif(): Promise<PeriodeAkademik[]> {
+  if (!isFirebaseConfigured) return []
+  try {
+    const snap = await getDocs(
+      query(collection(db, KOLEKSI_PERIODE), where('aktif', '==', true)),
+    )
+    return urutPeriode(
+      snap.docs.map((d) => kePeriode(d.id, d.data() as Record<string, unknown>)),
+    )
+  } catch (e) {
+    console.warn('[periodeAkademik] daftarPeriodeAktif', e)
+    return []
+  }
+}
+
+/**
+ * Daftar periode untuk dropdown.
+ * 1) Coba seluruh koleksi (setelah login: isGuru() mengizinkan).
+ * 2) Fallback query aktif==true (halaman login / permission terbatas).
+ */
 export async function daftarPeriodeAkademik(): Promise<PeriodeAkademik[]> {
   if (!isFirebaseConfigured) return []
   try {
     const snap = await getDocs(collection(db, KOLEKSI_PERIODE))
-    const list = snap.docs.map((d) => kePeriode(d.id, d.data() as Record<string, unknown>))
-    list.sort((a, b) => {
-      if (a.tahunAjaran !== b.tahunAjaran) return b.tahunAjaran.localeCompare(a.tahunAjaran)
-      return Number(b.semester) - Number(a.semester)
-    })
-    return list
+    return urutPeriode(
+      snap.docs.map((d) => kePeriode(d.id, d.data() as Record<string, unknown>)),
+    )
   } catch (e) {
-    console.warn('[periodeAkademik] daftarPeriode', e)
-    return []
+    console.warn('[periodeAkademik] daftarPeriode (full) → fallback aktif', e)
+    return daftarPeriodeAktif()
   }
 }
 
