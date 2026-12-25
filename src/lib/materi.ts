@@ -8,6 +8,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore'
@@ -934,4 +935,95 @@ export async function aturBerbagiMateri(
     kelasList: list,
     updatedAt: serverTimestamp(),
   })
+}
+
+
+/** Id dokumen sampul tingkat kelompok TP. */
+export function idSampulTp(kelas: string, mapel: string, kunci: string): string {
+  const raw = `${String(kelas).toUpperCase()}__${mapel}__${kunci}`
+  return raw.replace(/[\/#?\[\]]/g, '_').slice(0, 700)
+}
+
+/** Simpan / hapus sampul kosmetik pada dokumen materi. */
+export async function setSampulKartuMateri(
+  materiId: string,
+  url: string | null,
+): Promise<void> {
+  const uid = auth.currentUser?.uid
+  if (!uid) throw new Error('Anda harus masuk terlebih dahulu.')
+  await updateDoc(doc(db, 'lms_materi', materiId), {
+    sampulKartuUrl: url && url.trim() ? url.trim() : null,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/**
+ * Sampul kartu TP (kelompok). Koleksi `lms_sampul_tp`.
+ * Kunci = `tp:…` | `bab:…` | `tanpa-tp`.
+ */
+export async function setSampulKartuTp(input: {
+  kelas: string
+  mapel: string
+  kunci: string
+  url: string | null
+}): Promise<void> {
+  const uid = auth.currentUser?.uid
+  if (!uid) throw new Error('Anda harus masuk terlebih dahulu.')
+  const id = idSampulTp(input.kelas, input.mapel, input.kunci)
+  const refDoc = doc(db, 'lms_sampul_tp', id)
+  if (!input.url || !input.url.trim()) {
+    try {
+      await deleteDoc(refDoc)
+    } catch {
+      /* dok belum ada */
+    }
+    return
+  }
+  await setDoc(
+    refDoc,
+    {
+      kelas: String(input.kelas).toUpperCase(),
+      mapel: input.mapel,
+      kunci: input.kunci,
+      url: input.url.trim(),
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+    },
+    { merge: true },
+  )
+}
+
+export async function muatSampulTpMap(
+  kelas: string,
+  mapel: string,
+): Promise<Record<string, string>> {
+  try {
+    const q = query(
+      collection(db, 'lms_sampul_tp'),
+      where('kelas', '==', String(kelas).toUpperCase()),
+      where('mapel', '==', mapel),
+    )
+    const snap = await getDocs(q)
+    const out: Record<string, string> = {}
+    snap.forEach((d) => {
+      const data = d.data()
+      if (data.kunci && data.url && typeof data.url === 'string') {
+        out[String(data.kunci)] = data.url
+      }
+    })
+    return out
+  } catch {
+    return {}
+  }
+}
+
+/** Unggah file gambar sebagai sampul kartu. */
+export async function unggahSampulKartu(
+  kelas: string,
+  file: File,
+): Promise<{ url: string; storagePath: string }> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Hanya file gambar yang diizinkan.')
+  }
+  return unggahGambarHalaman(kelas, file)
 }

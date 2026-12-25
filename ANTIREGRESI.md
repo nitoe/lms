@@ -3045,3 +3045,11 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 5. State `tpAktif: string | null`; reset ke null jika kunci kelompok hilang (filter/hapus).
 6. Visual/UX saja; query & rules tidak diubah.
 
+## §Materi.SampulKartu — kosmetik latar TP/buku (2026-12-25n)
+
+1. AI sampul hanya lewat `bolehGenerateMateriAi` / `generateIlustrasiMateriLmsAi` (UID+email arif.azwar79@gmail.com + saklar AI). Jangan buka ke semua guru.
+2. Semua guru: unggah (`unggahSampulKartu`) atau URL https.
+3. Field materi: `sampulKartuUrl`. Kelompok TP: `lms_sampul_tp` (rules wajib deploy).
+4. CSS: `--materi-sampul` + mask gradasi kiri (`.materi-tp-kartu--sampul`, `.materi-buku--sampul`).
+5. Kosmetik saja — tidak mengubah konten pelajaran / viewer siswa wajib.
+

@@ -13,6 +13,12 @@ import MateriMediaViewer, { type MediaJenisPreview } from './materi/MateriMediaV
 import { ekstrakYoutubeId } from '../lib/materi'
 import { jumlahHalaman } from '../lib/materiUi'
 import { cetakMateriPdf } from '../lib/exportMateriCetak'
+import {
+  muatSampulTpMap,
+  setSampulKartuMateri,
+  setSampulKartuTp,
+} from '../lib/materi'
+import SampulKartuDialog from './materi/SampulKartuDialog'
 
 type Props = {
   kelas: string
@@ -266,6 +272,12 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
   const [berbagiTarget, setBerbagiTarget] = useState<MateriLms | null>(null)
   /** null = daftar kartu TP; string = kunci kelompok yang dibuka */
   const [tpAktif, setTpAktif] = useState<string | null>(null)
+  const [sampulTpMap, setSampulTpMap] = useState<Record<string, string>>({})
+  const [sampulDialog, setSampulDialog] = useState<
+    | null
+    | { tipe: 'tp'; kunci: string; judul: string; url?: string }
+    | { tipe: 'materi'; id: string; judul: string; url?: string }
+  >(null)
 
   const muat = useCallback(async () => {
     setError('')
@@ -276,6 +288,12 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
       ])
       setList(m)
       setTpList(tp)
+      try {
+        const sm = await muatSampulTpMap(lombaId ? 'LB' : kelas, mapel)
+        setSampulTpMap(sm)
+      } catch {
+        setSampulTpMap({})
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memuat materi.')
       setList([])
@@ -911,7 +929,14 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
               <button
                 key={g.key}
                 type="button"
-                className={`materi-tp-kartu${g.key === 'tanpa-tp' ? ' materi-tp-kartu--tanpa' : ''}`}
+                className={`materi-tp-kartu${g.key === 'tanpa-tp' ? ' materi-tp-kartu--tanpa' : ''}${sampulTpMap[g.key] || g.items.find((x) => x.sampulKartuUrl)?.sampulKartuUrl ? ' materi-tp-kartu--sampul' : ''}`}
+                style={
+                  (sampulTpMap[g.key] || g.items.find((x) => x.sampulKartuUrl)?.sampulKartuUrl)
+                    ? {
+                        ['--materi-sampul' as string]: `url(${sampulTpMap[g.key] || g.items.find((x) => x.sampulKartuUrl)?.sampulKartuUrl})`,
+                      }
+                    : undefined
+                }
                 onClick={() => setTpAktif(g.key)}
               >
                 <div className="materi-tp-kartu-top">
@@ -931,7 +956,37 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                     ))}
                   </div>
                 )}
-                <span className="materi-tp-kartu-cta">Buka rak →</span>
+                <div className="materi-tp-kartu-foot">
+                  <span className="materi-tp-kartu-cta">Buka rak →</span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="materi-sampul-tombol"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setSampulDialog({
+                        tipe: 'tp',
+                        kunci: g.key,
+                        judul: g.label,
+                        url: sampulTpMap[g.key] || g.items.find((x) => x.sampulKartuUrl)?.sampulKartuUrl,
+                      })
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setSampulDialog({
+                          tipe: 'tp',
+                          kunci: g.key,
+                          judul: g.label,
+                          url: sampulTpMap[g.key] || g.items.find((x) => x.sampulKartuUrl)?.sampulKartuUrl,
+                        })
+                      }
+                    }}
+                  >
+                    Sampul
+                  </span>
+                </div>
               </button>
             )
           })}
@@ -950,8 +1005,15 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
           </div>
           <div className="materi-rak-grid">
             {kelompokAktif.items.map((m) => (
-              <div key={m.id} className={`materi-buku ${toneBuku(m.jenis)}`}>
-                <div className="materi-buku-cover">
+              <div key={m.id} className={`materi-buku ${toneBuku(m.jenis)}${m.sampulKartuUrl ? ' materi-buku--sampul' : ''}`}>
+                <div
+                  className="materi-buku-cover"
+                  style={
+                    m.sampulKartuUrl
+                      ? { ['--materi-sampul' as string]: `url(${m.sampulKartuUrl})` }
+                      : undefined
+                  }
+                >
                   <span className="materi-buku-jenis">{labelJenis(m.jenis)}</span>
                   <div className="materi-buku-judul">{m.judul}</div>
                   <div className="materi-buku-meta">{metaBuku(m) || m.deskripsi || ' '}</div>
@@ -1026,6 +1088,21 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
                   )}
                   <button
                     type="button"
+                    className="lms-btn-secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      setSampulDialog({
+                        tipe: 'materi',
+                        id: m.id,
+                        judul: m.judul,
+                        url: m.sampulKartuUrl,
+                      })
+                    }
+                  >
+                    Sampul
+                  </button>
+                  <button
+                    type="button"
                     disabled={busy}
                     onClick={() => void onHapus(m)}
                     className="materi-btn-danger"
@@ -1037,6 +1114,49 @@ export default function MateriPanel({ kelas, mapel, lombaId, tpKelas }: Props) {
             ))}
           </div>
         </>
+      )}
+
+      {sampulDialog && (
+        <SampulKartuDialog
+          key={sampulDialog.tipe === 'tp' ? sampulDialog.kunci : sampulDialog.id}
+          open
+          judul={sampulDialog.judul}
+          konteks={
+            sampulDialog.tipe === 'tp'
+              ? `${mapel} · ${sampulDialog.judul}`
+              : `${mapel} · ${sampulDialog.judul}`
+          }
+          kelas={lombaId ? 'LB' : kelas}
+          mapel={mapel}
+          urlSaatIni={sampulDialog.url}
+          busy={busy}
+          onTutup={() => setSampulDialog(null)}
+          onSimpan={async (url) => {
+            setBusy(true)
+            setError('')
+            try {
+              if (sampulDialog.tipe === 'tp') {
+                await setSampulKartuTp({
+                  kelas: lombaId ? 'LB' : kelas,
+                  mapel,
+                  kunci: sampulDialog.kunci,
+                  url,
+                })
+                setSampulTpMap((prev) => {
+                  const next = { ...prev }
+                  if (url) next[sampulDialog.kunci] = url
+                  else delete next[sampulDialog.kunci]
+                  return next
+                })
+              } else {
+                await setSampulKartuMateri(sampulDialog.id, url)
+                await muat()
+              }
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
       )}
 
       <BerbagiKelasDialog

@@ -1,6 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25n — Sampul kosmetik kartu TP & materi (+ AI terbatas)
+
+- Gambar latar pada **kartu TP** dan **sampul buku materi**, fade transparan dari kiri agar menyatu warna kartu.
+- **AI generate** hanya `arif.azwar79@gmail.com` (gate `bolehGenerateMateriAi` + CF `generateIlustrasiMateriLmsAi`).
+- Guru lain: **unggah** atau **tempel URL** https.
+- Field `lms_materi.sampulKartuUrl`; koleksi `lms_sampul_tp` untuk sampul per kelompok TP.
+- File: `MateriPanel.tsx`, `SampulKartuDialog.tsx`, `materi.css`, `materi.ts`, `types/materi.ts`, `firestore.rules`.
+- Deploy: **rules** (SDM01Penilaian / `npm run deploy:rules`) lalu **hosting LMS**.
+
 ## 2026-12-25m — Materi: navigasi kartu TP + buku portrait
 
 - **Tingkat 1:** grid kartu Tujuan Pembelajaran (jumlah materi, chip jenis, «Buka rak»).

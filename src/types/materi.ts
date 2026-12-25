@@ -113,6 +113,11 @@ export interface MateriLms {
   kontenHtml?: string
   /** Scope modul Lomba (kelas bank LB). */
   lombaId?: string
+  /**
+   * URL gambar sampul kartu (kosmetik daftar guru).
+   * Latar di kartu materi; boleh https Storage atau tautan luar.
+   */
+  sampulKartuUrl?: string
 }
 
 /** TP ringkas dari koleksi `tp_kktp` (Penilaian). */
