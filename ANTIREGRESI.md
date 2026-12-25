@@ -1,3 +1,14 @@
+## §Periode.Akademik — tahun ajaran + semester kuis/tugas (2026-12-25)
+
+1. **Sumber periode aktif:** `periode_akademik` (`isDefault`) → `config/akademik` → kalender/default sekolah (`2026/2027` S2). Jangan buat koleksi `lms_pengaturan` paralel.
+2. **Field kanonis di Firestore:** `tahunAjaran` string `"YYYY/YYYY"`, `semester` **`'1' | '2'`** (bukan `ganjil`/`genap` di dokumen). Label UI boleh «Ganjil/Genap».
+3. **Create kuis/tugas:** selalu isi periode (default aktif) lewat `bidangPeriodeDefault()`. Jangan biarkan dokumen baru tanpa field.
+4. **Migrasi:** hanya `update` field kosong; jangan menimpa `tahunAjaran`/`semester` yang sudah ada. Dry-run dulu.
+5. **Filter daftar:** query tetap kelas×mapel; filter semester di **klien** (`filterByPeriode`). Jangan menambah composite index wajib di fase 1.
+6. **Sinkron nilai:** sertakan periode dari dokumen sumber; data rapor di Penilaian tetap koleksi terpisah (tidak diubah migrasi LMS).
+7. **Export cetak:** map `'1'→ganjil`, `'2'→genap` bila menyambung ke template sumatif.
+8. **Acuan:** `periodeAkademik.ts`, `filterPeriode.ts`, `PeriodeFilterBar`, `MigrasiPeriodePanel`, `docs/PERIODE_AKADEMIK.md`.
+
 
 
 ## § TKA — grafik perkembangan I–III (2026-12-24w)

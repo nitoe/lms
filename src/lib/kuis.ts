@@ -40,6 +40,8 @@ import {
 import { daftarPaket, daftarPaketLombaSemua } from './soal'
 import { adalahMapelGabungan } from './lombaAkses'
 import { normalisasiKelasList } from './kelasLms'
+import { bidangPeriodeDefault } from './periodeAkademik'
+import type { Semester } from '../types/periodeAkademik'
 
 function koleksi() {
   return collection(db, 'lms_kuis')
@@ -223,6 +225,9 @@ export type InputBuatKuis = {
   bentukUs?: 'tryout_tertulis' | 'ujian_tertulis'
   /** Scope modul Lomba. */
   lombaId?: string
+  /** Periode akademik. Kosong = periode aktif sekolah. */
+  tahunAjaran?: string
+  semester?: Semester
 }
 
 /**
@@ -280,6 +285,10 @@ export async function buatKuisDariPaket(input: InputBuatKuis): Promise<string> {
 
   const ringkas = hitungRingkasanKuis(soal)
   const kelasU = String(input.kelas).toUpperCase()
+  const periode =
+    input.tahunAjaran && input.semester
+      ? { tahunAjaran: input.tahunAjaran, semester: input.semester }
+      : await bidangPeriodeDefault()
   const payload = bersihkan({
     kelas: kelasU,
     kelasList: normalisasiKelasList(kelasU),
@@ -303,6 +312,8 @@ export async function buatKuisDariPaket(input: InputBuatKuis): Promise<string> {
     tpNamaList: input.tpNamaList,
     tahapTryOutTka: input.tahapTryOutTka,
     bentukUs: input.bentukUs,
+    tahunAjaran: periode.tahunAjaran,
+    semester: periode.semester,
     ...ringkas,
   })
 
@@ -343,6 +354,8 @@ export async function updateKuis(
       | 'hasilDipublish'
       | 'tahapTryOutTka'
       | 'bentukUs'
+      | 'tahunAjaran'
+      | 'semester'
     >
   >,
 ): Promise<void> {

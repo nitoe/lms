@@ -185,6 +185,15 @@ export interface KuisLms {
    */
   bentukUs?: 'tryout_tertulis' | 'ujian_tertulis'
 
+  /**
+   * Periode akademik (selaras SDM01Penilaian / periode_akademik).
+   * Format tahunAjaran "2026/2027"; semester '1' (ganjil) | '2' (genap).
+   * Wajib diisi saat buat baru (default = periode aktif sekolah).
+   * Dokumen lama tanpa field: filter «Tanpa periode» / migrasi.
+   */
+  tahunAjaran?: string
+  semester?: '1' | '2'
+
   createdAt?: unknown
   updatedAt?: unknown
 }

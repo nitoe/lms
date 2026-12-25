@@ -1,5 +1,18 @@
 # Changelog — LMS SDM 01 Kukusan
 
+## 2026-12-25 — Periode akademik (tahun ajaran + semester) untuk kuis & tugas
+
+- **Masalah:** kuis/tugas tidak terikat semester → daftar overwhelming antar semester; sinkron nilai ke Penilaian tanpa konteks semester; TP yang dipakai di dua semester membingungkan.
+- **Sumber periode:** koleksi bersama Penilaian `periode_akademik` (`isDefault`) + fallback `config/akademik` + kalender. Default sekolah saat ini: **2026/2027 semester 2 (genap)**.
+- **Field baru** di `lms_kuis` & `lms_tugas`: `tahunAjaran` (`"2026/2027"`), `semester` (`'1'` | `'2'`). Create otomatis mengisi periode aktif.
+- **Filter klien** (`filterByPeriode` + `PeriodeFilterBar`): Aktif / Semua / Tanpa label / pilih periode.
+- **Migrasi hati-hati** (`MigrasiPeriodePanel`): hanya isi dokumen yang field-nya masih kosong; inferensi dari waktuMulai/tenggat/createdAt.
+- **Tidak** mengubah koleksi nilai di Penilaian; data yang sudah tersinkron aman.
+- **Rules:** tidak ada match baru (pakai `periode_akademik` / `config/akademik` yang sudah ada). Deploy rules tidak wajib untuk fitur ini.
+- File: `types/periodeAkademik.ts`, `lib/periodeAkademik.ts`, `lib/filterPeriode.ts`, `components/PeriodeFilterBar.tsx`, `MigrasiPeriodePanel.tsx`, `types/kuis.ts`, `types/tugas.ts`, `lib/kuis.ts`, `lib/tugas.ts`, `docs/PERIODE_AKADEMIK.md`, CHANGELOG, ANTIREGRESI.
+- Antiregresi: §Periode.Akademik.
+- Deploy: hosting LMS. Opsional: tempel `MigrasiPeriodePanel` di panel admin Beranda.
+
 ## 2026-12-24w — Grafik perkembangan Try Out (guru + portal ortu)
 
 - **Guru (LMS):** menu **Perkembangan Try Out** di beranda TKA (di samping Rekap & Import) → `/tka/perkembangan`.

@@ -270,6 +270,15 @@ export interface TugasLms {
   modeKelompok?: boolean
   /** Maks. anggota per kelompok (termasuk ketua). Default 4. */
   kelompokMaxAnggota?: number
+
+  /**
+   * Periode akademik (selaras SDM01Penilaian / periode_akademik).
+   * Format tahunAjaran "2026/2027"; semester '1' (ganjil) | '2' (genap).
+   * Default saat buat = periode aktif sekolah. Dokumen lama: migrasi / filter «Tanpa periode».
+   */
+  tahunAjaran?: string
+  semester?: '1' | '2'
+
   createdAt?: unknown
   updatedAt?: unknown
 }
@@ -298,6 +307,9 @@ export type TugasInput = {
   lampiranList?: LampiranTugas[]
   modeKelompok?: boolean
   kelompokMaxAnggota?: number
+  /** Periode akademik. Kosong = isi otomatis dari periode aktif saat buat. */
+  tahunAjaran?: string
+  semester?: '1' | '2'
   namaGuru?: string
 }
 

@@ -6,6 +6,7 @@ import {
   type KelasCakupan,
 } from '../lib/adminDashboard'
 import { IkonRefresh } from './ikonRuang'
+import { MigrasiPeriodePanel } from './MigrasiPeriodePanel'
 
 type Props = {
   /** Dipanggil hanya bila user admin. */
@@ -299,6 +300,9 @@ export default function AdminDashboardPanel({ aktif }: Props) {
           </div>
         </>
       )}
+          <div className="ad-migrasi mt-4">
+        <MigrasiPeriodePanel />
+      </div>
     </section>
   )
 }

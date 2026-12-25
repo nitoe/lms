@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore'
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage'
 import { auth, db, storage } from './firebase'
+import { bidangPeriodeDefault } from './periodeAkademik'
 import type {
   JenisLampiranTugas,
   JenisPenilaianTugas,
@@ -429,6 +430,10 @@ export async function buatTugas(input: TugasInput): Promise<string> {
   const tpList = normalisasiTpList(input.tpList)
 
   const kelasU = String(input.kelas).toUpperCase()
+  const periode =
+    input.tahunAjaran && input.semester
+      ? { tahunAjaran: input.tahunAjaran, semester: input.semester }
+      : await bidangPeriodeDefault()
   const payload: Record<string, unknown> = {
     kelas: kelasU,
     kelasList: normalisasiKelasList(kelasU),
@@ -436,6 +441,8 @@ export async function buatTugas(input: TugasInput): Promise<string> {
     judul,
     jenis,
     jenisPenilaian: normalisasiJenisPenilaian(input.jenisPenilaian ?? 'slm'),
+    tahunAjaran: periode.tahunAjaran,
+    semester: periode.semester,
     statusTugas: (() => {
       const st = normalisasiStatusTugas(input.statusTugas, input.aktif)
       return st
@@ -501,6 +508,13 @@ export async function updateTugas(
   // Tujuan penilaian (SLM/STS/SAS/latihan). WAJIB ikut tersimpan: dulu field ini diabaikan sehingga perubahan
   // jenis «berhasil disimpan» tetapi kembali ke nilai lama (ANTIREGRESI §Tugas.UbahJenisPenilaian).
   if (data.jenisPenilaian !== undefined) payload.jenisPenilaian = normalisasiJenisPenilaian(data.jenisPenilaian)
+  if (data.tahunAjaran !== undefined) {
+    const ta = String(data.tahunAjaran || '').trim()
+    if (ta) payload.tahunAjaran = ta
+  }
+  if (data.semester !== undefined) {
+    if (data.semester === '1' || data.semester === '2') payload.semester = data.semester
+  }
   if (data.mapelLain !== undefined) {
     payload.mapelLain = data.mapelLain.map((m) => m.trim()).filter(Boolean)
   }
