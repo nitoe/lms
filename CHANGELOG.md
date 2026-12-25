@@ -1,6 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25s — Sampul kartu mapel ikut di hero header ruang
+
+- Hero `KelasDetail` memuat sampul yang sama dengan kartu mapel (`lms_sampul_tp`, kunci `ruang`).
+- CSS `.kelas-hero--sampul` + mask fade kiri agar teks tetap terbaca.
+- File: `KelasDetail.tsx`, `index.css`. Deploy hosting.
+
 ## 2026-12-25r — Sampul kartu ruang mapel (daftar kelas)
 
 - Cover kartu mapel di halaman **Ruang kelas** bisa pakai gambar sampul (AI terbatas / unggah / URL).

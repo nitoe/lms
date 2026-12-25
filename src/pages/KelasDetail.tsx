@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { daftarRuangKelas, parseRuangId } from '../lib/kelasLms'
@@ -11,6 +11,7 @@ import {
 } from '../lib/ujianSekolahAkses'
 import { KELAS_LOMBA_BANK } from '../lib/lombaAkses'
 import { aksenMapel, inisialMapel } from '../lib/uiAksen'
+import { KUNCI_SAMPUL_RUANG, muatSampulTpMap } from '../lib/materi'
 import MateriPanel from '../components/MateriPanel'
 import KuisPanel from '../components/KuisPanel'
 import BankSoalPanel from '../components/BankSoalPanel'
@@ -96,6 +97,21 @@ export default function KelasDetail() {
   )
   const sebagaiAdmin = profil?.role === 'admin' || profil?.peranLms === 'admin'
   const { ringkas, aktif } = useRingkasanRuang(ruangSatu, sebagaiAdmin)
+
+  const [sampulHero, setSampulHero] = useState<string | null>(null)
+  useEffect(() => {
+    if (!kelasRuang || !mapelRuang || ruangTka || ruangUsFlag) {
+      setSampulHero(null)
+      return
+    }
+    let batal = false
+    void muatSampulTpMap(kelasRuang, mapelRuang).then((m) => {
+      if (!batal) setSampulHero(m[KUNCI_SAMPUL_RUANG] ?? null)
+    })
+    return () => {
+      batal = true
+    }
+  }, [kelasRuang, mapelRuang, ruangTka, ruangUsFlag])
 
   // Kelas bank «LB» milik modul Lomba, bukan ruang kelas: tautan lama/bookmark dialihkan ke menu Lomba.
   if (parsed?.kelas === KELAS_LOMBA_BANK) return <Navigate to="/lomba" replace />
@@ -193,8 +209,15 @@ export default function KelasDetail() {
       <section
         className={`kelas-hero${ruangTka ? ' tka-ruang-hero' : ''}${
           judulMapel === 'TKA IPA' ? ' tka-ruang-hero--ipa' : ''
-        }${ruangUsFlag ? ' us-ruang-hero' : ''}`}
-        style={{ background: a.cover }}
+        }${ruangUsFlag ? ' us-ruang-hero' : ''}${
+          sampulHero ? ' kelas-hero--sampul' : ''
+        }`}
+        style={
+          {
+            background: a.cover,
+            ...(sampulHero ? { ['--kelas-sampul' as string]: `url(${sampulHero})` } : {}),
+          } as CSSProperties
+        }
       >
         <div className="kelas-hero-deco" aria-hidden />
         <div className="kelas-hero-inner">
