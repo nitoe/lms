@@ -1,6 +1,12 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25p — Prompt AI sampul: kualitas ilustrasi + seragam
+
+- Prompt disetel ulang: gaya ilustrasi buku anak / pastel dulu, tema materi, baru seragam (kemeja putih + bawahan biru tua) bila ada tokoh.
+- Mengurangi daftar larangan panjang yang menurunkan kualitas generate.
+- File: `SampulKartuDialog.tsx`. Deploy hosting saja.
+
 ## 2026-12-25o — Prompt AI sampul: seragam SD Muhammadiyah
 
 - Prompt generate sampul kartu menekankan seragam **sekolah Islam**: kemeja putih lengan panjang + bawahan biru tua; hindari seragam negeri.

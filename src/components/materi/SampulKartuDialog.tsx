@@ -53,14 +53,18 @@ export default function SampulKartuDialog({
     setBusy(true)
     setError('')
     try {
+      // Kualitas dulu (gaya ilustrasi), baru identitas seragam — hindari daftar larangan panjang
+      // yang sering membuat model mengorbankan kualitas gambar.
       const petunjuk =
-        `Ilustrasi dekoratif lembut untuk latar kartu materi SD Muhammadiyah (sekolah Islam Indonesia). ` +
-        `Tema pelajaran: ${konteks}. ` +
-        `Jika ada tokoh anak/siswa: seragam sekolah Islam — atasan kemeja putih lengan panjang ` +
-        `(boleh jilbab putih/lembut untuk siswi), bawahan biru tua (celana/rok), rapi dan sopan. ` +
-        `JANGAN memakai seragam sekolah negeri (mis. pramuka, PDH abu, dasi merah, rok kotak-kotak negeri). ` +
-        `Gaya: pastel, ramah anak, ilustrasi buku anak (bukan foto realistis), tanpa teks tertulis, tanpa logo. ` +
-        `Komposisi: sisi kanan lebih ramai visual; sisi kiri lebih polos agar bisa difade transparan ke warna solid kartu.`
+        `High-quality soft children's book illustration, pastel watercolor, warm and cheerful, ` +
+        `decorative background for an elementary school learning card. ` +
+        `Subject theme: ${konteks}. ` +
+        `Prefer gentle scenery, objects, or symbols related to the theme; ` +
+        `if children appear, they wear SD Muhammadiyah Islamic school uniform: ` +
+        `white long-sleeve collared shirt and dark navy blue bottoms ` +
+        `(boys trousers / girls long skirt; girls may wear a soft white hijab). ` +
+        `Clean simple composition: more detail on the right side, calmer empty space on the left ` +
+        `for a soft fade into a solid color. No text, no letters, no logos, no watermark.`
       const { url: u } = await generateDanSimpanIlustrasiMateri({
         kelas,
         mapel,
