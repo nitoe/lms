@@ -37,6 +37,7 @@ import MateriTeksPratinjau from './MateriTeksPratinjau'
 import { MateriMediaEditor } from './MateriMediaBlok'
 import { cetakMateriPdf } from '../../lib/exportMateriCetak'
 import MateriHalamanViewer from './MateriHalamanViewer'
+import '../../styles/materi-studio.css'
 
 
 /** True jika halaman belum punya isi berarti (kosong untuk empty-state). */
@@ -954,7 +955,7 @@ export default function MateriHalamanEditor({
   }
 
   return (
-    <div className={`mh-shell ${panelHalaman ? 'mh-shell--side-on' : 'mh-shell--side-off'}`}>
+    <div className={`mh-shell mh-studio ${panelHalaman ? 'mh-shell--side-on' : 'mh-shell--side-off'}`}>
       {/* ── Bilah atas tetap ── */}
       <header className="mh-topbar">
         <div className="mh-topbar-left">

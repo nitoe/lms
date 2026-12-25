@@ -3086,3 +3086,9 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 2. Jangan kembalikan `box-shadow` tebal pada `.mh-sidebar` / `.mh-kertas` / `.mh-blok-card` di mode editor — terasa terpisah dari platform.
 3. Stepper & topbar memakai border `#e8ecf2` yang sama agar satu keluarga visual dengan tab ruang kelas.
 
+
+## Editor materi: markup baru tanpa CSS (2026-12-25)
+
+- Gejala: teks menempel («Halaman 1dari 1», «TambahTeksGambar»), tombol tampak seperti teks biasa.
+- Aturan: setiap `className` baru di editor wajib punya gaya pada commit yang sama; cek dengan mencari nama kelasnya di `src/styles/`.
+- Gaya studio ditulis di `materi-studio.css` dengan awalan `.mh-studio`; jangan menimpa lagi di akhir `materi-halaman.css`.

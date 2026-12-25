@@ -1,6 +1,13 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-25w — Desain ulang pembuat materi halaman (Studio)
+
+- Penyebab tampilan «polos»: banyak kelas di editor belum punya gaya CSS.
+- Stylesheet baru `src/styles/materi-studio.css`, terisolasi di `.mh-studio`.
+- Identitas: isian di kiri, pemilih TP di kanan. Isi: rel halaman + meja tulis, blok berkartu, bilah Tambah menempel di bawah.
+- Mekanisme tidak diubah. Deploy hosting saja.
+
 ## 2026-12-25v — Kanvas materi: satu permukaan (anti-kartu mengambang)
 
 - Sidebar halaman + area tulis digabung **satu panel** (bukan dua kartu mengambang).
