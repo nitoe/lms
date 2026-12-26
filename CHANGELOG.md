@@ -1,6 +1,15 @@
 # Changelog — LMS SDM 01 Kukusan
 
 
+## 2026-12-26 — Portal siswa: materi per TP, pencarian, dan saringan
+
+- Tiap TP tampil sebagai kotak terpisah dengan kepala berwarna, jumlah materi, dan teks TP yang bisa dibuka penuh («Baca selengkapnya»).
+- Kartu dua kolom diganti baris materi (sampul kecil + judul utuh).
+- Pencarian dan saringan (TP, jenis) menempel di bawah header saat digulir.
+- Halaman daftar pelajaran punya pencarian di semua mapel.
+- Selesai membaca: saringan dan posisi gulir dipertahankan.
+- File: `SiswaMateri.tsx`, `siswa-materi.css`. Deploy hosting saja.
+
 ## 2026-12-25zb — Portal siswa: sampul, kartu materi, pembaca PDF, muatan ringan
 
 - Sampul mata pelajaran dari guru (`lms_sampul_tp`, kunci `ruang`) tampil di portal siswa.

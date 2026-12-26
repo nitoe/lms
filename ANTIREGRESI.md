@@ -3112,3 +3112,12 @@ Gejala: jenis diubah di form → «Perubahan disimpan» → kembali ke jenis lam
 
 - Satu bucket dipakai LMS dan perpustakaan; `gsutil cors set` menimpa seluruh pengaturan.
 - Aturan: jalankan `gsutil cors get` dulu, gabungkan semua `origin`, baru `set`. `cors.json` di repo harus memuat daftar lengkap.
+
+## §Materi.Siswa.Cari — daftar materi siswa (2026-12-26)
+
+- Penyebab keluhan: TP hanya dibedakan teks tebal tanpa bidang; tidak ada pencarian.
+- Tiap TP wajib berbatas jelas (kotak + kepala berwarna); teks TP boleh dipotong asal bisa dibuka penuh.
+- Saringan terikat ke mapel (`saring.mapel`), agar tidak terbawa saat pindah mapel atau tombol kembali HP.
+- Penampil materi menggantikan daftar (return awal): state saringan dan posisi gulir harus tetap di `SiswaMateri`.
+- Bilah `.sm-alat` sticky di `top: var(--sw-header-h)`; leluhurnya jangan diberi `overflow: hidden`.
+- Input cari wajib `font-size: 16px` (mencegah zoom otomatis di HP).

@@ -1,10 +1,40 @@
-.sw-kartu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;list-style:none;margin:0;padding:0}
-.sw-kartu{display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;background:#fff;border:1px solid #e3e7ef;border-radius:16px;padding:0;text-align:left;cursor:pointer}
-.sw-kartu-sampul{aspect-ratio:16/10;background-size:cover;background-position:center}
-.sw-kartu-isi{display:flex;flex-direction:column;gap:4px;padding:10px 12px}
-.sw-kartu-isi strong{font-size:14px;line-height:1.35}
-.sw-kartu-isi small{font-size:12px;color:#64748b}
-.sw-tp{font-size:13px;font-weight:600;line-height:1.5;color:#1e293b;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Materi siswa: bilah cari menempel, satu kotak per TP, baris materi (HP lebih dulu). */
+.sm-halaman{display:flex;flex-direction:column;gap:16px}
+.sm-alat{position:sticky;top:calc(var(--sw-header-h,3.75rem) + env(safe-area-inset-top,0px));z-index:15;display:flex;flex-direction:column;gap:8px;margin:-4px -4px 0;padding:10px 4px;background:#f3f4fa;border-bottom:1px solid #dbe0ec}
+.sm-alat-atas{display:flex;gap:8px}
+.sm-cari{position:relative;flex:1;min-width:0}
+.sm-cari input{width:100%;height:46px;border:1.5px solid #c9d1e3;border-radius:12px;background:#fff;padding:0 42px 0 14px;font-size:16px;color:#0f172a}
+.sm-cari input::-webkit-search-cancel-button{display:none}
+.sm-cari button{position:absolute;right:2px;top:2px;width:42px;height:42px;border:0;background:none;font-size:22px;color:#475569}
+.sm-jenis{height:46px;max-width:42%;border:1.5px solid #c9d1e3;border-radius:12px;background:#fff;padding:0 8px;font-size:14px;font-weight:700;color:#1e293b}
+.sm-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.sm-chips::-webkit-scrollbar{display:none}
+.sm-chip{flex:none;min-height:40px;max-width:60vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:1.5px solid #c9d1e3;border-radius:999px;background:#fff;padding:0 16px;font-size:14px;font-weight:800;color:#334155;cursor:pointer}
+.sm-chip[aria-pressed=true]{background:#075985;border-color:#075985;color:#fff}
+.sm-hasil{margin:0;font-size:13px;font-weight:700;color:#475569}
+.sm-tp{overflow:hidden;background:#fff;border:1.5px solid #bfdbee;border-radius:18px}
+.sm-tp-kepala{background:#e3f2fb;border-bottom:1.5px solid #bfdbee;padding:12px 14px}
+.sm-tp-baris{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sm-tp-baris h2{margin:0;font-size:17px;font-weight:900;color:#075985}
+.sm-tp-baris span{flex:none;font-size:12px;font-weight:700;color:#475569}
+.sm-tp-kepala p,.sm-tp-kepala summary{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:#1e293b}
+.sm-tp-kepala summary{list-style:none;cursor:pointer}
+.sm-tp-kepala summary::-webkit-details-marker{display:none}
+.sm-tp-kepala summary span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sm-tp-kepala summary::after{content:'Baca selengkapnya';display:inline-block;padding-top:4px;font-weight:800;color:#0369a1}
+.sm-tp-kepala details[open] summary span{display:block}
+.sm-tp-kepala details[open] summary::after{content:'Tutup'}
+.sm-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));list-style:none;margin:0;padding:0}
+.sm-daftar li{display:flex;border-top:1px solid #e8ecf4;margin-top:-1px}
+.sm-baris{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px;text-align:left;text-decoration:none;color:#0f172a;cursor:pointer}
+.sm-baris:active{background:#f1f5f9}
+.sm-gambar{flex:none;width:92px;aspect-ratio:4/3;border-radius:10px}
+.sm-teks{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.sm-teks strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.sm-teks small{font-size:12.5px;color:#64748b}
+.sm-panah{flex:none;font-size:24px;color:#94a3b8}
+.sm-halaman .kelas-hero-back{margin-bottom:4px}
+@media(max-width:640px){.sm-halaman .kelas-hero{min-height:0}.sm-halaman .kelas-hero-inner{padding:10px 16px 14px}}
 .pdfb{display:flex;flex-direction:column;gap:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pdfb-bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #e3e7ef;border-radius:12px;padding:8px 12px;font-size:13px}
 .pdfb-bar button{border:0;background:#eef2ff;border-radius:8px;padding:8px 12px;font-weight:700}
